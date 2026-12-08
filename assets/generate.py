@@ -114,25 +114,25 @@ def render_app_icon(name: str, size: int) -> None:
                     if mask_sq <= 0.0:
                         continue
 
-                    # Subtle vertical graphite gradient (#212126 -> #0d0d10)
+                    # Subtle warm obsidian-charcoal gradient (#23191b -> #0b090a)
                     v_t = clamp((ny + half_box) / (2.0 * half_box))
-                    base_r = mix(34.0, 12.0, v_t)
-                    base_g = mix(35.0, 13.0, v_t)
-                    base_b = mix(41.0, 16.0, v_t)
+                    base_r = mix(36.0, 12.0, v_t)
+                    base_g = mix(27.0, 10.0, v_t)
+                    base_b = mix(29.0, 11.0, v_t)
 
-                    # Subtle top ambient studio light & faint cool bottom water reflection
+                    # Subtle top studio light & Raycast warm crimson ambient underglow
                     top_glow = max(0.0, 1.0 - hypot(nx * 1.4, (ny + 0.36) * 1.5) * 1.35) ** 2
-                    bot_glow = max(0.0, 1.0 - hypot(nx * 1.6, (ny - 0.28) * 1.7) * 1.55) ** 2
-                    base_r += top_glow * 24.0 + bot_glow * 8.0
-                    base_g += top_glow * 25.0 + bot_glow * 28.0
-                    base_b += top_glow * 30.0 + bot_glow * 46.0
+                    bot_glow = max(0.0, 1.0 - hypot(nx * 1.45, (ny - 0.22) * 1.55) * 1.45) ** 2
+                    base_r += top_glow * 24.0 + bot_glow * 74.0
+                    base_g += top_glow * 20.0 + bot_glow * 14.0
+                    base_b += top_glow * 22.0 + bot_glow * 20.0
 
-                    # Crisp 1px inner chamfer rim highlight (stronger along top edge)
+                    # Crisp 1px inner chamfer rim highlight (subtle rose-silver along top edge)
                     rim_band = smoothstep(-0.008, -0.002, d_sq) * smoothstep(0.001, -0.002, d_sq)
-                    rim_weight = mix(0.24, 0.06, v_t)
-                    base_r += rim_band * 255.0 * rim_weight
-                    base_g += rim_band * 255.0 * rim_weight
-                    base_b += rim_band * 255.0 * (rim_weight * 1.08)
+                    rim_weight = mix(0.24, 0.07, v_t)
+                    base_r += rim_band * 255.0 * (rim_weight * 1.12)
+                    base_g += rim_band * 255.0 * (rim_weight * 0.94)
+                    base_b += rim_band * 255.0 * (rim_weight * 0.96)
 
                     col = (clamp(base_r, 0, 255), clamp(base_g, 0, 255), clamp(base_b, 0, 255), mask_sq)
 
@@ -172,15 +172,15 @@ def render_app_icon(name: str, size: int) -> None:
                         liq_a = smoothstep(0.015, -0.015, wave_y - dy) * inner_a
                         if liq_a > 0.0:
                             liq_t = clamp((dy - wave_y) / 0.62)
-                            # Luminous Raycast-refined icy-sky to crisp cobalt
-                            lr = mix(125.0, 38.0, liq_t)
-                            lg = mix(218.0, 148.0, liq_t)
-                            lb = mix(255.0, 245.0, liq_t)
-                            # Crisp bright meniscus highlight right along the surface line
+                            # Raycast signature coral-red (#ff6363) to deep crimson (#d91b42)
+                            lr = mix(255.0, 217.0, liq_t)
+                            lg = mix(108.0, 29.0, liq_t)
+                            lb = mix(108.0, 68.0, liq_t)
+                            # Crisp luminous rose-white meniscus highlight along the wave crest
                             crest = smoothstep(0.055, 0.0, abs(dy - wave_y)) * 0.55
-                            lr = mix(lr, 245.0, crest)
-                            lg = mix(lg, 252.0, crest)
-                            lb = mix(lb, 255.0, crest)
+                            lr = mix(lr, 255.0, crest)
+                            lg = mix(lg, 232.0, crest)
+                            lb = mix(lb, 234.0, crest)
                             col = blend(col, (lr, lg, lb, liq_a * mask_sq))
 
                     sr += col[0] * col[3]
