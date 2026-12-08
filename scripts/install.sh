@@ -16,11 +16,15 @@ if [ "$(uname -m)" != "arm64" ]; then
 fi
 
 if [ -z "$VERSION" ]; then
-  TAG="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)"
-  if [ -z "$TAG" ]; then
-    echo "Error: failed to resolve latest release tag from GitHub." >&2
-    exit 1
-  fi
+  LATEST_URL="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest")"
+  TAG="${LATEST_URL##*/}"
+  case "$TAG" in
+    v*) ;;
+    *)
+      echo "Error: failed to resolve latest release tag from GitHub (got: ${LATEST_URL})." >&2
+      exit 1
+      ;;
+  esac
   VERSION="${TAG#v}"
 else
   TAG="v${VERSION#v}"
