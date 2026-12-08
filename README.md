@@ -52,12 +52,48 @@
 - **i18n (English Default + Simplified Chinese)**: Instant switch between `EN` and `中文` in the header, synced across the UI, tray menu, hover tooltip, and native OS notifications.
 - **Zero-CGO Local Persistence**: Uses [Ent](https://entgo.io/) + pure-Go [`modernc.org/sqlite`](https://pkg.go.dev/modernc.org/sqlite) stored at `os.UserConfigDir()/sip/sip.db` (WAL mode, automatic schema migration).
 
-## Download
+## Install
 
-Grab the latest prebuilt binaries from [GitHub Releases](https://github.com/Zhaoyikaiii/sip/releases/latest):
+Sip is an open-source, community-signed app (not Apple-notarized / Authenticode-signed). Using the one-line installer or Homebrew avoids browser quarantine popups automatically.
 
-- **macOS (Apple Silicon)**: `Sip-*-macOS-arm64.zip` — unzip and open `Sip.app` *(if Gatekeeper prompts on first launch, right-click → Open or run `xattr -dr com.apple.quarantine Sip.app`)*.
-- **Windows (x64)**: `Sip-*-Windows-x64.zip` — unzip and run `Sip.exe` *(uses system WebView2 Runtime, pre-installed on Windows 11)*.
+### macOS (Apple Silicon)
+
+**One-line install** (downloads latest release, verifies SHA-256, installs to `/Applications/Sip.app`, and clears quarantine):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zhaoyikaiii/sip/main/scripts/install.sh | sh
+```
+
+**Or via Homebrew:**
+
+```sh
+brew tap Zhaoyikaiii/sip https://github.com/Zhaoyikaiii/sip
+brew install --cask --no-quarantine sip
+```
+
+### Windows (x64)
+
+**One-line PowerShell install** (downloads latest release, verifies SHA-256, installs to `%LOCALAPPDATA%\Programs\Sip`, unblocks the binary, and creates a Start Menu shortcut):
+
+```powershell
+irm https://raw.githubusercontent.com/Zhaoyikaiii/sip/main/scripts/install.ps1 | iex
+```
+
+*(Uses the system Microsoft Edge WebView2 Runtime, pre-installed on Windows 11.)*
+
+<details>
+<summary>Manual ZIP download (GitHub Releases)</summary>
+
+Download from [GitHub Releases](https://github.com/Zhaoyikaiii/sip/releases/latest):
+
+- **macOS**: Unzip `Sip-*-macOS-arm64.zip`, move `Sip.app` to `/Applications`, and run once:
+  ```sh
+  xattr -dr com.apple.quarantine /Applications/Sip.app
+  ```
+  *(Or click **Done** on the Gatekeeper dialog, then open **System Settings → Privacy & Security → Open Anyway**.)*
+- **Windows**: Unzip `Sip-*-Windows-x64.zip` and run `Sip.exe`. On first launch, click **More info → Run anyway** in Windows SmartScreen.
+
+</details>
 
 ## Quick Start
 

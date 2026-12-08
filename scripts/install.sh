@@ -1,0 +1,60 @@
+#!/bin/sh
+set -eu
+
+REPO="Zhaoyikaiii/sip"
+APP_NAME="Sip.app"
+INSTALL_DIR="/Applications"
+VERSION="${SIP_VERSION:-}"
+
+if [ "$(uname -s)" != "Darwin" ]; then
+  echo "Error: scripts/install.sh is for macOS only." >&2
+  exit 1
+fi
+
+if [ "$(uname -m)" != "arm64" ]; then
+  echo "Warning: Sip releases currently target Apple Silicon (arm64). Rosetta 2 may be required." >&2
+fi
+
+if [ -z "$VERSION" ]; then
+  TAG="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)"
+  if [ -z "$TAG" ]; then
+    echo "Error: failed to resolve latest release tag from GitHub." >&2
+    exit 1
+  fi
+  VERSION="${TAG#v}"
+else
+  TAG="v${VERSION#v}"
+  VERSION="${VERSION#v}"
+fi
+
+ASSET="Sip-${VERSION}-macOS-arm64.zip"
+BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+echo "Downloading Sip ${VERSION} (${ASSET})..."
+curl -fL --progress-bar "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
+curl -fsSL "${BASE_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt"
+
+EXPECTED="$(grep "  ${ASSET}\$" "${TMP_DIR}/SHA256SUMS.txt" | awk '{print $1}')"
+if [ -n "$EXPECTED" ]; then
+  ACTUAL="$(shasum -a 256 "${TMP_DIR}/${ASSET}" | awk '{print $1}')"
+  if [ "$EXPECTED" != "$ACTUAL" ]; then
+    echo "Error: SHA-256 checksum mismatch for ${ASSET}." >&2
+    exit 1
+  fi
+  echo "Verified SHA-256 checksum."
+fi
+
+ditto -x -k "${TMP_DIR}/${ASSET}" "${TMP_DIR}/extract"
+
+# Close any running instance before replacing the bundle.
+pkill -f "${INSTALL_DIR}/${APP_NAME}/Contents/MacOS/Sip" 2>/dev/null || true
+sleep 0.3
+
+rm -rf "${INSTALL_DIR}/${APP_NAME}"
+mv "${TMP_DIR}/extract/${APP_NAME}" "${INSTALL_DIR}/${APP_NAME}"
+xattr -dr com.apple.quarantine "${INSTALL_DIR}/${APP_NAME}" 2>/dev/null || true
+
+echo "Installed Sip ${VERSION} to ${INSTALL_DIR}/${APP_NAME}"
+open "${INSTALL_DIR}/${APP_NAME}"
