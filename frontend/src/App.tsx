@@ -1,0 +1,106 @@
+import { useEffect, useRef } from 'react'
+import { MotionConfig, motion } from 'motion/react'
+import { native } from './api/client'
+import { HistoryView } from './components/history/HistoryView'
+import { FooterBar } from './components/layout/FooterBar'
+import { Header } from './components/layout/Header'
+import { LoadState } from './components/layout/LoadState'
+import { PageHeading } from './components/layout/PageHeading'
+import { ToastBanner } from './components/layout/ToastBanner'
+import { SettingsView } from './components/settings/SettingsView'
+import { TodayView } from './components/today/TodayView'
+import { useHydration } from './hooks/useHydration'
+import { cn } from './lib/cn'
+import { useUI } from './store/uiStore'
+
+export default function App() {
+  const tab = useUI((s) => s.tab)
+  const select = useUI((s) => s.select)
+  const { data, query, drink, remove } = useHydration()
+  const scrollArea = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    scrollArea.current?.scrollTo(0, 0)
+  }, [tab])
+
+  // Raycast-style keyboard shortcuts when not typing in form fields.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      const typing =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable
+      if (typing) return
+
+      if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.key === '1') {
+          e.preventDefault()
+          select('today')
+        } else if (e.key === '2') {
+          e.preventDefault()
+          select('history')
+        } else if (e.key === '3') {
+          e.preventDefault()
+          select('settings')
+        } else if (tab === 'today' && data) {
+          if (e.key === 'Enter' && target?.tagName !== 'BUTTON') {
+            e.preventDefault()
+            drink(false)
+          } else if (e.key.toLowerCase() === 'h') {
+            e.preventDefault()
+            drink(true)
+          }
+        }
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && tab === 'today') {
+        const latest = data?.records[0]
+        if (latest) {
+          e.preventDefault()
+          remove(latest.id)
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [tab, data, drink, remove, select])
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div
+        className={cn(
+          'flex h-full flex-col bg-background text-foreground',
+          !native &&
+            'sm:mx-auto sm:my-7 sm:h-[528px] sm:w-[388px] sm:overflow-hidden sm:rounded-xl sm:border sm:border-border sm:shadow-2xl',
+        )}
+      >
+        <Header savedLanguage={data?.settings.language} />
+        <PageHeading data={data} />
+
+        <main ref={scrollArea} className="raycast-scroll flex-1 overflow-y-auto">
+          {data ? (
+            <motion.div
+              id={'page-' + tab}
+              role="tabpanel"
+              aria-labelledby={'tab-' + tab}
+              key={tab}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.1 }}
+            >
+              {tab === 'today' && <TodayView data={data} drink={drink} remove={remove} />}
+              {tab === 'history' && <HistoryView data={data} remove={remove} />}
+              {tab === 'settings' && <SettingsView saved={data.settings} />}
+            </motion.div>
+          ) : (
+            <LoadState failed={query.isError} retry={() => void query.refetch()} />
+          )}
+        </main>
+
+        {tab !== 'settings' && (
+          <FooterBar tab={tab} data={data} onDone={() => drink(false)} />
+        )}
+        <ToastBanner remove={remove} />
+      </div>
+    </MotionConfig>
+  )
+}

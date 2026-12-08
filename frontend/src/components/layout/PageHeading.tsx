@@ -1,0 +1,50 @@
+import type { Dashboard, Status } from '../../api/generated'
+import { useI18n } from '../../i18n/useI18n'
+import { cn } from '../../lib/cn'
+import { dayFrom } from '../../lib/format'
+
+function useStatusLabel(status?: Status) {
+  const { t, message } = useI18n()
+  if (!status) return ''
+  switch (status.mode) {
+    case 'active':
+      if (status.nextAt === 0) return t('noReminder')
+      return status.minutes ? message.reminderIn(status.minutes) : t('reminderDue')
+    case 'lunch':
+      return t('lunchBreak')
+    case 'paused':
+      return t('pausedToday')
+    case 'disabled':
+      return t('remindersOff')
+    default:
+      return t('offHours')
+  }
+}
+
+export function PageHeading({ data }: { data?: Dashboard }) {
+  const { format } = useI18n()
+  const label = useStatusLabel(data?.status)
+  const date = data ? dayFrom(data.today.date) : new Date()
+  const mode = data?.status.mode
+
+  const dotClass =
+    mode === 'active'
+      ? 'bg-success'
+      : mode === 'lunch'
+        ? 'bg-water'
+        : 'bg-muted-foreground/50'
+
+  return (
+    <div className="flex h-8 shrink-0 items-center justify-between border-b border-border/60 px-3.5 text-[11.5px] text-muted-foreground">
+      <time dateTime={data?.today.date} className="font-medium">
+        {format.date(date)} · {format.longWeekday(date)}
+      </time>
+      {data && (
+        <span className="inline-flex items-center gap-1.5 text-[11px]">
+          <span className={cn('h-1.5 w-1.5 rounded-full', dotClass)} />
+          <span className={cn(mode === 'active' && 'text-foreground')}>{label}</span>
+        </span>
+      )}
+    </div>
+  )
+}

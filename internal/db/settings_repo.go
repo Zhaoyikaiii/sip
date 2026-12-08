@@ -1,0 +1,133 @@
+package db
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"sip/ent"
+	"sip/ent/intakelog"
+	"sip/ent/setting"
+)
+
+const profileID = 1
+
+func settingsFrom(row *ent.Setting) Settings {
+	return Settings{
+		Language: string(row.Language), CupName: row.CupName, CupSizeML: row.CupSizeMl, DailyGoalML: row.DailyGoalMl,
+		WorkStart: row.WorkStart, WorkEnd: row.WorkEnd, WorkdaysMask: row.WorkdaysMask,
+		LunchEnabled: row.LunchEnabled, LunchStart: row.LunchStart, LunchEnd: row.LunchEnd,
+		ReminderEnabled: row.ReminderEnabled, IntervalMinutes: row.IntervalMinutes,
+		PopupOnRemind: row.PopupOnRemind,
+	}
+}
+
+func setPreferences(m *ent.SettingMutation, v Settings) {
+	m.SetLanguage(setting.Language(v.Language))
+	m.SetCupName(v.CupName)
+	m.SetCupSizeMl(v.CupSizeML)
+	m.SetDailyGoalMl(v.DailyGoalML)
+	m.SetWorkStart(v.WorkStart)
+	m.SetWorkEnd(v.WorkEnd)
+	m.SetWorkdaysMask(v.WorkdaysMask)
+	m.SetLunchEnabled(v.LunchEnabled)
+	m.SetLunchStart(v.LunchStart)
+	m.SetLunchEnd(v.LunchEnd)
+	m.SetReminderEnabled(v.ReminderEnabled)
+	m.SetIntervalMinutes(v.IntervalMinutes)
+	m.SetPopupOnRemind(v.PopupOnRemind)
+}
+
+func (s *Store) SaveSettings(ctx context.Context, v Settings, now time.Time) error {
+	v.CupName = strings.TrimSpace(v.CupName)
+	if err := v.Validate(); err != nil {
+		return err
+	}
+	return s.transaction(ctx, func(c *ent.Client) error {
+		profile, err := c.Setting.Get(ctx, profileID)
+		if err != nil {
+			return err
+		}
+		update := profile.Update()
+		setPreferences(update.Mutation(), v)
+		if profile.DailyGoalMl != v.DailyGoalML {
+			profile.GoalHistory[now.Format(time.DateOnly)] = v.DailyGoalML
+			update.SetGoalHistory(profile.GoalHistory)
+		}
+		if !profile.ReminderEnabled && v.ReminderEnabled {
+			update.SetBaselineMs(now.UnixMilli())
+		}
+		return update.Exec(ctx)
+	})
+}
+
+// Keeping the last notification/resume separate from drinks means undoing the
+// latest drink also restores the previous reminder deadline.
+func timingFrom(ctx context.Context, c *ent.Client, profile *ent.Setting, now time.Time) (Timing, error) {
+	baseline := profile.BaselineMs
+	if baseline > now.UnixMilli() {
+		// After a wall-clock correction a future reminder must not eclipse a
+		// drink already recorded on the new timeline.
+		baseline = 0
+	}
+	last, err := c.IntakeLog.Query().Where(intakelog.AtMsLTE(now.UnixMilli())).
+		Order(ent.Desc(intakelog.FieldAtMs)).Select(intakelog.FieldAtMs).First(ctx)
+	if err == nil {
+		baseline = max(baseline, last.AtMs)
+	} else if !ent.IsNotFound(err) {
+		return Timing{}, err
+	}
+	return Timing{PausedOn: profile.PausedOn, LastActivity: time.UnixMilli(baseline)}, nil
+}
+
+func (s *Store) Schedule(ctx context.Context, now time.Time) (Settings, Timing, error) {
+	var prefs Settings
+	var timing Timing
+	err := s.transaction(ctx, func(c *ent.Client) error {
+		profile, err := c.Setting.Get(ctx, profileID)
+		if err != nil {
+			return err
+		}
+		prefs = settingsFrom(profile)
+		timing, err = timingFrom(ctx, c, profile, now)
+		return err
+	})
+	return prefs, timing, err
+}
+
+func (s *Store) MarkReminder(ctx context.Context, now time.Time) error {
+	return s.client.Setting.UpdateOneID(profileID).SetBaselineMs(now.UnixMilli()).Exec(ctx)
+}
+
+func (s *Store) TogglePause(ctx context.Context, now time.Time) error {
+	return s.transaction(ctx, func(c *ent.Client) error {
+		profile, err := c.Setting.Get(ctx, profileID)
+		if err != nil {
+			return err
+		}
+		day := now.Format(time.DateOnly)
+		update := profile.Update().SetPausedOn(day)
+		if profile.PausedOn == day {
+			update.SetPausedOn("").SetBaselineMs(now.UnixMilli())
+		}
+		return update.Exec(ctx)
+	})
+}
+
+func goalForDay(history map[string]int, day string) int {
+	latest := ""
+	goal := Defaults().DailyGoalML
+	for date, amount := range history {
+		if date <= day && date > latest {
+			latest, goal = date, amount
+		}
+	}
+	return goal
+}
+
+func (s *Store) SetLanguage(ctx context.Context, language string) error {
+	if err := validateLanguage(language); err != nil {
+		return err
+	}
+	return s.client.Setting.UpdateOneID(profileID).SetLanguage(setting.Language(language)).Exec(ctx)
+}

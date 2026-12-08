@@ -1,0 +1,15 @@
+{
+  "name": "Sip",
+  "identifier": "app.sip.hydration",
+  "version": "1.0.0",
+  "icon": "assets/app.png",
+  "devUrl": "http://127.0.0.1:5173",
+  "devCommand": "npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+  "buildCommand": "npm --prefix frontend run build",
+  "frontendDist": "frontend/dist",
+  "bindings": "frontend/src/api/generated.ts",
+  "out": "build",
+  "macos": {
+    "infoPlist": { "LSUIElement": true, "CFBundleDevelopmentRegion": "en", "CFBundleLocalizations": ["en", "zh-CN"] }
+  }
+}
