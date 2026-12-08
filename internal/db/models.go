@@ -18,16 +18,17 @@ type Settings struct {
 	LunchEnabled    bool   `json:"lunchEnabled"`
 	LunchStart      string `json:"lunchStart"`
 	LunchEnd        string `json:"lunchEnd"`
-	ReminderEnabled bool   `json:"reminderEnabled"`
-	IntervalMinutes int    `json:"intervalMinutes"`
-	PopupOnRemind   bool   `json:"popupOnRemind"`
+	ReminderEnabled  bool   `json:"reminderEnabled"`
+	IntervalMinutes  int    `json:"intervalMinutes"`
+	PopupOnRemind    bool   `json:"popupOnRemind"`
+	QuietWhenGoalMet bool   `json:"quietWhenGoalMet"`
 }
 
 func Defaults() Settings {
 	return Settings{Language: "en", CupName: "Tumbler", CupSizeML: 350, DailyGoalML: 2000,
 		WorkStart: "09:30", WorkEnd: "18:30", WorkdaysMask: 31,
 		LunchEnabled: true, LunchStart: "12:00", LunchEnd: "13:30",
-		ReminderEnabled: true, IntervalMinutes: 40}
+		ReminderEnabled: true, IntervalMinutes: 40, QuietWhenGoalMet: true}
 }
 
 func validateLanguage(language string) error {
@@ -54,10 +55,8 @@ func (s Settings) Validate() error {
 	if s.WorkdaysMask < 0 || s.WorkdaysMask > 127 {
 		return errors.New("invalid workdays")
 	}
-	switch s.IntervalMinutes {
-	case 30, 40, 45, 60:
-	default:
-		return errors.New("reminder interval must be 30, 40, 45 or 60 minutes")
+	if s.IntervalMinutes < 5 || s.IntervalMinutes > 240 {
+		return errors.New("reminder interval must be between 5 and 240 minutes")
 	}
 	for _, clock := range []string{s.WorkStart, s.WorkEnd, s.LunchStart, s.LunchEnd} {
 		t, err := time.Parse("15:04", clock)
@@ -95,6 +94,7 @@ type TodayStats struct {
 
 type Timing struct {
 	PausedOn     string
+	DNDUntil     time.Time
 	LastActivity time.Time
 }
 

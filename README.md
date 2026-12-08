@@ -40,10 +40,14 @@
 - **One-Tap & Keyboard-First Logging**:
   - `Enter` — **Done** (log a full cup and reset the reminder countdown)
   - `H` — Log a half cup
+  - `D` — Toggle **Do Not Disturb** (1 hour / Resume) or pick `30 min` / `1 hour` / `2 hours` / `Rest of today`
   - `⌘Z` / `Ctrl+Z` — Undo the latest drink (plus a 5-second undo toast)
   - `1` / `2` / `3` — Switch between **Today**, **History**, and **Settings**
   - `⌘S` / `Ctrl+S` — Save changes in Settings
-- **Workday-Aware Reminders**: Only reminds during configured workdays and work hours (default `09:30–18:30`, Mon–Fri, every `40 min`, optional lunch quiet window `12:00–13:30`). Drinking automatically resets the countdown.
+- **Smart Workday Alerts & Do Not Disturb**:
+  - Native OS notifications dynamically report **how much water is still left today** (e.g., `950 ml left today (3 cups)`).
+  - Flexible reminder intervals (`30 / 40 / 45 / 60 min` presets or custom `5–240 min`), workday & lunch quiet windows, **Quiet after daily goal**, and one-click **Test alert**.
+  - Persistent timed **Do Not Disturb** (`30 min`, `1 hour`, `2 hours`, or `Rest of today`) from both the main panel and tray right-click menu.
 - **7-Day History & Today's Timeline**: Compact 7-day intake bar chart with effective-dated daily goals and a single-line timeline with per-entry deletion.
 - **i18n (English Default + Simplified Chinese)**: Instant switch between `EN` and `中文` in the header, synced across the UI, tray menu, hover tooltip, and native OS notifications.
 - **Zero-CGO Local Persistence**: Uses [Ent](https://entgo.io/) + pure-Go [`modernc.org/sqlite`](https://pkg.go.dev/modernc.org/sqlite) stored at `os.UserConfigDir()/sip/sip.db` (WAL mode, automatic schema migration).

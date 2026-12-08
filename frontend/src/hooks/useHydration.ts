@@ -6,6 +6,7 @@ import { project, type Edit } from '../lib/projection'
 import { useUI } from '../store/uiStore'
 
 const intakeKey = ['intake'] as const
+
 export function useHydration() {
   const client = useQueryClient()
   const query = useQuery({
@@ -21,6 +22,7 @@ export function useHydration() {
     [client],
   )
   const notify = useUI((s) => s.notify)
+
   const mutation = useMutation({
     mutationKey: intakeKey,
     scope: { id: 'intake-writes' },
@@ -42,11 +44,49 @@ export function useHydration() {
     },
     onSettled: () => client.invalidateQueries({ queryKey: dashboardKey }),
   })
+
+  const dndMutation = useMutation({
+    mutationFn: (minutes: number) => api.setDoNotDisturb(minutes),
+    onSuccess: (_, minutes) => {
+      notify({ key: minutes === 0 ? 'dndResumed' : 'dndUpdated' })
+    },
+    onError: (error) => {
+      console.error(error)
+      notify({ key: 'dndFailed' })
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: dashboardKey }),
+  })
+
+  const testAlertMutation = useMutation({
+    mutationFn: () => api.sendTestReminder(),
+    onSuccess: () => {
+      const current = client.getQueryData<Dashboard>(dashboardKey)
+      if (!native && current) {
+        const remainingML = Math.max(0, current.settings.dailyGoalML - current.today.totalML)
+        const remainingCups =
+          remainingML > 0 ? Math.ceil(remainingML / current.settings.cupSizeML) : 0
+        notify({
+          key: 'testPreview',
+          remainingML,
+          remainingCups,
+          goalMet: remainingML === 0,
+        })
+      } else {
+        notify({ key: 'testAlertSent' })
+      }
+    },
+    onError: (error) => {
+      console.error(error)
+      notify({ key: 'testAlertFailed' })
+    },
+  })
+
   const pending = useMutationState({
     filters: { mutationKey: intakeKey, status: 'pending' },
     select: (m) => m.state.variables as Edit,
   })
   const data = query.data && project(query.data, pending)
+
   const drink = (half: boolean) => {
     if (!data) return
     const s = data.settings
@@ -61,10 +101,23 @@ export function useHydration() {
       },
     })
   }
+
   const remove = (id: string) => {
     const { toast, dismiss } = useUI.getState()
     if (toast?.key === 'logged' && toast.undo === id) dismiss()
     mutation.mutate({ kind: 'delete', id })
   }
-  return { data, drink, remove, query }
+
+  const setDND = (minutes: number) => dndMutation.mutate(minutes)
+  const testAlert = () => testAlertMutation.mutate()
+
+  return {
+    data,
+    drink,
+    remove,
+    setDND,
+    testAlert,
+    testingAlert: testAlertMutation.isPending,
+    query,
+  }
 }

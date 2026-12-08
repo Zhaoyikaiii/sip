@@ -34,7 +34,7 @@ func TestWorkLunchAndIntervalBoundaries(t *testing.T) {
 	} {
 		t.Run(tc.when, func(t *testing.T) {
 			now := wall(tc.when)
-			s := Evaluate(now, prefs, db.Timing{})
+			s := Evaluate(now, prefs, db.Timing{}, false)
 			if s.Mode != tc.mode || s.Minutes != tc.minutes || s.Due(now) != tc.due {
 				t.Fatalf("got %+v", s)
 			}
@@ -46,23 +46,48 @@ func TestResetSilentWindowsAndPauseExpiry(t *testing.T) {
 	v := db.Defaults()
 	now := wall("2026-12-08 11:55:00")
 	state := db.Timing{LastActivity: now}
-	if got := Evaluate(now, v, state); got.NextAt != wall("2026-12-08 14:10:00").UnixMilli() {
+	if got := Evaluate(now, v, state, false); got.NextAt != wall("2026-12-08 14:10:00").UnixMilli() {
 		t.Fatalf("lunch lookahead: %+v", got)
 	}
 	v.LunchEnabled = false
-	if got := Evaluate(now, v, state); got.Minutes != 40 {
+	if got := Evaluate(now, v, state, false); got.Minutes != 40 {
 		t.Fatalf("drink reset: %+v", got)
 	}
 	state.PausedOn = "2026-12-08"
-	if got := Evaluate(now, v, state); got.Mode != "paused" {
+	if got := Evaluate(now, v, state, false); got.Mode != "paused" {
 		t.Fatal(got)
 	}
-	if got := Evaluate(now.AddDate(0, 0, 1), v, state); got.Mode != "active" {
+	if got := Evaluate(now.AddDate(0, 0, 1), v, state, false); got.Mode != "active" {
 		t.Fatal(got)
 	}
 	v.ReminderEnabled = false
-	if got := Evaluate(now, v, state); got.Mode != "disabled" {
+	if got := Evaluate(now, v, state, false); got.Mode != "disabled" {
 		t.Fatal(got)
+	}
+}
+
+func TestTimedDNDAndQuietWhenGoalMet(t *testing.T) {
+	v := db.Defaults()
+	start := wall("2026-12-08 10:00:00")
+	state := db.Timing{DNDUntil: start.Add(45 * time.Minute)}
+
+	// While timed DND is active, reminders stay quiet and report remaining DND minutes.
+	if got := Evaluate(start.Add(15*time.Minute), v, state, false); got.Mode != "dnd" || got.DNDMinutes != 30 || got.Due(start.Add(15*time.Minute)) {
+		t.Fatalf("during DND: %+v", got)
+	}
+	// Once DND expires, countdown starts a fresh interval from DND expiry instead of firing immediately.
+	afterDND := start.Add(45 * time.Minute)
+	if got := Evaluate(afterDND, v, state, false); got.Mode != "active" || got.Minutes != 40 || got.Due(afterDND) {
+		t.Fatalf("after DND expiry: %+v", got)
+	}
+
+	// QuietWhenGoalMet silences alerts once today's goal is reached.
+	if got := Evaluate(wall("2026-12-08 10:15:00"), v, db.Timing{}, true); got.Mode != "goal_met" || got.Due(wall("2026-12-08 10:15:00")) {
+		t.Fatalf("goal met quiet: %+v", got)
+	}
+	v.QuietWhenGoalMet = false
+	if got := Evaluate(wall("2026-12-08 10:15:00"), v, db.Timing{}, true); got.Mode != "active" || !got.Due(wall("2026-12-08 10:15:00")) {
+		t.Fatalf("goal met still active when disabled: %+v", got)
 	}
 }
 
@@ -81,7 +106,7 @@ func TestOvernightShiftAndBreak(t *testing.T) {
 		{"2026-12-12 06:00:00", "off", 0},
 		{"2026-12-12 23:00:00", "off", 0},
 	} {
-		got := Evaluate(wall(tc.time), v, db.Timing{})
+		got := Evaluate(wall(tc.time), v, db.Timing{}, false)
 		if got.Mode != tc.mode || got.Minutes != tc.minutes {
 			t.Errorf("%s: %+v", tc.time, got)
 		}
@@ -91,12 +116,12 @@ func TestOvernightShiftAndBreak(t *testing.T) {
 func TestClockRollbackAndShortShifts(t *testing.T) {
 	v := db.Defaults()
 	now := wall("2026-12-08 09:31:00")
-	s := Evaluate(now, v, db.Timing{LastActivity: now.Add(24 * time.Hour)})
+	s := Evaluate(now, v, db.Timing{LastActivity: now.Add(24 * time.Hour)}, false)
 	if s.Minutes != 39 {
 		t.Fatal(s)
 	}
 	v.WorkEnd = "09:50"
-	if s = Evaluate(now, v, db.Timing{}); s.Mode != "active" || s.NextAt != 0 || s.Due(now) {
+	if s = Evaluate(now, v, db.Timing{}, false); s.Mode != "active" || s.NextAt != 0 || s.Due(now) {
 		t.Fatal(s)
 	}
 }

@@ -18,7 +18,7 @@ func settingsFrom(row *ent.Setting) Settings {
 		WorkStart: row.WorkStart, WorkEnd: row.WorkEnd, WorkdaysMask: row.WorkdaysMask,
 		LunchEnabled: row.LunchEnabled, LunchStart: row.LunchStart, LunchEnd: row.LunchEnd,
 		ReminderEnabled: row.ReminderEnabled, IntervalMinutes: row.IntervalMinutes,
-		PopupOnRemind: row.PopupOnRemind,
+		PopupOnRemind: row.PopupOnRemind, QuietWhenGoalMet: row.QuietWhenGoalMet,
 	}
 }
 
@@ -36,6 +36,7 @@ func setPreferences(m *ent.SettingMutation, v Settings) {
 	m.SetReminderEnabled(v.ReminderEnabled)
 	m.SetIntervalMinutes(v.IntervalMinutes)
 	m.SetPopupOnRemind(v.PopupOnRemind)
+	m.SetQuietWhenGoalMet(v.QuietWhenGoalMet)
 }
 
 func (s *Store) SaveSettings(ctx context.Context, v Settings, now time.Time) error {
@@ -77,7 +78,11 @@ func timingFrom(ctx context.Context, c *ent.Client, profile *ent.Setting, now ti
 	} else if !ent.IsNotFound(err) {
 		return Timing{}, err
 	}
-	return Timing{PausedOn: profile.PausedOn, LastActivity: time.UnixMilli(baseline)}, nil
+	var dndUntil time.Time
+	if profile.DndUntilMs > 0 {
+		dndUntil = time.UnixMilli(profile.DndUntilMs)
+	}
+	return Timing{PausedOn: profile.PausedOn, DNDUntil: dndUntil, LastActivity: time.UnixMilli(baseline)}, nil
 }
 
 func (s *Store) Schedule(ctx context.Context, now time.Time) (Settings, Timing, error) {
@@ -99,6 +104,29 @@ func (s *Store) MarkReminder(ctx context.Context, now time.Time) error {
 	return s.client.Setting.UpdateOneID(profileID).SetBaselineMs(now.UnixMilli()).Exec(ctx)
 }
 
+func (s *Store) SetDND(ctx context.Context, until time.Time, now time.Time) error {
+	return s.transaction(ctx, func(c *ent.Client) error {
+		profile, err := c.Setting.Get(ctx, profileID)
+		if err != nil {
+			return err
+		}
+		update := profile.Update().SetPausedOn("")
+		if until.IsZero() || !until.After(now) {
+			update.SetDndUntilMs(0).SetBaselineMs(now.UnixMilli())
+		} else {
+			update.SetDndUntilMs(until.UnixMilli())
+		}
+		return update.Exec(ctx)
+	})
+}
+
+func (s *Store) PauseToday(ctx context.Context, now time.Time) error {
+	return s.client.Setting.UpdateOneID(profileID).
+		SetPausedOn(now.Format(time.DateOnly)).
+		SetDndUntilMs(0).
+		Exec(ctx)
+}
+
 func (s *Store) TogglePause(ctx context.Context, now time.Time) error {
 	return s.transaction(ctx, func(c *ent.Client) error {
 		profile, err := c.Setting.Get(ctx, profileID)
@@ -106,11 +134,11 @@ func (s *Store) TogglePause(ctx context.Context, now time.Time) error {
 			return err
 		}
 		day := now.Format(time.DateOnly)
-		update := profile.Update().SetPausedOn(day)
-		if profile.PausedOn == day {
-			update.SetPausedOn("").SetBaselineMs(now.UnixMilli())
+		inDND := profile.PausedOn == day || profile.DndUntilMs > now.UnixMilli()
+		if inDND {
+			return profile.Update().SetPausedOn("").SetDndUntilMs(0).SetBaselineMs(now.UnixMilli()).Exec(ctx)
 		}
-		return update.Exec(ctx)
+		return profile.Update().SetPausedOn(day).SetDndUntilMs(0).Exec(ctx)
 	})
 }
 

@@ -3,37 +3,78 @@ package tray
 import (
 	"fmt"
 
-	"sip/internal/db"
 	"sip/internal/reminder"
 	"sip/internal/service"
 )
 
 type trayCopy struct {
-	open, quick, pause, resume, quit string
-	today, next, soon, unscheduled   string
-	lunch, paused, disabled, off     string
-	reminderTitle, reminderBody      string
-	failureTitle, failureBody        string
+	open, quick, dndHour, pause, resume, quit string
+	today, next, soon, unscheduled            string
+	dnd, lunch, paused, goalMet, disabled, off string
+	reminderTitle, reminderBodyRemaining      string
+	reminderTitleMet, reminderBodyMet         string
+	cupSingular, cupPlural                    string
+	failureTitle, failureBody                 string
 }
 
 var english = trayCopy{
-	open: "Open Sip", quick: "Log a cup (+%d ml)", pause: "Pause reminders for today",
-	resume: "Resume reminders", quit: "Quit Sip",
-	today: "Sip · Today %d / %d ml (%d%%) · %s", next: "Next reminder in %d min",
-	soon: "Reminder due", unscheduled: "No upcoming reminder",
-	lunch: "Lunch break", paused: "Paused for today", disabled: "Reminders off", off: "Outside work hours",
-	reminderTitle: "Time for water 💧", reminderBody: "It’s been %d minutes. Take a break for a %d ml cup of water.",
-	failureTitle: "Sip couldn’t save your change", failureBody: "Open Sip and try again.",
+	open:    "Open Sip",
+	quick:   "Log a cup (+%d ml)",
+	dndHour: "Do Not Disturb · 1 hour",
+	pause:   "Do Not Disturb · Today",
+	resume:  "Turn off Do Not Disturb",
+	quit:    "Quit Sip",
+
+	today:       "Sip · Today %d / %d ml (%d%%) · %s",
+	next:        "Next reminder in %d min",
+	soon:        "Reminder due",
+	unscheduled: "No upcoming reminder",
+	dnd:         "Do Not Disturb (%d min left)",
+	lunch:       "Lunch break",
+	paused:      "Do Not Disturb (Today)",
+	goalMet:     "Goal met · Quiet",
+	disabled:    "Reminders off",
+	off:         "Outside work hours",
+
+	reminderTitle:         "Time for water",
+	reminderBodyRemaining: "%d ml left today (%d %s) · Take a %d ml sip.",
+	reminderTitleMet:      "Daily goal reached",
+	reminderBodyMet:       "You’ve had %d ml today · Take a %d ml sip if you’d like.",
+	cupSingular:           "cup",
+	cupPlural:             "cups",
+
+	failureTitle: "Sip couldn’t save your change",
+	failureBody:  "Open Sip and try again.",
 }
 
 var chinese = trayCopy{
-	open: "打开 Sip", quick: "记一杯 (+%d ml)", pause: "暂停今日提醒",
-	resume: "恢复提醒", quit: "退出 Sip",
-	today: "Sip · 今日 %d / %d ml (%d%%) · %s", next: "%d 分钟后提醒",
-	soon: "即将提醒", unscheduled: "工作时段内暂无提醒",
-	lunch: "午休静默中", paused: "今日提醒已暂停", disabled: "提醒已关闭", off: "非工作时段",
-	reminderTitle: "该喝水了 💧", reminderBody: "已经过了 %d 分钟，休息一下，喝杯 %d ml 的水吧。",
-	failureTitle: "Sip 未能保存更改", failureBody: "请打开 Sip 重试。",
+	open:    "打开 Sip",
+	quick:   "记一杯 (+%d ml)",
+	dndHour: "勿扰 1 小时",
+	pause:   "今日勿扰",
+	resume:  "关闭勿扰",
+	quit:    "退出 Sip",
+
+	today:       "Sip · 今日 %d / %d ml (%d%%) · %s",
+	next:        "%d 分钟后提醒",
+	soon:        "即将提醒",
+	unscheduled: "工作时段内暂无提醒",
+	dnd:         "勿扰中（剩余 %d 分钟）",
+	lunch:       "午休静默中",
+	paused:      "今日勿扰中",
+	goalMet:     "已达标 · 免打扰",
+	disabled:    "提醒已关闭",
+	off:         "非工作时段",
+
+	reminderTitle:         "该喝水了",
+	reminderBodyRemaining: "今天还差 %d ml（约 %d %s），喝一杯 %d ml 吧。",
+	reminderTitleMet:      "今日目标已达成",
+	reminderBodyMet:       "今天已喝 %d ml，有需要可以再喝一杯 %d ml。",
+	cupSingular:           "杯",
+	cupPlural:             "杯",
+
+	failureTitle: "Sip 未能保存更改",
+	failureBody:  "请打开 Sip 重试。",
 }
 
 func copyFor(language string) *trayCopy {
@@ -53,10 +94,14 @@ func (c *trayCopy) status(s reminder.Status) string {
 			return c.soon
 		}
 		return fmt.Sprintf(c.next, s.Minutes)
+	case "dnd":
+		return fmt.Sprintf(c.dnd, max(1, s.DNDMinutes))
 	case "lunch":
 		return c.lunch
 	case "paused":
 		return c.paused
+	case "goal_met":
+		return c.goalMet
 	case "disabled":
 		return c.disabled
 	default:
@@ -79,6 +124,13 @@ func (c *trayCopy) pauseLabel(paused bool) string {
 	return c.pause
 }
 
-func (c *trayCopy) reminder(v db.Settings) (title, body string) {
-	return c.reminderTitle, fmt.Sprintf(c.reminderBody, v.IntervalMinutes, v.CupSizeML)
+func (c *trayCopy) reminder(a service.ReminderAlert) (title, body string) {
+	if a.GoalMet || a.RemainingML <= 0 {
+		return c.reminderTitleMet, fmt.Sprintf(c.reminderBodyMet, a.TotalML, a.Settings.CupSizeML)
+	}
+	unit := c.cupPlural
+	if a.RemainingCups == 1 {
+		unit = c.cupSingular
+	}
+	return c.reminderTitle, fmt.Sprintf(c.reminderBodyRemaining, a.RemainingML, a.RemainingCups, unit, a.Settings.CupSizeML)
 }

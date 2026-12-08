@@ -10,8 +10,22 @@ export function ToastBanner({ remove }: { remove: (id: string) => void }) {
   const dismiss = useUI((s) => s.dismiss)
   if (!toast) return null
 
-  const error = toast.key !== 'logged' && toast.key !== 'settingsSaved'
-  const text = toast.key === 'logged' ? message.logged(format.ml(toast.amount)) : t(toast.key)
+  const error =
+    toast.key === 'logFailed' ||
+    toast.key === 'deleteFailed' ||
+    toast.key === 'languageFailed' ||
+    toast.key === 'saveFailed' ||
+    toast.key === 'dndFailed' ||
+    toast.key === 'testAlertFailed'
+
+  const text =
+    toast.key === 'logged'
+      ? message.logged(format.ml(toast.amount))
+      : toast.key === 'testPreview'
+        ? toast.goalMet
+          ? t('goalMet')
+          : message.remainingCups(format.ml(toast.remainingML), toast.remainingCups)
+        : t(toast.key)
 
   return (
     <motion.div

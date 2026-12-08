@@ -6,10 +6,34 @@ function span(day: Date, from: string, to: string): [number, number] {
   return [at(day, from), at(to <= from ? dayOffset(day, 1) : day, to)]
 }
 
-export function getStatus(s: Settings, paused: boolean, last: number, now: Date): Status {
-  const quiet = (mode: string) => ({ mode, minutes: 0, nextAt: 0 })
+export function getStatus(
+  s: Settings,
+  paused: boolean,
+  dndUntil: number,
+  goalMet: boolean,
+  last: number,
+  now: Date,
+): Status {
+  const quiet = (mode: string): Status => ({
+    mode,
+    minutes: 0,
+    nextAt: 0,
+    dndMinutes: 0,
+    dndUntil: 0,
+  })
   if (!s.reminderEnabled) return quiet('disabled')
   if (paused) return quiet('paused')
+  if (dndUntil > +now) {
+    return {
+      mode: 'dnd',
+      minutes: 0,
+      nextAt: 0,
+      dndMinutes: Math.max(1, Math.ceil((dndUntil - +now) / 60000)),
+      dndUntil,
+    }
+  }
+  if (s.quietWhenGoalMet && goalMet) return quiet('goal_met')
+
   let working = false
   for (let offset = -1; offset <= 7; offset++) {
     if (offset > 0 && !working) break
@@ -37,13 +61,18 @@ export function getStatus(s: Settings, paused: boolean, last: number, now: Date)
     if (!working) continue
     for (const [a, b] of active) {
       if (b <= +now) continue
-      const due = Math.max(a, last > +now ? 0 : last) + s.intervalMinutes * 60000
-      if (due < b)
+      const expiredDnd = dndUntil > 0 && dndUntil <= +now ? dndUntil : 0
+      const anchor = Math.max(a, last > +now ? 0 : last, expiredDnd)
+      const due = anchor + s.intervalMinutes * 60000
+      if (due < b) {
         return {
           mode: 'active',
           minutes: Math.max(0, Math.ceil((due - +now) / 60000)),
           nextAt: due,
+          dndMinutes: 0,
+          dndUntil: 0,
         }
+      }
     }
   }
   return quiet(working ? 'active' : 'off')

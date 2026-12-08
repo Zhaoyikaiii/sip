@@ -45,7 +45,9 @@ var (
 		{Name: "reminder_enabled", Type: field.TypeBool},
 		{Name: "interval_minutes", Type: field.TypeInt},
 		{Name: "popup_on_remind", Type: field.TypeBool},
+		{Name: "quiet_when_goal_met", Type: field.TypeBool, Default: true},
 		{Name: "paused_on", Type: field.TypeString, Default: ""},
+		{Name: "dnd_until_ms", Type: field.TypeInt64, Default: 0},
 		{Name: "baseline_ms", Type: field.TypeInt64},
 		{Name: "goal_history", Type: field.TypeJSON},
 	}

@@ -16,7 +16,7 @@ import { useUI } from './store/uiStore'
 export default function App() {
   const tab = useUI((s) => s.tab)
   const select = useUI((s) => s.select)
-  const { data, query, drink, remove } = useHydration()
+  const { data, query, drink, remove, setDND, testAlert, testingAlert } = useHydration()
   const scrollArea = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -50,6 +50,11 @@ export default function App() {
           } else if (e.key.toLowerCase() === 'h') {
             e.preventDefault()
             drink(true)
+          } else if (e.key.toLowerCase() === 'd') {
+            e.preventDefault()
+            const inDND =
+              data.pausedToday || data.status.mode === 'dnd' || data.status.mode === 'paused'
+            setDND(inDND ? 0 : 60)
           }
         }
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && tab === 'today') {
@@ -62,7 +67,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tab, data, drink, remove, select])
+  }, [tab, data, drink, remove, setDND, select])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -87,9 +92,17 @@ export default function App() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.1 }}
             >
-              {tab === 'today' && <TodayView data={data} drink={drink} remove={remove} />}
+              {tab === 'today' && (
+                <TodayView data={data} drink={drink} remove={remove} setDND={setDND} />
+              )}
               {tab === 'history' && <HistoryView data={data} remove={remove} />}
-              {tab === 'settings' && <SettingsView saved={data.settings} />}
+              {tab === 'settings' && (
+                <SettingsView
+                  saved={data.settings}
+                  onTestAlert={testAlert}
+                  testingAlert={testingAlert}
+                />
+              )}
             </motion.div>
           ) : (
             <LoadState failed={query.isError} retry={() => void query.refetch()} />

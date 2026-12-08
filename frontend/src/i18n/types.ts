@@ -56,8 +56,21 @@ export type TextKey =
   | 'reminderDue'
   | 'lunchBreak'
   | 'pausedToday'
+  | 'goalMetQuiet'
   | 'remindersOff'
   | 'offHours'
+  | 'doNotDisturb'
+  | 'dndOff'
+  | 'dndToday'
+  | 'dndUpdated'
+  | 'dndResumed'
+  | 'dndFailed'
+  | 'quietWhenGoalMet'
+  | 'quietWhenGoalMetHint'
+  | 'customMinutes'
+  | 'testAlert'
+  | 'testAlertSent'
+  | 'testAlertFailed'
   | 'waterLevel'
   | 'lastDrink'
   | 'noDrinks'
@@ -114,8 +127,11 @@ export interface Dictionary {
     entries(count: number): string
     approxCups(count: number): string
     minutes(count: number): string
+    hours(count: number): string
     reminderIn(minutes: number): string
+    dndFor(minutes: number): string
     remaining(volume: string): string
+    remainingCups(volume: string, cups: number): string
     deleteAt(time: string, volume: string): string
     logged(volume: string): string
   }

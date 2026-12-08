@@ -8,7 +8,15 @@ import { ReminderSection } from './ReminderSection'
 import { SettingsSaveBar } from './SettingsSaveBar'
 import { WorkHoursSection } from './WorkHoursSection'
 
-export function SettingsView({ saved }: { saved: Settings }) {
+export function SettingsView({
+  saved,
+  onTestAlert,
+  testingAlert,
+}: {
+  saved: Settings
+  onTestAlert: () => void
+  testingAlert: boolean
+}) {
   const form = useSaveSettings(saved)
 
   useEffect(() => {
@@ -38,7 +46,12 @@ export function SettingsView({ saved }: { saved: Settings }) {
         <Separator />
         <WorkHoursSection values={form.values} patch={form.patch} />
         <Separator />
-        <ReminderSection values={form.values} patch={form.patch} />
+        <ReminderSection
+          values={form.values}
+          patch={form.patch}
+          onTestAlert={onTestAlert}
+          testingAlert={testingAlert}
+        />
       </fieldset>
       <SettingsSaveBar
         error={form.error}

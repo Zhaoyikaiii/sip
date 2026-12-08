@@ -46,6 +46,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
+		engine.SetDeliverer(panel.Remind)
 		workers.Go(func() {
 			for {
 				select {
@@ -64,16 +65,16 @@ func main() {
 		var delivering sync.Mutex
 		workers.Go(func() {
 			reminder.Run(ctx, func() {
-				prefs, err := engine.Tick(ctx)
+				alert, err := engine.Tick(ctx)
 				if err != nil && ctx.Err() == nil {
 					log.Print(err)
 				}
 				// System authorization can remain open. Continue ticking and
 				// refreshing the tooltip while a notification awaits delivery.
-				if prefs != nil && delivering.TryLock() {
+				if alert != nil && delivering.TryLock() {
 					workers.Go(func() {
 						defer delivering.Unlock()
-						panel.Remind(ctx, *prefs)
+						panel.Remind(ctx, *alert, true)
 					})
 				}
 			})

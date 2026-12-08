@@ -614,7 +614,10 @@ type SettingMutation struct {
 	interval_minutes    *int
 	addinterval_minutes *int
 	popup_on_remind     *bool
+	quiet_when_goal_met *bool
 	paused_on           *string
+	dnd_until_ms        *int64
+	adddnd_until_ms     *int64
 	baseline_ms         *int64
 	addbaseline_ms      *int64
 	goal_history        *map[string]int
@@ -1276,6 +1279,42 @@ func (m *SettingMutation) ResetPopupOnRemind() {
 	m.popup_on_remind = nil
 }
 
+// SetQuietWhenGoalMet sets the "quiet_when_goal_met" field.
+func (m *SettingMutation) SetQuietWhenGoalMet(b bool) {
+	m.quiet_when_goal_met = &b
+}
+
+// QuietWhenGoalMet returns the value of the "quiet_when_goal_met" field in the mutation.
+func (m *SettingMutation) QuietWhenGoalMet() (r bool, exists bool) {
+	v := m.quiet_when_goal_met
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQuietWhenGoalMet returns the old "quiet_when_goal_met" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldQuietWhenGoalMet(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQuietWhenGoalMet is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQuietWhenGoalMet requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQuietWhenGoalMet: %w", err)
+	}
+	return oldValue.QuietWhenGoalMet, nil
+}
+
+// ResetQuietWhenGoalMet resets all changes to the "quiet_when_goal_met" field.
+func (m *SettingMutation) ResetQuietWhenGoalMet() {
+	m.quiet_when_goal_met = nil
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (m *SettingMutation) SetPausedOn(s string) {
 	m.paused_on = &s
@@ -1310,6 +1349,62 @@ func (m *SettingMutation) OldPausedOn(ctx context.Context) (v string, err error)
 // ResetPausedOn resets all changes to the "paused_on" field.
 func (m *SettingMutation) ResetPausedOn() {
 	m.paused_on = nil
+}
+
+// SetDndUntilMs sets the "dnd_until_ms" field.
+func (m *SettingMutation) SetDndUntilMs(i int64) {
+	m.dnd_until_ms = &i
+	m.adddnd_until_ms = nil
+}
+
+// DndUntilMs returns the value of the "dnd_until_ms" field in the mutation.
+func (m *SettingMutation) DndUntilMs() (r int64, exists bool) {
+	v := m.dnd_until_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDndUntilMs returns the old "dnd_until_ms" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldDndUntilMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDndUntilMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDndUntilMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDndUntilMs: %w", err)
+	}
+	return oldValue.DndUntilMs, nil
+}
+
+// AddDndUntilMs adds i to the "dnd_until_ms" field.
+func (m *SettingMutation) AddDndUntilMs(i int64) {
+	if m.adddnd_until_ms != nil {
+		*m.adddnd_until_ms += i
+	} else {
+		m.adddnd_until_ms = &i
+	}
+}
+
+// AddedDndUntilMs returns the value that was added to the "dnd_until_ms" field in this mutation.
+func (m *SettingMutation) AddedDndUntilMs() (r int64, exists bool) {
+	v := m.adddnd_until_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDndUntilMs resets all changes to the "dnd_until_ms" field.
+func (m *SettingMutation) ResetDndUntilMs() {
+	m.dnd_until_ms = nil
+	m.adddnd_until_ms = nil
 }
 
 // SetBaselineMs sets the "baseline_ms" field.
@@ -1438,7 +1533,7 @@ func (m *SettingMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SettingMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 18)
 	if m.language != nil {
 		fields = append(fields, setting.FieldLanguage)
 	}
@@ -1478,8 +1573,14 @@ func (m *SettingMutation) Fields() []string {
 	if m.popup_on_remind != nil {
 		fields = append(fields, setting.FieldPopupOnRemind)
 	}
+	if m.quiet_when_goal_met != nil {
+		fields = append(fields, setting.FieldQuietWhenGoalMet)
+	}
 	if m.paused_on != nil {
 		fields = append(fields, setting.FieldPausedOn)
+	}
+	if m.dnd_until_ms != nil {
+		fields = append(fields, setting.FieldDndUntilMs)
 	}
 	if m.baseline_ms != nil {
 		fields = append(fields, setting.FieldBaselineMs)
@@ -1521,8 +1622,12 @@ func (m *SettingMutation) Field(name string) (ent.Value, bool) {
 		return m.IntervalMinutes()
 	case setting.FieldPopupOnRemind:
 		return m.PopupOnRemind()
+	case setting.FieldQuietWhenGoalMet:
+		return m.QuietWhenGoalMet()
 	case setting.FieldPausedOn:
 		return m.PausedOn()
+	case setting.FieldDndUntilMs:
+		return m.DndUntilMs()
 	case setting.FieldBaselineMs:
 		return m.BaselineMs()
 	case setting.FieldGoalHistory:
@@ -1562,8 +1667,12 @@ func (m *SettingMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldIntervalMinutes(ctx)
 	case setting.FieldPopupOnRemind:
 		return m.OldPopupOnRemind(ctx)
+	case setting.FieldQuietWhenGoalMet:
+		return m.OldQuietWhenGoalMet(ctx)
 	case setting.FieldPausedOn:
 		return m.OldPausedOn(ctx)
+	case setting.FieldDndUntilMs:
+		return m.OldDndUntilMs(ctx)
 	case setting.FieldBaselineMs:
 		return m.OldBaselineMs(ctx)
 	case setting.FieldGoalHistory:
@@ -1668,12 +1777,26 @@ func (m *SettingMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetPopupOnRemind(v)
 		return nil
+	case setting.FieldQuietWhenGoalMet:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQuietWhenGoalMet(v)
+		return nil
 	case setting.FieldPausedOn:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPausedOn(v)
+		return nil
+	case setting.FieldDndUntilMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDndUntilMs(v)
 		return nil
 	case setting.FieldBaselineMs:
 		v, ok := value.(int64)
@@ -1709,6 +1832,9 @@ func (m *SettingMutation) AddedFields() []string {
 	if m.addinterval_minutes != nil {
 		fields = append(fields, setting.FieldIntervalMinutes)
 	}
+	if m.adddnd_until_ms != nil {
+		fields = append(fields, setting.FieldDndUntilMs)
+	}
 	if m.addbaseline_ms != nil {
 		fields = append(fields, setting.FieldBaselineMs)
 	}
@@ -1728,6 +1854,8 @@ func (m *SettingMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedWorkdaysMask()
 	case setting.FieldIntervalMinutes:
 		return m.AddedIntervalMinutes()
+	case setting.FieldDndUntilMs:
+		return m.AddedDndUntilMs()
 	case setting.FieldBaselineMs:
 		return m.AddedBaselineMs()
 	}
@@ -1766,6 +1894,13 @@ func (m *SettingMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddIntervalMinutes(v)
+		return nil
+	case setting.FieldDndUntilMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDndUntilMs(v)
 		return nil
 	case setting.FieldBaselineMs:
 		v, ok := value.(int64)
@@ -1840,8 +1975,14 @@ func (m *SettingMutation) ResetField(name string) error {
 	case setting.FieldPopupOnRemind:
 		m.ResetPopupOnRemind()
 		return nil
+	case setting.FieldQuietWhenGoalMet:
+		m.ResetQuietWhenGoalMet()
+		return nil
 	case setting.FieldPausedOn:
 		m.ResetPausedOn()
+		return nil
+	case setting.FieldDndUntilMs:
+		m.ResetDndUntilMs()
 		return nil
 	case setting.FieldBaselineMs:
 		m.ResetBaselineMs()

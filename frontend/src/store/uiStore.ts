@@ -8,7 +8,20 @@ export type SettingsDraft = Partial<Omit<Settings, 'language'>>
 
 type ToastContent =
   | { key: 'logged'; amount: number; undo: string }
-  | { key: 'settingsSaved' | 'logFailed' | 'deleteFailed' | 'languageFailed' | 'saveFailed' }
+  | { key: 'testPreview'; remainingML: number; remainingCups: number; goalMet: boolean }
+  | {
+      key:
+        | 'settingsSaved'
+        | 'logFailed'
+        | 'deleteFailed'
+        | 'languageFailed'
+        | 'saveFailed'
+        | 'dndUpdated'
+        | 'dndResumed'
+        | 'dndFailed'
+        | 'testAlertSent'
+        | 'testAlertFailed'
+    }
 
 interface UI {
   tab: Tab

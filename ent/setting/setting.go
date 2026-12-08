@@ -39,8 +39,12 @@ const (
 	FieldIntervalMinutes = "interval_minutes"
 	// FieldPopupOnRemind holds the string denoting the popup_on_remind field in the database.
 	FieldPopupOnRemind = "popup_on_remind"
+	// FieldQuietWhenGoalMet holds the string denoting the quiet_when_goal_met field in the database.
+	FieldQuietWhenGoalMet = "quiet_when_goal_met"
 	// FieldPausedOn holds the string denoting the paused_on field in the database.
 	FieldPausedOn = "paused_on"
+	// FieldDndUntilMs holds the string denoting the dnd_until_ms field in the database.
+	FieldDndUntilMs = "dnd_until_ms"
 	// FieldBaselineMs holds the string denoting the baseline_ms field in the database.
 	FieldBaselineMs = "baseline_ms"
 	// FieldGoalHistory holds the string denoting the goal_history field in the database.
@@ -65,7 +69,9 @@ var Columns = []string{
 	FieldReminderEnabled,
 	FieldIntervalMinutes,
 	FieldPopupOnRemind,
+	FieldQuietWhenGoalMet,
 	FieldPausedOn,
+	FieldDndUntilMs,
 	FieldBaselineMs,
 	FieldGoalHistory,
 }
@@ -91,8 +97,12 @@ var (
 	WorkdaysMaskValidator func(int) error
 	// IntervalMinutesValidator is a validator for the "interval_minutes" field. It is called by the builders before save.
 	IntervalMinutesValidator func(int) error
+	// DefaultQuietWhenGoalMet holds the default value on creation for the "quiet_when_goal_met" field.
+	DefaultQuietWhenGoalMet bool
 	// DefaultPausedOn holds the default value on creation for the "paused_on" field.
 	DefaultPausedOn string
+	// DefaultDndUntilMs holds the default value on creation for the "dnd_until_ms" field.
+	DefaultDndUntilMs int64
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(int) error
 )
@@ -196,9 +206,19 @@ func ByPopupOnRemind(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPopupOnRemind, opts...).ToFunc()
 }
 
+// ByQuietWhenGoalMet orders the results by the quiet_when_goal_met field.
+func ByQuietWhenGoalMet(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldQuietWhenGoalMet, opts...).ToFunc()
+}
+
 // ByPausedOn orders the results by the paused_on field.
 func ByPausedOn(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPausedOn, opts...).ToFunc()
+}
+
+// ByDndUntilMs orders the results by the dnd_until_ms field.
+func ByDndUntilMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDndUntilMs, opts...).ToFunc()
 }
 
 // ByBaselineMs orders the results by the baseline_ms field.

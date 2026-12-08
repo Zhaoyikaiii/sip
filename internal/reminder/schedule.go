@@ -11,9 +11,11 @@ import (
 )
 
 type Status struct {
-	Mode    string `json:"mode"`
-	Minutes int    `json:"minutes"`
-	NextAt  int64  `json:"nextAt"`
+	Mode       string `json:"mode"`
+	Minutes    int    `json:"minutes"`
+	NextAt     int64  `json:"nextAt"`
+	DNDMinutes int    `json:"dndMinutes"`
+	DNDUntil   int64  `json:"dndUntil"`
 }
 
 type span struct{ start, end time.Time }
@@ -63,12 +65,19 @@ func workSpans(day time.Time, prefs db.Settings) (span, []span) {
 	return work, active
 }
 
-func Evaluate(now time.Time, prefs db.Settings, state db.Timing) Status {
+func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) Status {
 	if !prefs.ReminderEnabled {
 		return Status{Mode: "disabled"}
 	}
 	if state.PausedOn == now.Format(time.DateOnly) {
 		return Status{Mode: "paused"}
+	}
+	if state.DNDUntil.After(now) {
+		mins := max(1, int(math.Ceil(state.DNDUntil.Sub(now).Minutes())))
+		return Status{Mode: "dnd", DNDMinutes: mins, DNDUntil: state.DNDUntil.UnixMilli()}
+	}
+	if prefs.QuietWhenGoalMet && goalMet {
+		return Status{Mode: "goal_met"}
 	}
 	interval := time.Duration(prefs.IntervalMinutes) * time.Minute
 	working := false
@@ -102,6 +111,10 @@ func Evaluate(now time.Time, prefs db.Settings, state db.Timing) Status {
 			anchor := segment.start
 			if state.LastActivity.After(anchor) && !state.LastActivity.After(now) {
 				anchor = state.LastActivity
+			}
+			// When a timed DND ends, start a fresh interval from DND expiry.
+			if !state.DNDUntil.IsZero() && state.DNDUntil.After(anchor) && !state.DNDUntil.After(now) {
+				anchor = state.DNDUntil
 			}
 			due := anchor.Add(interval)
 			if due.Before(segment.end) {

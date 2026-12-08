@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"sip/assets"
-	"sip/internal/db"
 	"sip/internal/service"
 )
 
@@ -17,11 +16,11 @@ import (
 var changed = mygo.NewEvent[bool]("sipChanged")
 
 type Tray struct {
-	icon                     *mygo.Tray
-	panel                    *mygo.Window
-	open, quick, pause, quit *mygo.MenuItem
-	copy                     *trayCopy
-	quitting                 bool
+	icon                              *mygo.Tray
+	panel                             *mygo.Window
+	open, quick, dndHour, pause, quit *mygo.MenuItem
+	copy                              *trayCopy
+	quitting                          bool
 }
 
 func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
@@ -65,12 +64,13 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 		_, err := api.LogIntake(context.Background(), uuid.NewString(), false)
 		return err
 	})}
+	t.dndHour = &mygo.MenuItem{Click: action(func() error { return api.SetDoNotDisturb(context.Background(), 60) })}
 	t.pause = &mygo.MenuItem{Click: action(func() error { return api.TogglePause(context.Background()) })}
 	t.open = &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) { t.Show() }}
 	t.quit = &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }}
 	t.apply(data)
 	menu := mygo.NewMenu([]*mygo.MenuItem{
-		t.open, t.quick, t.pause, mygo.Separator(), t.quit,
+		t.open, t.quick, mygo.Separator(), t.dndHour, t.pause, mygo.Separator(), t.quit,
 	})
 	icon.OnClick(func() {
 		if t.panel.IsVisible() {
@@ -136,6 +136,7 @@ func (t *Tray) apply(d service.Dashboard) {
 	t.icon.SetToolTip(t.copy.tooltip(d))
 	t.open.SetLabel(t.copy.open)
 	t.quick.SetLabel(t.copy.quickLabel(d.Settings.CupSizeML))
+	t.dndHour.SetLabel(t.copy.dndHour)
 	t.pause.SetLabel(t.copy.pauseLabel(d.PausedToday))
 	t.quit.SetLabel(t.copy.quit)
 }
@@ -151,11 +152,11 @@ func (t *Tray) Refresh(d service.Dashboard) {
 	})
 }
 
-func (t *Tray) Remind(ctx context.Context, v db.Settings) {
-	if v.PopupOnRemind && ctx.Err() == nil {
+func (t *Tray) Remind(ctx context.Context, alert service.ReminderAlert, allowPopup bool) {
+	if allowPopup && alert.Settings.PopupOnRemind && ctx.Err() == nil {
 		mygo.RunOnMain(t.Show)
 	}
-	title, body := copyFor(v.Language).reminder(v)
+	title, body := copyFor(alert.Settings.Language).reminder(alert)
 	n := mygo.NewNotification(mygo.NotificationOptions{ID: "sip.drink", Title: title, Body: body})
 	if err := n.ShowContext(ctx); err != nil && ctx.Err() == nil {
 		log.Printf("send hydration reminder: %v", err)

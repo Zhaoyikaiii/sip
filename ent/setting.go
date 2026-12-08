@@ -43,8 +43,12 @@ type Setting struct {
 	IntervalMinutes int `json:"interval_minutes,omitempty"`
 	// PopupOnRemind holds the value of the "popup_on_remind" field.
 	PopupOnRemind bool `json:"popup_on_remind,omitempty"`
+	// QuietWhenGoalMet holds the value of the "quiet_when_goal_met" field.
+	QuietWhenGoalMet bool `json:"quiet_when_goal_met,omitempty"`
 	// PausedOn holds the value of the "paused_on" field.
 	PausedOn string `json:"paused_on,omitempty"`
+	// DndUntilMs holds the value of the "dnd_until_ms" field.
+	DndUntilMs int64 `json:"dnd_until_ms,omitempty"`
 	// BaselineMs holds the value of the "baseline_ms" field.
 	BaselineMs int64 `json:"baseline_ms,omitempty"`
 	// GoalHistory holds the value of the "goal_history" field.
@@ -59,9 +63,9 @@ func (*Setting) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case setting.FieldGoalHistory:
 			values[i] = new([]byte)
-		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind:
+		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind, setting.FieldQuietWhenGoalMet:
 			values[i] = new(sql.NullBool)
-		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldBaselineMs:
+		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldDndUntilMs, setting.FieldBaselineMs:
 			values[i] = new(sql.NullInt64)
 		case setting.FieldLanguage, setting.FieldCupName, setting.FieldWorkStart, setting.FieldWorkEnd, setting.FieldLunchStart, setting.FieldLunchEnd, setting.FieldPausedOn:
 			values[i] = new(sql.NullString)
@@ -164,11 +168,23 @@ func (_m *Setting) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.PopupOnRemind = value.Bool
 			}
+		case setting.FieldQuietWhenGoalMet:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field quiet_when_goal_met", values[i])
+			} else if value.Valid {
+				_m.QuietWhenGoalMet = value.Bool
+			}
 		case setting.FieldPausedOn:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field paused_on", values[i])
 			} else if value.Valid {
 				_m.PausedOn = value.String
+			}
+		case setting.FieldDndUntilMs:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field dnd_until_ms", values[i])
+			} else if value.Valid {
+				_m.DndUntilMs = value.Int64
 			}
 		case setting.FieldBaselineMs:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -259,8 +275,14 @@ func (_m *Setting) String() string {
 	builder.WriteString("popup_on_remind=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PopupOnRemind))
 	builder.WriteString(", ")
+	builder.WriteString("quiet_when_goal_met=")
+	builder.WriteString(fmt.Sprintf("%v", _m.QuietWhenGoalMet))
+	builder.WriteString(", ")
 	builder.WriteString("paused_on=")
 	builder.WriteString(_m.PausedOn)
+	builder.WriteString(", ")
+	builder.WriteString("dnd_until_ms=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DndUntilMs))
 	builder.WriteString(", ")
 	builder.WriteString("baseline_ms=")
 	builder.WriteString(fmt.Sprintf("%v", _m.BaselineMs))

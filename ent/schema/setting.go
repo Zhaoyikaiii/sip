@@ -25,7 +25,9 @@ func (Setting) Fields() []ent.Field {
 		field.Bool("reminder_enabled"),
 		field.Int("interval_minutes").Positive(),
 		field.Bool("popup_on_remind"),
+		field.Bool("quiet_when_goal_met").Default(true),
 		field.String("paused_on").Default(""),
+		field.Int64("dnd_until_ms").Default(0),
 		field.Int64("baseline_ms"),
 		field.JSON("goal_history", map[string]int{}),
 	}

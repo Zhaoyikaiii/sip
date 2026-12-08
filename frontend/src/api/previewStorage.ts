@@ -17,12 +17,14 @@ const defaults: Settings = {
   reminderEnabled: true,
   intervalMinutes: 40,
   popupOnRemind: false,
+  quietWhenGoalMet: true,
 }
 interface Preview {
   settings: Settings
   records: IntakeLog[]
   goals: Record<string, number>
   pausedOn: string
+  dndUntil: number
   baseline: number
 }
 let memory: Preview | undefined
@@ -54,6 +56,7 @@ function seed(): Preview {
     records,
     goals: { '0001-01-01': 2000 },
     pausedOn: '',
+    dndUntil: 0,
     baseline: +now,
   }
 }
@@ -79,6 +82,8 @@ export function read(): Preview {
         Array.isArray(parsed.records) &&
         parsed.goals
       ) {
+        parsed.settings.quietWhenGoalMet ??= true
+        parsed.dndUntil ??= 0
         memory = parsed
         return parsed
       }

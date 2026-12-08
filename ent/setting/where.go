@@ -113,9 +113,19 @@ func PopupOnRemind(v bool) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldPopupOnRemind, v))
 }
 
+// QuietWhenGoalMet applies equality check predicate on the "quiet_when_goal_met" field. It's identical to QuietWhenGoalMetEQ.
+func QuietWhenGoalMet(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldQuietWhenGoalMet, v))
+}
+
 // PausedOn applies equality check predicate on the "paused_on" field. It's identical to PausedOnEQ.
 func PausedOn(v string) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldPausedOn, v))
+}
+
+// DndUntilMs applies equality check predicate on the "dnd_until_ms" field. It's identical to DndUntilMsEQ.
+func DndUntilMs(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldDndUntilMs, v))
 }
 
 // BaselineMs applies equality check predicate on the "baseline_ms" field. It's identical to BaselineMsEQ.
@@ -658,6 +668,16 @@ func PopupOnRemindNEQ(v bool) predicate.Setting {
 	return predicate.Setting(sql.FieldNEQ(FieldPopupOnRemind, v))
 }
 
+// QuietWhenGoalMetEQ applies the EQ predicate on the "quiet_when_goal_met" field.
+func QuietWhenGoalMetEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldQuietWhenGoalMet, v))
+}
+
+// QuietWhenGoalMetNEQ applies the NEQ predicate on the "quiet_when_goal_met" field.
+func QuietWhenGoalMetNEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldQuietWhenGoalMet, v))
+}
+
 // PausedOnEQ applies the EQ predicate on the "paused_on" field.
 func PausedOnEQ(v string) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldPausedOn, v))
@@ -721,6 +741,46 @@ func PausedOnEqualFold(v string) predicate.Setting {
 // PausedOnContainsFold applies the ContainsFold predicate on the "paused_on" field.
 func PausedOnContainsFold(v string) predicate.Setting {
 	return predicate.Setting(sql.FieldContainsFold(FieldPausedOn, v))
+}
+
+// DndUntilMsEQ applies the EQ predicate on the "dnd_until_ms" field.
+func DndUntilMsEQ(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldDndUntilMs, v))
+}
+
+// DndUntilMsNEQ applies the NEQ predicate on the "dnd_until_ms" field.
+func DndUntilMsNEQ(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldDndUntilMs, v))
+}
+
+// DndUntilMsIn applies the In predicate on the "dnd_until_ms" field.
+func DndUntilMsIn(vs ...int64) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldDndUntilMs, vs...))
+}
+
+// DndUntilMsNotIn applies the NotIn predicate on the "dnd_until_ms" field.
+func DndUntilMsNotIn(vs ...int64) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldDndUntilMs, vs...))
+}
+
+// DndUntilMsGT applies the GT predicate on the "dnd_until_ms" field.
+func DndUntilMsGT(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldDndUntilMs, v))
+}
+
+// DndUntilMsGTE applies the GTE predicate on the "dnd_until_ms" field.
+func DndUntilMsGTE(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldDndUntilMs, v))
+}
+
+// DndUntilMsLT applies the LT predicate on the "dnd_until_ms" field.
+func DndUntilMsLT(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldDndUntilMs, v))
+}
+
+// DndUntilMsLTE applies the LTE predicate on the "dnd_until_ms" field.
+func DndUntilMsLTE(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldDndUntilMs, v))
 }
 
 // BaselineMsEQ applies the EQ predicate on the "baseline_ms" field.

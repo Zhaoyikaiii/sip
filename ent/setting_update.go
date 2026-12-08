@@ -237,6 +237,20 @@ func (_u *SettingUpdate) SetNillablePopupOnRemind(v *bool) *SettingUpdate {
 	return _u
 }
 
+// SetQuietWhenGoalMet sets the "quiet_when_goal_met" field.
+func (_u *SettingUpdate) SetQuietWhenGoalMet(v bool) *SettingUpdate {
+	_u.mutation.SetQuietWhenGoalMet(v)
+	return _u
+}
+
+// SetNillableQuietWhenGoalMet sets the "quiet_when_goal_met" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableQuietWhenGoalMet(v *bool) *SettingUpdate {
+	if v != nil {
+		_u.SetQuietWhenGoalMet(*v)
+	}
+	return _u
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_u *SettingUpdate) SetPausedOn(v string) *SettingUpdate {
 	_u.mutation.SetPausedOn(v)
@@ -248,6 +262,27 @@ func (_u *SettingUpdate) SetNillablePausedOn(v *string) *SettingUpdate {
 	if v != nil {
 		_u.SetPausedOn(*v)
 	}
+	return _u
+}
+
+// SetDndUntilMs sets the "dnd_until_ms" field.
+func (_u *SettingUpdate) SetDndUntilMs(v int64) *SettingUpdate {
+	_u.mutation.ResetDndUntilMs()
+	_u.mutation.SetDndUntilMs(v)
+	return _u
+}
+
+// SetNillableDndUntilMs sets the "dnd_until_ms" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableDndUntilMs(v *int64) *SettingUpdate {
+	if v != nil {
+		_u.SetDndUntilMs(*v)
+	}
+	return _u
+}
+
+// AddDndUntilMs adds value to the "dnd_until_ms" field.
+func (_u *SettingUpdate) AddDndUntilMs(v int64) *SettingUpdate {
+	_u.mutation.AddDndUntilMs(v)
 	return _u
 }
 
@@ -408,8 +443,17 @@ func (_u *SettingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.PopupOnRemind(); ok {
 		_spec.SetField(setting.FieldPopupOnRemind, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.QuietWhenGoalMet(); ok {
+		_spec.SetField(setting.FieldQuietWhenGoalMet, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DndUntilMs(); ok {
+		_spec.SetField(setting.FieldDndUntilMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedDndUntilMs(); ok {
+		_spec.AddField(setting.FieldDndUntilMs, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.BaselineMs(); ok {
 		_spec.SetField(setting.FieldBaselineMs, field.TypeInt64, value)
@@ -650,6 +694,20 @@ func (_u *SettingUpdateOne) SetNillablePopupOnRemind(v *bool) *SettingUpdateOne 
 	return _u
 }
 
+// SetQuietWhenGoalMet sets the "quiet_when_goal_met" field.
+func (_u *SettingUpdateOne) SetQuietWhenGoalMet(v bool) *SettingUpdateOne {
+	_u.mutation.SetQuietWhenGoalMet(v)
+	return _u
+}
+
+// SetNillableQuietWhenGoalMet sets the "quiet_when_goal_met" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableQuietWhenGoalMet(v *bool) *SettingUpdateOne {
+	if v != nil {
+		_u.SetQuietWhenGoalMet(*v)
+	}
+	return _u
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_u *SettingUpdateOne) SetPausedOn(v string) *SettingUpdateOne {
 	_u.mutation.SetPausedOn(v)
@@ -661,6 +719,27 @@ func (_u *SettingUpdateOne) SetNillablePausedOn(v *string) *SettingUpdateOne {
 	if v != nil {
 		_u.SetPausedOn(*v)
 	}
+	return _u
+}
+
+// SetDndUntilMs sets the "dnd_until_ms" field.
+func (_u *SettingUpdateOne) SetDndUntilMs(v int64) *SettingUpdateOne {
+	_u.mutation.ResetDndUntilMs()
+	_u.mutation.SetDndUntilMs(v)
+	return _u
+}
+
+// SetNillableDndUntilMs sets the "dnd_until_ms" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableDndUntilMs(v *int64) *SettingUpdateOne {
+	if v != nil {
+		_u.SetDndUntilMs(*v)
+	}
+	return _u
+}
+
+// AddDndUntilMs adds value to the "dnd_until_ms" field.
+func (_u *SettingUpdateOne) AddDndUntilMs(v int64) *SettingUpdateOne {
+	_u.mutation.AddDndUntilMs(v)
 	return _u
 }
 
@@ -851,8 +930,17 @@ func (_u *SettingUpdateOne) sqlSave(ctx context.Context) (_node *Setting, err er
 	if value, ok := _u.mutation.PopupOnRemind(); ok {
 		_spec.SetField(setting.FieldPopupOnRemind, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.QuietWhenGoalMet(); ok {
+		_spec.SetField(setting.FieldQuietWhenGoalMet, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DndUntilMs(); ok {
+		_spec.SetField(setting.FieldDndUntilMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedDndUntilMs(); ok {
+		_spec.AddField(setting.FieldDndUntilMs, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.BaselineMs(); ok {
 		_spec.SetField(setting.FieldBaselineMs, field.TypeInt64, value)

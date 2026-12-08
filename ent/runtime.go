@@ -76,10 +76,18 @@ func init() {
 	settingDescIntervalMinutes := settingFields[12].Descriptor()
 	// setting.IntervalMinutesValidator is a validator for the "interval_minutes" field. It is called by the builders before save.
 	setting.IntervalMinutesValidator = settingDescIntervalMinutes.Validators[0].(func(int) error)
+	// settingDescQuietWhenGoalMet is the schema descriptor for quiet_when_goal_met field.
+	settingDescQuietWhenGoalMet := settingFields[14].Descriptor()
+	// setting.DefaultQuietWhenGoalMet holds the default value on creation for the quiet_when_goal_met field.
+	setting.DefaultQuietWhenGoalMet = settingDescQuietWhenGoalMet.Default.(bool)
 	// settingDescPausedOn is the schema descriptor for paused_on field.
-	settingDescPausedOn := settingFields[14].Descriptor()
+	settingDescPausedOn := settingFields[15].Descriptor()
 	// setting.DefaultPausedOn holds the default value on creation for the paused_on field.
 	setting.DefaultPausedOn = settingDescPausedOn.Default.(string)
+	// settingDescDndUntilMs is the schema descriptor for dnd_until_ms field.
+	settingDescDndUntilMs := settingFields[16].Descriptor()
+	// setting.DefaultDndUntilMs holds the default value on creation for the dnd_until_ms field.
+	setting.DefaultDndUntilMs = settingDescDndUntilMs.Default.(int64)
 	// settingDescID is the schema descriptor for id field.
 	settingDescID := settingFields[0].Descriptor()
 	// setting.IDValidator is a validator for the "id" field. It is called by the builders before save.

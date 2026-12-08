@@ -9,6 +9,7 @@ export function HydrationHero({ data }: { data: Dashboard }) {
   const { settings: s, today } = data
   const targetCups = Math.ceil(s.dailyGoalML / s.cupSizeML)
   const reached = today.percent >= 100
+  const remainingML = Math.max(0, s.dailyGoalML - today.totalML)
   const fillPercent = Math.min(100, Math.max(0, today.percent))
 
   return (
@@ -67,6 +68,7 @@ export function HydrationHero({ data }: { data: Dashboard }) {
         <span>
           <b className="font-medium text-foreground">{format.number(today.cups)}</b> /{' '}
           {message.cups(targetCups)}
+          {!reached && ` · ${message.remaining(format.ml(remainingML))}`}
         </span>
         <span className="truncate">
           {cupName(s.cupName)} · {format.ml(s.cupSizeML)}

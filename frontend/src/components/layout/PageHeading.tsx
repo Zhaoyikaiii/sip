@@ -10,10 +10,14 @@ function useStatusLabel(status?: Status) {
     case 'active':
       if (status.nextAt === 0) return t('noReminder')
       return status.minutes ? message.reminderIn(status.minutes) : t('reminderDue')
+    case 'dnd':
+      return message.dndFor(Math.max(1, status.dndMinutes))
     case 'lunch':
       return t('lunchBreak')
     case 'paused':
       return t('pausedToday')
+    case 'goal_met':
+      return t('goalMetQuiet')
     case 'disabled':
       return t('remindersOff')
     default:
@@ -28,11 +32,13 @@ export function PageHeading({ data }: { data?: Dashboard }) {
   const mode = data?.status.mode
 
   const dotClass =
-    mode === 'active'
+    mode === 'active' || mode === 'goal_met'
       ? 'bg-success'
       : mode === 'lunch'
         ? 'bg-water'
-        : 'bg-muted-foreground/50'
+        : mode === 'dnd' || mode === 'paused'
+          ? 'bg-destructive'
+          : 'bg-muted-foreground/50'
 
   return (
     <div className="flex h-8 shrink-0 items-center justify-between border-b border-border/60 px-3.5 text-[11.5px] text-muted-foreground">
@@ -42,7 +48,9 @@ export function PageHeading({ data }: { data?: Dashboard }) {
       {data && (
         <span className="inline-flex items-center gap-1.5 text-[11px]">
           <span className={cn('h-1.5 w-1.5 rounded-full', dotClass)} />
-          <span className={cn(mode === 'active' && 'text-foreground')}>{label}</span>
+          <span className={cn((mode === 'active' || mode === 'dnd' || mode === 'paused') && 'text-foreground')}>
+            {label}
+          </span>
         </span>
       )}
     </div>

@@ -1,15 +1,36 @@
+import { BellRing } from 'lucide-react'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
+import { Button } from '../ui/button'
+import { Input } from '../ui/input'
 import { Switch } from '../ui/switch'
 import type { SectionProps } from './types'
 
-export function ReminderSection({ values, patch }: SectionProps) {
+export function ReminderSection({
+  values,
+  patch,
+  onTestAlert,
+  testingAlert,
+}: SectionProps & { onTestAlert: () => void; testingAlert: boolean }) {
   const { t, message } = useI18n()
 
   return (
     <section className="px-3.5 py-3">
-      <div className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-        {t('reminders')}
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+          {t('reminders')}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          disabled={testingAlert}
+          onClick={onTestAlert}
+          className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+        >
+          <BellRing className="h-3 w-3" />
+          <span>{t('testAlert')}</span>
+        </Button>
       </div>
 
       <div className="flex items-center justify-between gap-2">
@@ -22,7 +43,10 @@ export function ReminderSection({ values, patch }: SectionProps) {
       </div>
 
       <div className="mt-2.5">
-        <div className="mb-1.5 text-[11px] text-muted-foreground">{t('interval')}</div>
+        <div className="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+          <span>{t('interval')}</span>
+          <span>5–240 min</span>
+        </div>
         <div className="grid grid-cols-4 gap-1.5">
           {[30, 40, 45, 60].map((n) => {
             const active = values.intervalMinutes === n
@@ -45,6 +69,39 @@ export function ReminderSection({ values, patch }: SectionProps) {
             )
           })}
         </div>
+
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span className="text-[11.5px] text-muted-foreground">{t('customMinutes')}</span>
+          <div className="relative w-24">
+            <Input
+              type="number"
+              min="5"
+              max="240"
+              inputMode="numeric"
+              disabled={!values.reminderEnabled}
+              aria-label={t('customMinutes')}
+              value={values.intervalMinutes || ''}
+              onChange={(e) => patch({ intervalMinutes: Number(e.target.value) })}
+              className="h-7 pr-9 text-right text-[12px]"
+            />
+            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10.5px] text-muted-foreground">
+              min
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[12.5px] text-foreground">{t('quietWhenGoalMet')}</div>
+          <div className="text-[11px] text-muted-foreground">{t('quietWhenGoalMetHint')}</div>
+        </div>
+        <Switch
+          checked={values.quietWhenGoalMet}
+          disabled={!values.reminderEnabled}
+          aria-label={t('quietWhenGoalMet')}
+          onCheckedChange={(checked) => patch({ quietWhenGoalMet: checked })}
+        />
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3">
@@ -54,6 +111,7 @@ export function ReminderSection({ values, patch }: SectionProps) {
         </div>
         <Switch
           checked={values.popupOnRemind}
+          disabled={!values.reminderEnabled}
           aria-label={t('openPanel')}
           onCheckedChange={(checked) => patch({ popupOnRemind: checked })}
         />

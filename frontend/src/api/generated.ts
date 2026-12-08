@@ -42,12 +42,15 @@ export interface Settings {
   reminderEnabled: boolean;
   intervalMinutes: number;
   popupOnRemind: boolean;
+  quietWhenGoalMet: boolean;
 }
 
 export interface Status {
   mode: string;
   minutes: number;
   nextAt: number;
+  dndMinutes: number;
+  dndUntil: number;
 }
 
 export interface TodayStats {
@@ -65,6 +68,10 @@ export const Hydration = {
   getDashboard: bind<[], Dashboard>("Hydration.GetDashboard", () => []),
   logIntake: bind<[string, boolean], IntakeLog>("Hydration.LogIntake", (id: string, half: boolean) => [id, half]),
   saveSettings: bind<[Settings], void>("Hydration.SaveSettings", (prefs: Settings) => [prefs]),
+  /** SendTestReminder dispatches an immediate native alert with today's live remaining water. */
+  sendTestReminder: bind<[], void>("Hydration.SendTestReminder", () => []),
+  /** SetDoNotDisturb sets timed DND (>0 minutes), rest-of-today DND (-1), or resumes (0). */
+  setDoNotDisturb: bind<[number], void>("Hydration.SetDoNotDisturb", (minutes: number) => [minutes]),
   /** SetLanguage commits the header selection independently of the settings form. */
   setLanguage: bind<[string], void>("Hydration.SetLanguage", (lang: string) => [lang]),
   togglePause: bind<[], void>("Hydration.TogglePause", () => []),

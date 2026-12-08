@@ -105,6 +105,20 @@ func (_c *SettingCreate) SetPopupOnRemind(v bool) *SettingCreate {
 	return _c
 }
 
+// SetQuietWhenGoalMet sets the "quiet_when_goal_met" field.
+func (_c *SettingCreate) SetQuietWhenGoalMet(v bool) *SettingCreate {
+	_c.mutation.SetQuietWhenGoalMet(v)
+	return _c
+}
+
+// SetNillableQuietWhenGoalMet sets the "quiet_when_goal_met" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableQuietWhenGoalMet(v *bool) *SettingCreate {
+	if v != nil {
+		_c.SetQuietWhenGoalMet(*v)
+	}
+	return _c
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_c *SettingCreate) SetPausedOn(v string) *SettingCreate {
 	_c.mutation.SetPausedOn(v)
@@ -115,6 +129,20 @@ func (_c *SettingCreate) SetPausedOn(v string) *SettingCreate {
 func (_c *SettingCreate) SetNillablePausedOn(v *string) *SettingCreate {
 	if v != nil {
 		_c.SetPausedOn(*v)
+	}
+	return _c
+}
+
+// SetDndUntilMs sets the "dnd_until_ms" field.
+func (_c *SettingCreate) SetDndUntilMs(v int64) *SettingCreate {
+	_c.mutation.SetDndUntilMs(v)
+	return _c
+}
+
+// SetNillableDndUntilMs sets the "dnd_until_ms" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableDndUntilMs(v *int64) *SettingCreate {
+	if v != nil {
+		_c.SetDndUntilMs(*v)
 	}
 	return _c
 }
@@ -176,9 +204,17 @@ func (_c *SettingCreate) defaults() {
 		v := setting.DefaultLanguage
 		_c.mutation.SetLanguage(v)
 	}
+	if _, ok := _c.mutation.QuietWhenGoalMet(); !ok {
+		v := setting.DefaultQuietWhenGoalMet
+		_c.mutation.SetQuietWhenGoalMet(v)
+	}
 	if _, ok := _c.mutation.PausedOn(); !ok {
 		v := setting.DefaultPausedOn
 		_c.mutation.SetPausedOn(v)
+	}
+	if _, ok := _c.mutation.DndUntilMs(); !ok {
+		v := setting.DefaultDndUntilMs
+		_c.mutation.SetDndUntilMs(v)
 	}
 }
 
@@ -253,8 +289,14 @@ func (_c *SettingCreate) check() error {
 	if _, ok := _c.mutation.PopupOnRemind(); !ok {
 		return &ValidationError{Name: "popup_on_remind", err: errors.New(`ent: missing required field "Setting.popup_on_remind"`)}
 	}
+	if _, ok := _c.mutation.QuietWhenGoalMet(); !ok {
+		return &ValidationError{Name: "quiet_when_goal_met", err: errors.New(`ent: missing required field "Setting.quiet_when_goal_met"`)}
+	}
 	if _, ok := _c.mutation.PausedOn(); !ok {
 		return &ValidationError{Name: "paused_on", err: errors.New(`ent: missing required field "Setting.paused_on"`)}
+	}
+	if _, ok := _c.mutation.DndUntilMs(); !ok {
+		return &ValidationError{Name: "dnd_until_ms", err: errors.New(`ent: missing required field "Setting.dnd_until_ms"`)}
 	}
 	if _, ok := _c.mutation.BaselineMs(); !ok {
 		return &ValidationError{Name: "baseline_ms", err: errors.New(`ent: missing required field "Setting.baseline_ms"`)}
@@ -351,9 +393,17 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 		_spec.SetField(setting.FieldPopupOnRemind, field.TypeBool, value)
 		_node.PopupOnRemind = value
 	}
+	if value, ok := _c.mutation.QuietWhenGoalMet(); ok {
+		_spec.SetField(setting.FieldQuietWhenGoalMet, field.TypeBool, value)
+		_node.QuietWhenGoalMet = value
+	}
 	if value, ok := _c.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)
 		_node.PausedOn = value
+	}
+	if value, ok := _c.mutation.DndUntilMs(); ok {
+		_spec.SetField(setting.FieldDndUntilMs, field.TypeInt64, value)
+		_node.DndUntilMs = value
 	}
 	if value, ok := _c.mutation.BaselineMs(); ok {
 		_spec.SetField(setting.FieldBaselineMs, field.TypeInt64, value)

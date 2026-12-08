@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -18,16 +19,43 @@ type Dashboard struct {
 	PausedToday bool              `json:"pausedToday"`
 }
 
+// ReminderAlert carries live hydration progress for native notifications.
+type ReminderAlert struct {
+	Settings      db.Settings
+	TotalML       int
+	GoalML        int
+	RemainingML   int
+	RemainingCups int
+	GoalMet       bool
+}
+
+func buildAlert(data db.Snapshot) ReminderAlert {
+	remaining := max(0, data.Settings.DailyGoalML-data.Today.TotalML)
+	cups := 0
+	if remaining > 0 && data.Settings.CupSizeML > 0 {
+		cups = (remaining + data.Settings.CupSizeML - 1) / data.Settings.CupSizeML
+	}
+	return ReminderAlert{
+		Settings:      data.Settings,
+		TotalML:       data.Today.TotalML,
+		GoalML:        data.Settings.DailyGoalML,
+		RemainingML:   remaining,
+		RemainingCups: cups,
+		GoalMet:       remaining == 0,
+	}
+}
+
 // Hydration is the entire IPC surface. The same instance serves the tray.
 type Hydration struct {
 	engine *Engine
 }
 
 type Engine struct {
-	store   *db.Store
-	now     func() time.Time
-	mu      sync.Mutex // Serialize timer decisions with drinks, settings and pause.
-	changed chan struct{}
+	store     *db.Store
+	now       func() time.Time
+	mu        sync.Mutex // Serialize timer decisions with drinks, settings and DND.
+	changed   chan struct{}
+	onDeliver func(context.Context, ReminderAlert, bool)
 }
 
 // Connect runs at app readiness, before creating the first WebView. The CLI
@@ -36,6 +64,13 @@ func Connect(api *Hydration, store *db.Store, now func() time.Time) *Engine {
 	e := &Engine{store: store, now: now, changed: make(chan struct{}, 1)}
 	api.engine = e
 	return e
+}
+
+// SetDeliverer registers the native notification delivery handler used by test alerts.
+func (e *Engine) SetDeliverer(fn func(context.Context, ReminderAlert, bool)) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.onDeliver = fn
 }
 
 func (s *Hydration) GetDashboard(ctx context.Context) (Dashboard, error) {
@@ -47,10 +82,15 @@ func (s *Hydration) GetDashboard(ctx context.Context) (Dashboard, error) {
 	if err != nil {
 		return Dashboard{}, err
 	}
+	goalMet := data.Today.TotalML >= data.Settings.DailyGoalML
+	inDND := data.Timing.PausedOn == now.Format(time.DateOnly) || data.Timing.DNDUntil.After(now)
 	return Dashboard{
-		Settings: data.Settings, Today: data.Today, Week: data.Week, Records: data.Records,
-		Status:      reminder.Evaluate(now, data.Settings, data.Timing),
-		PausedToday: data.Timing.PausedOn == now.Format(time.DateOnly),
+		Settings:    data.Settings,
+		Today:       data.Today,
+		Week:        data.Week,
+		Records:     data.Records,
+		Status:      reminder.Evaluate(now, data.Settings, data.Timing, goalMet),
+		PausedToday: inDND,
 	}, nil
 }
 
@@ -94,6 +134,41 @@ func (s *Hydration) TogglePause(ctx context.Context) error {
 	return e.update(func() error { return e.store.TogglePause(ctx, e.now()) })
 }
 
+// SetDoNotDisturb sets timed DND (>0 minutes), rest-of-today DND (-1), or resumes (0).
+func (s *Hydration) SetDoNotDisturb(ctx context.Context, minutes int) error {
+	if minutes < -1 || minutes > 1440 {
+		return errors.New("do not disturb duration must be -1, 0, or 1 to 1440 minutes")
+	}
+	e := s.engine
+	return e.update(func() error {
+		now := e.now()
+		if minutes == -1 {
+			return e.store.PauseToday(ctx, now)
+		}
+		if minutes == 0 {
+			return e.store.SetDND(ctx, time.Time{}, now)
+		}
+		return e.store.SetDND(ctx, now.Add(time.Duration(minutes)*time.Minute), now)
+	})
+}
+
+// SendTestReminder dispatches an immediate native alert with today's live remaining water.
+func (s *Hydration) SendTestReminder(ctx context.Context) error {
+	e := s.engine
+	e.mu.Lock()
+	now := e.now()
+	data, err := e.store.Snapshot(ctx, now)
+	deliver := e.onDeliver
+	e.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	if deliver != nil {
+		deliver(ctx, buildAlert(data), false)
+	}
+	return nil
+}
+
 func (e *Engine) update(write func() error) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -106,21 +181,23 @@ func (e *Engine) update(write func() error) error {
 
 // Tick claims a due notification before returning it to the platform. Persisting
 // this baseline also prevents a duplicate immediately after an app restart.
-func (e *Engine) Tick(ctx context.Context) (*db.Settings, error) {
+func (e *Engine) Tick(ctx context.Context) (*ReminderAlert, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	// A drink that wins the lock must be visible to this tick's time range.
 	now := e.now()
-	prefs, state, err := e.store.Schedule(ctx, now)
+	data, err := e.store.Snapshot(ctx, now)
 	if err != nil {
 		return nil, err
 	}
 	defer e.signal()
-	if !reminder.Evaluate(now, prefs, state).Due(now) {
+	goalMet := data.Today.TotalML >= data.Settings.DailyGoalML
+	if !reminder.Evaluate(now, data.Settings, data.Timing, goalMet).Due(now) {
 		return nil, nil
 	}
 	if err := e.store.MarkReminder(ctx, now); err != nil {
 		return nil, err
 	}
-	return &prefs, nil
+	alert := buildAlert(data)
+	return &alert, nil
 }

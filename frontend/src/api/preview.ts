@@ -33,11 +33,12 @@ export const preview = {
     }
     records.sort((a, b) => b.at - a.at || b.id.localeCompare(a.id))
     const { totalML, cups, goalML } = week[6]
-    const pausedToday = d.pausedOn === day
-    let status = getStatus(d.settings, pausedToday, last, now)
+    const pausedToday = d.pausedOn === day || d.dndUntil > +now
+    const goalMet = totalML >= goalML
+    let status = getStatus(d.settings, d.pausedOn === day, d.dndUntil, goalMet, last, now)
     if (status.nextAt && status.nextAt <= +now) {
       write({ ...d, baseline: +now })
-      status = getStatus(d.settings, pausedToday, +now, now)
+      status = getStatus(d.settings, d.pausedOn === day, d.dndUntil, goalMet, +now, now)
     }
     return {
       settings: d.settings,
@@ -86,7 +87,26 @@ export const preview = {
   async togglePause() {
     const d = read(),
       today = localDay(new Date())
-    const resume = d.pausedOn === today
-    write({ ...d, pausedOn: resume ? '' : today, baseline: resume ? Date.now() : d.baseline })
+    const inDND = d.pausedOn === today || d.dndUntil > Date.now()
+    write({
+      ...d,
+      pausedOn: inDND ? '' : today,
+      dndUntil: 0,
+      baseline: inDND ? Date.now() : d.baseline,
+    })
+  },
+  async setDoNotDisturb(minutes: number) {
+    const d = read()
+    const now = Date.now()
+    if (minutes === -1) {
+      write({ ...d, pausedOn: localDay(new Date(now)), dndUntil: 0 })
+    } else if (minutes === 0) {
+      write({ ...d, pausedOn: '', dndUntil: 0, baseline: now })
+    } else {
+      write({ ...d, pausedOn: '', dndUntil: now + minutes * 60000 })
+    }
+  },
+  async sendTestReminder() {
+    // Handled visually via in-app toast in browser preview.
   },
 }
