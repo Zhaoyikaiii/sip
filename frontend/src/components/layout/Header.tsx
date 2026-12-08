@@ -1,4 +1,3 @@
-import { Droplet } from 'lucide-react'
 import { useI18n } from '../../i18n/useI18n'
 import { useUI, type Tab } from '../../store/uiStore'
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs'
@@ -20,9 +19,7 @@ export function Header({ savedLanguage }: { savedLanguage?: string }) {
         onClick={() => select('today')}
         className="inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
-        <span className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] bg-primary text-primary-foreground">
-          <Droplet className="h-3 w-3 fill-current" />
-        </span>
+        <img src="/sip.svg" alt="" className="h-5 w-5 rounded-[5px]" />
         <span className="text-[13px] font-semibold tracking-tight">Sip</span>
       </button>
 
