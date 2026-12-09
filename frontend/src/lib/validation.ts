@@ -14,6 +14,10 @@ export function validate(s: Settings): ValidationKey | null {
   if (!inRange(s.workdaysMask, 0, 127)) return 'invalidWorkdays'
   if (!inRange(s.intervalMinutes, 5, 240)) return 'invalidInterval'
   if (![0, 15, 30].includes(s.preMeetingMinutes)) return 'invalidInterval'
+  if (!inRange(s.focusMinutes, 1, 120)) return 'invalidFocusDuration'
+  if (!inRange(s.shortBreakMinutes, 1, 60)) return 'invalidBreakDuration'
+  if (!inRange(s.longBreakMinutes, 1, 60)) return 'invalidBreakDuration'
+  if (!inRange(s.focusCycles, 1, 12)) return 'invalidFocusCycles'
   const clocks = [s.workStart, s.workEnd, s.lunchStart, s.lunchEnd]
   if (!clocks.every((clock) => /^([01]\d|2[0-3]):[0-5]\d$/.test(clock))) return 'invalidTime'
   if (s.workStart === s.workEnd || (s.lunchEnabled && s.lunchStart === s.lunchEnd))

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bell, Check, Clock, ListTodo, Plus, Trash2 } from 'lucide-react'
+import { Bell, CalendarClock, Check, Clock, ListTodo, Plus, Trash2 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { api, dashboardKey, intakeID } from '../../api/client'
-import type { Memo } from '../../api/generated'
+import type { Meeting, Memo } from '../../api/generated'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
 import { localDay } from '../../lib/format'
@@ -11,6 +11,7 @@ import { keys } from '../../lib/shortcuts'
 import { useUI } from '../../store/uiStore'
 import { Input } from '../ui/input'
 import { Kbd } from '../ui/kbd'
+import { MeetingPanel } from './MeetingPanel'
 
 type TimePreset = '15m' | '30m' | '60m' | 'custom' | 'none'
 
@@ -36,11 +37,13 @@ function resolveCustomTime(hhmm: string, nowMs: number): { ms: number; tomorrow:
   return { ms: target.getTime(), tomorrow: false }
 }
 
-export function MemoView({ memos }: { memos: Memo[] }) {
-  const { t, format } = useI18n()
+export function MemoView({ memos, meetings }: { memos: Memo[]; meetings: Meeting[] }) {
+  const { t, message, format } = useI18n()
   const client = useQueryClient()
   const notify = useUI((s) => s.notify)
   const memoFocusSerial = useUI((s) => s.memoFocusSerial)
+  const subTab = useUI((s) => s.memoSubTab)
+  const setSubTab = useUI((s) => s.setMemoSubTab)
 
   const [text, setText] = useState('')
   const [preset, setPreset] = useState<TimePreset>('30m')
@@ -74,13 +77,14 @@ export function MemoView({ memos }: { memos: Memo[] }) {
     onSuccess: () => client.invalidateQueries({ queryKey: dashboardKey }),
   })
 
-  // Auto-focus memo input when opening Memo tab or pressing T.
+  // Auto-focus memo input when opening Memo tab or pressing T (only on the memos sub-tab).
   useEffect(() => {
+    if (subTab !== 'memos') return
     const id = requestAnimationFrame(() => {
       inputRef.current?.focus()
     })
     return () => cancelAnimationFrame(id)
-  }, [memoFocusSerial])
+  }, [memoFocusSerial, subTab])
 
   // Keep selected index valid when memo list changes.
   useEffect(() => {
@@ -89,7 +93,7 @@ export function MemoView({ memos }: { memos: Memo[] }) {
     }
   }, [memos.length, selectedIdx])
 
-  // Keyboard list navigation when input/controls are not focused.
+  // Keyboard sub-tab switching (←/→ or V) and memo list navigation when not typing.
   useEffect(() => {
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       const target = e.target as HTMLElement | null
@@ -97,10 +101,19 @@ export function MemoView({ memos }: { memos: Memo[] }) {
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.tagName === 'SELECT' ||
+        target?.isContentEditable ||
         Boolean(target?.closest?.('[data-memo-composer="true"]'))
       if (inControl || e.metaKey || e.ctrlKey || e.altKey) return
 
-      if (e.key.toLowerCase() === 't' || e.key.toLowerCase() === 'n') {
+      const key = e.key.toLowerCase()
+      if (key === 'v' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault()
+        setSubTab(subTab === 'memos' ? 'meetings' : 'memos')
+        return
+      }
+      if (subTab !== 'memos') return
+
+      if (key === 't' || key === 'n') {
         e.preventDefault()
         setSelectedIdx(-1)
         inputRef.current?.focus()
@@ -135,7 +148,7 @@ export function MemoView({ memos }: { memos: Memo[] }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [memos, selectedIdx, toggleMutation, deleteMutation])
+  }, [subTab, setSubTab, memos, selectedIdx, toggleMutation, deleteMutation])
 
   const nowMs = Date.now()
   const todayKey = localDay(new Date(nowMs))
@@ -281,13 +294,78 @@ export function MemoView({ memos }: { memos: Memo[] }) {
 
   const activeMemos = memos.filter((m) => !m.done)
   const doneMemos = memos.filter((m) => m.done)
+  const upcomingMeetings = meetings.filter((m) => m.end > nowMs)
 
   return (
-    <div className="flex flex-col" data-memo-nav="true">
-      <section
-        data-memo-composer="true"
-        className="border-b border-border bg-secondary/20 px-3 py-2.5"
-      >
+    <div className="flex flex-1 flex-col" data-memo-nav="true">
+      {/* Sub-navigation bar (Memos / Meetings) */}
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3.5 py-2">
+        <div
+          role="tablist"
+          aria-label={t('memos')}
+          className="inline-flex items-center gap-0.5 rounded-md bg-secondary/80 p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'memos'}
+            title={`${t('memos')} (← / →)`}
+            onClick={() => setSubTab('memos')}
+            className={cn(
+              'inline-flex h-6 items-center gap-1 rounded-[5px] px-2 text-[11.5px] font-medium transition-all',
+              subTab === 'memos'
+                ? 'bg-card text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <ListTodo className="h-3 w-3" />
+            <span>{t('memos')}</span>
+            {activeMemos.length > 0 && (
+              <span className="ml-0.5 rounded bg-secondary px-1 text-[10px] tabular-nums text-muted-foreground">
+                {activeMemos.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'meetings'}
+            title={`${t('meetings')} (← / →)`}
+            onClick={() => setSubTab('meetings')}
+            className={cn(
+              'inline-flex h-6 items-center gap-1 rounded-[5px] px-2 text-[11.5px] font-medium transition-all',
+              subTab === 'meetings'
+                ? 'bg-card text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <CalendarClock className="h-3 w-3" />
+            <span>{t('meetings')}</span>
+            {upcomingMeetings.length > 0 && (
+              <span className="ml-0.5 rounded bg-secondary px-1 text-[10px] tabular-nums text-muted-foreground">
+                {upcomingMeetings.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <span className="truncate text-[11px] tabular-nums text-muted-foreground">
+          {subTab === 'meetings'
+            ? upcomingMeetings.length > 0
+              ? message.upcomingMeetings(upcomingMeetings.length)
+              : t('noMeetings')
+            : message.entries(activeMemos.length)}
+        </span>
+      </div>
+
+      {subTab === 'meetings' ? (
+        <MeetingPanel meetings={meetings} />
+      ) : (
+        <>
+          <section
+            data-memo-composer="true"
+            className="border-b border-border bg-secondary/20 px-3 py-2.5"
+          >
         <div className="relative flex items-center gap-1.5">
           <Input
             ref={inputRef}
@@ -505,6 +583,8 @@ export function MemoView({ memos }: { memos: Memo[] }) {
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   )
 }

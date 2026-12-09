@@ -148,6 +148,90 @@ func (_c *SettingCreate) SetNillablePreMeetingMinutes(v *int) *SettingCreate {
 	return _c
 }
 
+// SetFocusMinutes sets the "focus_minutes" field.
+func (_c *SettingCreate) SetFocusMinutes(v int) *SettingCreate {
+	_c.mutation.SetFocusMinutes(v)
+	return _c
+}
+
+// SetNillableFocusMinutes sets the "focus_minutes" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableFocusMinutes(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetFocusMinutes(*v)
+	}
+	return _c
+}
+
+// SetShortBreakMinutes sets the "short_break_minutes" field.
+func (_c *SettingCreate) SetShortBreakMinutes(v int) *SettingCreate {
+	_c.mutation.SetShortBreakMinutes(v)
+	return _c
+}
+
+// SetNillableShortBreakMinutes sets the "short_break_minutes" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableShortBreakMinutes(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetShortBreakMinutes(*v)
+	}
+	return _c
+}
+
+// SetLongBreakMinutes sets the "long_break_minutes" field.
+func (_c *SettingCreate) SetLongBreakMinutes(v int) *SettingCreate {
+	_c.mutation.SetLongBreakMinutes(v)
+	return _c
+}
+
+// SetNillableLongBreakMinutes sets the "long_break_minutes" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableLongBreakMinutes(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetLongBreakMinutes(*v)
+	}
+	return _c
+}
+
+// SetFocusCycles sets the "focus_cycles" field.
+func (_c *SettingCreate) SetFocusCycles(v int) *SettingCreate {
+	_c.mutation.SetFocusCycles(v)
+	return _c
+}
+
+// SetNillableFocusCycles sets the "focus_cycles" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableFocusCycles(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetFocusCycles(*v)
+	}
+	return _c
+}
+
+// SetFocusQuietHydration sets the "focus_quiet_hydration" field.
+func (_c *SettingCreate) SetFocusQuietHydration(v bool) *SettingCreate {
+	_c.mutation.SetFocusQuietHydration(v)
+	return _c
+}
+
+// SetNillableFocusQuietHydration sets the "focus_quiet_hydration" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableFocusQuietHydration(v *bool) *SettingCreate {
+	if v != nil {
+		_c.SetFocusQuietHydration(*v)
+	}
+	return _c
+}
+
+// SetFocusDrinkOnBreak sets the "focus_drink_on_break" field.
+func (_c *SettingCreate) SetFocusDrinkOnBreak(v bool) *SettingCreate {
+	_c.mutation.SetFocusDrinkOnBreak(v)
+	return _c
+}
+
+// SetNillableFocusDrinkOnBreak sets the "focus_drink_on_break" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableFocusDrinkOnBreak(v *bool) *SettingCreate {
+	if v != nil {
+		_c.SetFocusDrinkOnBreak(*v)
+	}
+	return _c
+}
+
 // SetGlobalShortcut sets the "global_shortcut" field.
 func (_c *SettingCreate) SetGlobalShortcut(v string) *SettingCreate {
 	_c.mutation.SetGlobalShortcut(v)
@@ -349,6 +433,30 @@ func (_c *SettingCreate) defaults() {
 		v := setting.DefaultPreMeetingMinutes
 		_c.mutation.SetPreMeetingMinutes(v)
 	}
+	if _, ok := _c.mutation.FocusMinutes(); !ok {
+		v := setting.DefaultFocusMinutes
+		_c.mutation.SetFocusMinutes(v)
+	}
+	if _, ok := _c.mutation.ShortBreakMinutes(); !ok {
+		v := setting.DefaultShortBreakMinutes
+		_c.mutation.SetShortBreakMinutes(v)
+	}
+	if _, ok := _c.mutation.LongBreakMinutes(); !ok {
+		v := setting.DefaultLongBreakMinutes
+		_c.mutation.SetLongBreakMinutes(v)
+	}
+	if _, ok := _c.mutation.FocusCycles(); !ok {
+		v := setting.DefaultFocusCycles
+		_c.mutation.SetFocusCycles(v)
+	}
+	if _, ok := _c.mutation.FocusQuietHydration(); !ok {
+		v := setting.DefaultFocusQuietHydration
+		_c.mutation.SetFocusQuietHydration(v)
+	}
+	if _, ok := _c.mutation.FocusDrinkOnBreak(); !ok {
+		v := setting.DefaultFocusDrinkOnBreak
+		_c.mutation.SetFocusDrinkOnBreak(v)
+	}
 	if _, ok := _c.mutation.GlobalShortcut(); !ok {
 		v := setting.DefaultGlobalShortcut
 		_c.mutation.SetGlobalShortcut(v)
@@ -471,6 +579,44 @@ func (_c *SettingCreate) check() error {
 	}
 	if _, ok := _c.mutation.PreMeetingMinutes(); !ok {
 		return &ValidationError{Name: "pre_meeting_minutes", err: errors.New(`ent: missing required field "Setting.pre_meeting_minutes"`)}
+	}
+	if _, ok := _c.mutation.FocusMinutes(); !ok {
+		return &ValidationError{Name: "focus_minutes", err: errors.New(`ent: missing required field "Setting.focus_minutes"`)}
+	}
+	if v, ok := _c.mutation.FocusMinutes(); ok {
+		if err := setting.FocusMinutesValidator(v); err != nil {
+			return &ValidationError{Name: "focus_minutes", err: fmt.Errorf(`ent: validator failed for field "Setting.focus_minutes": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.ShortBreakMinutes(); !ok {
+		return &ValidationError{Name: "short_break_minutes", err: errors.New(`ent: missing required field "Setting.short_break_minutes"`)}
+	}
+	if v, ok := _c.mutation.ShortBreakMinutes(); ok {
+		if err := setting.ShortBreakMinutesValidator(v); err != nil {
+			return &ValidationError{Name: "short_break_minutes", err: fmt.Errorf(`ent: validator failed for field "Setting.short_break_minutes": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.LongBreakMinutes(); !ok {
+		return &ValidationError{Name: "long_break_minutes", err: errors.New(`ent: missing required field "Setting.long_break_minutes"`)}
+	}
+	if v, ok := _c.mutation.LongBreakMinutes(); ok {
+		if err := setting.LongBreakMinutesValidator(v); err != nil {
+			return &ValidationError{Name: "long_break_minutes", err: fmt.Errorf(`ent: validator failed for field "Setting.long_break_minutes": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.FocusCycles(); !ok {
+		return &ValidationError{Name: "focus_cycles", err: errors.New(`ent: missing required field "Setting.focus_cycles"`)}
+	}
+	if v, ok := _c.mutation.FocusCycles(); ok {
+		if err := setting.FocusCyclesValidator(v); err != nil {
+			return &ValidationError{Name: "focus_cycles", err: fmt.Errorf(`ent: validator failed for field "Setting.focus_cycles": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.FocusQuietHydration(); !ok {
+		return &ValidationError{Name: "focus_quiet_hydration", err: errors.New(`ent: missing required field "Setting.focus_quiet_hydration"`)}
+	}
+	if _, ok := _c.mutation.FocusDrinkOnBreak(); !ok {
+		return &ValidationError{Name: "focus_drink_on_break", err: errors.New(`ent: missing required field "Setting.focus_drink_on_break"`)}
 	}
 	if _, ok := _c.mutation.GlobalShortcut(); !ok {
 		return &ValidationError{Name: "global_shortcut", err: errors.New(`ent: missing required field "Setting.global_shortcut"`)}
@@ -610,6 +756,30 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.PreMeetingMinutes(); ok {
 		_spec.SetField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
 		_node.PreMeetingMinutes = value
+	}
+	if value, ok := _c.mutation.FocusMinutes(); ok {
+		_spec.SetField(setting.FieldFocusMinutes, field.TypeInt, value)
+		_node.FocusMinutes = value
+	}
+	if value, ok := _c.mutation.ShortBreakMinutes(); ok {
+		_spec.SetField(setting.FieldShortBreakMinutes, field.TypeInt, value)
+		_node.ShortBreakMinutes = value
+	}
+	if value, ok := _c.mutation.LongBreakMinutes(); ok {
+		_spec.SetField(setting.FieldLongBreakMinutes, field.TypeInt, value)
+		_node.LongBreakMinutes = value
+	}
+	if value, ok := _c.mutation.FocusCycles(); ok {
+		_spec.SetField(setting.FieldFocusCycles, field.TypeInt, value)
+		_node.FocusCycles = value
+	}
+	if value, ok := _c.mutation.FocusQuietHydration(); ok {
+		_spec.SetField(setting.FieldFocusQuietHydration, field.TypeBool, value)
+		_node.FocusQuietHydration = value
+	}
+	if value, ok := _c.mutation.FocusDrinkOnBreak(); ok {
+		_spec.SetField(setting.FieldFocusDrinkOnBreak, field.TypeBool, value)
+		_node.FocusDrinkOnBreak = value
 	}
 	if value, ok := _c.mutation.GlobalShortcut(); ok {
 		_spec.SetField(setting.FieldGlobalShortcut, field.TypeString, value)

@@ -8,6 +8,18 @@ import (
 	"sip/ent"
 )
 
+// The FocusSessionFunc type is an adapter to allow the use of ordinary
+// function as FocusSession mutator.
+type FocusSessionFunc func(context.Context, *ent.FocusSessionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f FocusSessionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.FocusSessionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FocusSessionMutation", m)
+}
+
 // The IntakeLogFunc type is an adapter to allow the use of ordinary
 // function as IntakeLog mutator.
 type IntakeLogFunc func(context.Context, *ent.IntakeLogMutation) (ent.Value, error)

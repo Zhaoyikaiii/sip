@@ -50,6 +50,18 @@ type Setting struct {
 	QuietWhenGoalMet bool `json:"quiet_when_goal_met,omitempty"`
 	// PreMeetingMinutes holds the value of the "pre_meeting_minutes" field.
 	PreMeetingMinutes int `json:"pre_meeting_minutes,omitempty"`
+	// FocusMinutes holds the value of the "focus_minutes" field.
+	FocusMinutes int `json:"focus_minutes,omitempty"`
+	// ShortBreakMinutes holds the value of the "short_break_minutes" field.
+	ShortBreakMinutes int `json:"short_break_minutes,omitempty"`
+	// LongBreakMinutes holds the value of the "long_break_minutes" field.
+	LongBreakMinutes int `json:"long_break_minutes,omitempty"`
+	// FocusCycles holds the value of the "focus_cycles" field.
+	FocusCycles int `json:"focus_cycles,omitempty"`
+	// FocusQuietHydration holds the value of the "focus_quiet_hydration" field.
+	FocusQuietHydration bool `json:"focus_quiet_hydration,omitempty"`
+	// FocusDrinkOnBreak holds the value of the "focus_drink_on_break" field.
+	FocusDrinkOnBreak bool `json:"focus_drink_on_break,omitempty"`
 	// GlobalShortcut holds the value of the "global_shortcut" field.
 	GlobalShortcut string `json:"global_shortcut,omitempty"`
 	// RememberPosition holds the value of the "remember_position" field.
@@ -84,9 +96,9 @@ func (*Setting) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case setting.FieldMeetings, setting.FieldGoalHistory:
 			values[i] = new([]byte)
-		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind, setting.FieldQuietWhenGoalMet, setting.FieldRememberPosition, setting.FieldHasWindowPos:
+		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind, setting.FieldQuietWhenGoalMet, setting.FieldFocusQuietHydration, setting.FieldFocusDrinkOnBreak, setting.FieldRememberPosition, setting.FieldHasWindowPos:
 			values[i] = new(sql.NullBool)
-		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldSipSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldPreMeetingMinutes, setting.FieldWindowX, setting.FieldWindowY, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldMeetingResumeMs:
+		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldSipSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldPreMeetingMinutes, setting.FieldFocusMinutes, setting.FieldShortBreakMinutes, setting.FieldLongBreakMinutes, setting.FieldFocusCycles, setting.FieldWindowX, setting.FieldWindowY, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldMeetingResumeMs:
 			values[i] = new(sql.NullInt64)
 		case setting.FieldLanguage, setting.FieldCupName, setting.FieldWorkStart, setting.FieldWorkEnd, setting.FieldLunchStart, setting.FieldLunchEnd, setting.FieldGlobalShortcut, setting.FieldPausedOn:
 			values[i] = new(sql.NullString)
@@ -206,6 +218,42 @@ func (_m *Setting) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field pre_meeting_minutes", values[i])
 			} else if value.Valid {
 				_m.PreMeetingMinutes = int(value.Int64)
+			}
+		case setting.FieldFocusMinutes:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field focus_minutes", values[i])
+			} else if value.Valid {
+				_m.FocusMinutes = int(value.Int64)
+			}
+		case setting.FieldShortBreakMinutes:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field short_break_minutes", values[i])
+			} else if value.Valid {
+				_m.ShortBreakMinutes = int(value.Int64)
+			}
+		case setting.FieldLongBreakMinutes:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field long_break_minutes", values[i])
+			} else if value.Valid {
+				_m.LongBreakMinutes = int(value.Int64)
+			}
+		case setting.FieldFocusCycles:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field focus_cycles", values[i])
+			} else if value.Valid {
+				_m.FocusCycles = int(value.Int64)
+			}
+		case setting.FieldFocusQuietHydration:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field focus_quiet_hydration", values[i])
+			} else if value.Valid {
+				_m.FocusQuietHydration = value.Bool
+			}
+		case setting.FieldFocusDrinkOnBreak:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field focus_drink_on_break", values[i])
+			} else if value.Valid {
+				_m.FocusDrinkOnBreak = value.Bool
 			}
 		case setting.FieldGlobalShortcut:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -366,6 +414,24 @@ func (_m *Setting) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("pre_meeting_minutes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PreMeetingMinutes))
+	builder.WriteString(", ")
+	builder.WriteString("focus_minutes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.FocusMinutes))
+	builder.WriteString(", ")
+	builder.WriteString("short_break_minutes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ShortBreakMinutes))
+	builder.WriteString(", ")
+	builder.WriteString("long_break_minutes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.LongBreakMinutes))
+	builder.WriteString(", ")
+	builder.WriteString("focus_cycles=")
+	builder.WriteString(fmt.Sprintf("%v", _m.FocusCycles))
+	builder.WriteString(", ")
+	builder.WriteString("focus_quiet_hydration=")
+	builder.WriteString(fmt.Sprintf("%v", _m.FocusQuietHydration))
+	builder.WriteString(", ")
+	builder.WriteString("focus_drink_on_break=")
+	builder.WriteString(fmt.Sprintf("%v", _m.FocusDrinkOnBreak))
 	builder.WriteString(", ")
 	builder.WriteString("global_shortcut=")
 	builder.WriteString(_m.GlobalShortcut)

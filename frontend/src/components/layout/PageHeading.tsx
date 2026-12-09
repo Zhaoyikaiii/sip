@@ -12,6 +12,8 @@ function useStatusLabel(status?: Status) {
       return status.minutes ? message.reminderIn(status.minutes) : t('reminderDue')
     case 'dnd':
       return message.dndFor(Math.max(1, status.dndMinutes))
+    case 'focus':
+      return message.focusingFor(Math.max(1, status.minutes))
     case 'pre_meeting':
       return status.meetingStart ? message.meetingStartsAt(format.clock(status.meetingStart)) : t('preMeeting')
     case 'meeting':
@@ -38,11 +40,13 @@ export function PageHeading({ data }: { data?: Dashboard }) {
   const dotClass =
     mode === 'active' || mode === 'goal_met'
       ? 'bg-success'
-      : mode === 'lunch' || mode === 'pre_meeting'
-        ? 'bg-water'
-        : mode === 'dnd' || mode === 'paused' || mode === 'meeting'
-          ? 'bg-destructive'
-          : 'bg-muted-foreground/50'
+      : mode === 'focus'
+        ? 'bg-focus'
+        : mode === 'lunch' || mode === 'pre_meeting'
+          ? 'bg-water'
+          : mode === 'dnd' || mode === 'paused' || mode === 'meeting'
+            ? 'bg-destructive'
+            : 'bg-muted-foreground/50'
 
   return (
     <div className="flex h-8 shrink-0 items-center justify-between border-b border-border/60 px-3.5 text-[11.5px] text-muted-foreground">
@@ -55,6 +59,7 @@ export function PageHeading({ data }: { data?: Dashboard }) {
           <span
             className={cn(
               (mode === 'active' ||
+                mode === 'focus' ||
                 mode === 'dnd' ||
                 mode === 'paused' ||
                 mode === 'meeting' ||

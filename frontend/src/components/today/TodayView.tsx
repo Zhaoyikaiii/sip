@@ -4,7 +4,6 @@ import { Separator } from '../ui/separator'
 import { ActionList } from './ActionList'
 import { CupLevelView } from './CupLevelView'
 import { HydrationHero } from './HydrationHero'
-import { WeekStrip } from './WeekStrip'
 
 export function TodayView({
   data,
@@ -43,8 +42,6 @@ export function TodayView({
         startMeeting={startMeeting}
         endMeeting={endMeeting}
       />
-      <Separator />
-      <WeekStrip data={data} />
     </div>
   )
 }

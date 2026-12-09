@@ -17,7 +17,7 @@ export function FooterBar({
 }) {
   const { t, format } = useI18n()
   const last = data?.records[0]?.at
-  const tabRange = formatTabRange(4)
+  const tabRange = formatTabRange(5)
 
   return (
     <footer className="flex h-9 shrink-0 items-center justify-between gap-2 border-t border-border bg-secondary/40 px-3 text-[11px] text-muted-foreground">
@@ -49,6 +49,41 @@ export function FooterBar({
             <span className="font-medium">{t('oneSip')}</span>
             <Kbd>A</Kbd>
           </button>
+        </div>
+      ) : tab === 'focus' ? (
+        <div className="flex shrink-0 items-center gap-2 text-[10.5px]">
+          <span className="inline-flex items-center gap-1">
+            <Kbd>Space</Kbd>
+            <Kbd>S</Kbd>
+            <Kbd>R</Kbd>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span>{t('hintSwitchTab')}</span>
+            <Kbd>{tabRange}</Kbd>
+          </span>
+        </div>
+      ) : tab === 'history' ? (
+        <div className="flex shrink-0 items-center gap-2 text-[10.5px]">
+          <span className="inline-flex items-center gap-1">
+            <span>{t('hintFilter')}</span>
+            <Kbd>←→</Kbd>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span>{t('hintView')}</span>
+            <Kbd>V</Kbd>
+          </span>
+          <Kbd>↑↓</Kbd>
+        </div>
+      ) : tab === 'memos' ? (
+        <div className="flex shrink-0 items-center gap-2 text-[10.5px]">
+          <span className="inline-flex items-center gap-1">
+            <span>{t('hintView')}</span>
+            <Kbd>←→</Kbd>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span>{t('hintSwitchTab')}</span>
+            <Kbd>{tabRange}</Kbd>
+          </span>
         </div>
       ) : (
         <div className="flex shrink-0 items-center gap-2 text-[10.5px]">

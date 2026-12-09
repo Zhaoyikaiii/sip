@@ -14,6 +14,7 @@ import (
 
 	"sip/assets"
 	"sip/internal/db"
+	"sip/internal/focus"
 	"sip/internal/service"
 	"sip/internal/updater"
 )
@@ -27,6 +28,9 @@ var showToday = mygo.NewEvent[bool]("sipShowToday")
 // Clicking a memo notification opens the Memo tab.
 var showMemos = mygo.NewEvent[bool]("sipShowMemos")
 
+// Clicking a focus/break notification opens the Focus tab.
+var showFocus = mygo.NewEvent[bool]("sipShowFocus")
+
 // Opens the settings view's update group, e.g. from the tray "Check for Updates…" item.
 var showUpdates = mygo.NewEvent[bool]("sipShowUpdates")
 
@@ -34,20 +38,22 @@ var showUpdates = mygo.NewEvent[bool]("sipShowUpdates")
 var updateState = mygo.NewEvent[updater.State]("sipUpdateState")
 
 type Tray struct {
-	icon                                                   *mygo.Tray
-	panel                                                  *mygo.Window
-	open, quickSip, quickCup, dndHour, pause, update, quit *mygo.MenuItem
-	copy                                                   *trayCopy
-	updateInfo                                             updater.State
-	quitting                                       bool
-	positioning                                    bool
-	rememberPos                                    bool
-	windowPos                                      db.WindowPos
-	moveTimer                                      *time.Timer
-	pendingPos                                     *mygo.Point
-	shortcutMu                                     sync.Mutex
-	shortcut                                       string
-	suspended                                      bool
+	icon                                                                            *mygo.Tray
+	panel                                                                           *mygo.Window
+	open, quickSip, quickCup, focusPrimary, focusReset, dndHour, pause, update, quit *mygo.MenuItem
+	copy                                                                            *trayCopy
+	lastData                                                                        service.Dashboard
+	focusTickerStop                                                                 func()
+	updateInfo                                                                      updater.State
+	quitting                                                                        bool
+	positioning                                                                     bool
+	rememberPos                                                                     bool
+	windowPos                                                                       db.WindowPos
+	moveTimer                                                                       *time.Timer
+	pendingPos                                                                      *mygo.Point
+	shortcutMu                                                                      sync.Mutex
+	shortcut                                                                        string
+	suspended                                                                       bool
 }
 
 func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
@@ -135,6 +141,28 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 		_, err := api.LogDrink(context.Background(), uuid.NewString(), "cup", 0)
 		return err
 	})}
+	t.focusPrimary = &mygo.MenuItem{Click: action(func() error {
+		f := t.lastData.Focus
+		ctx := context.Background()
+		if f.Status == "" || f.Status == focus.StatusIdle {
+			_, err := api.StartFocus(ctx, 0, "")
+			return err
+		}
+		if f.Phase == focus.PhaseShortBreak || f.Phase == focus.PhaseLongBreak {
+			_, err := api.SkipFocusPhase(ctx)
+			return err
+		}
+		if f.Status == focus.StatusPaused {
+			_, err := api.ResumeFocus(ctx)
+			return err
+		}
+		_, err := api.PauseFocus(ctx)
+		return err
+	})}
+	t.focusReset = &mygo.MenuItem{Click: action(func() error {
+		_, err := api.ResetFocus(context.Background())
+		return err
+	})}
 	t.dndHour = &mygo.MenuItem{Click: action(func() error { return api.SetDoNotDisturb(context.Background(), 60) })}
 	t.pause = &mygo.MenuItem{Click: action(func() error { return api.TogglePause(context.Background()) })}
 	t.open = &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) { t.Show() }}
@@ -155,15 +183,25 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 	t.quit = &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }}
 	t.updateInfo = api.GetUpdateState(context.Background())
 	t.apply(data)
-	menu := mygo.NewMenu([]*mygo.MenuItem{
-		t.open, mygo.Separator(), t.quickSip, t.quickCup, mygo.Separator(), t.dndHour, t.pause, mygo.Separator(), t.update, t.quit,
-	})
+	buildMenu := func() *mygo.Menu {
+		now := time.Now()
+		t.focusPrimary.SetLabel(t.copy.focusPrimaryLabel(t.lastData, now))
+		t.focusReset.SetLabel(t.copy.focusReset)
+		items := []*mygo.MenuItem{
+			t.open, mygo.Separator(), t.quickSip, t.quickCup, mygo.Separator(), t.focusPrimary,
+		}
+		if t.lastData.Focus.Status != "" && t.lastData.Focus.Status != focus.StatusIdle {
+			items = append(items, t.focusReset)
+		}
+		items = append(items, mygo.Separator(), t.dndHour, t.pause, mygo.Separator(), t.update, t.quit)
+		return mygo.NewMenu(items)
+	}
 	icon.OnClick(func() {
 		t.Toggle()
 	})
 	icon.OnRightClick(func() {
 		t.panel.Hide()
-		icon.SetMenu(menu)
+		icon.SetMenu(buildMenu())
 		defer icon.SetMenu(nil)
 		icon.PopUpMenu()
 	})
@@ -172,10 +210,15 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 			t.showDrinkControls()
 		} else if id == "sip.memo" {
 			t.showMemoList()
+		} else if id == "sip.focus" {
+			t.showFocusView()
 		}
 	})
 	mygo.App.OnSecondInstance(func([]string, string) { t.Show() })
-	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { t.quitting = true })
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
+		t.quitting = true
+		t.stopFocusTicker()
+	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
 		mygo.GlobalShortcut.UnregisterAll()
 		icon.Destroy()
@@ -343,18 +386,59 @@ func panelOrigin(icon, area mygo.Rectangle, width, height int, windows bool) myg
 	}
 }
 
+func (t *Tray) stopFocusTicker() {
+	if t.focusTickerStop != nil {
+		t.focusTickerStop()
+		t.focusTickerStop = nil
+	}
+}
+
+func (t *Tray) syncFocusTicker() {
+	running := t.lastData.Focus.Status == focus.StatusRunning && !t.quitting
+	if !running {
+		t.stopFocusTicker()
+		return
+	}
+	if t.focusTickerStop != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.focusTickerStop = cancel
+	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-ticker.C:
+				mygo.RunOnMain(func() {
+					if !t.quitting && t.copy != nil && t.lastData.Focus.Status == focus.StatusRunning {
+						t.icon.SetToolTip(t.copy.tooltipAt(t.lastData, now))
+					}
+				})
+			}
+		}
+	}()
+}
+
 func (t *Tray) apply(d service.Dashboard) {
+	now := time.Now()
+	t.lastData = d
 	t.copy = copyFor(d.Settings.Language)
 	t.rememberPos = d.Settings.RememberPosition
 	t.windowPos = d.WindowPos
-	t.icon.SetToolTip(t.copy.tooltip(d))
+	t.icon.SetToolTip(t.copy.tooltipAt(d, now))
 	t.open.SetLabel(t.copy.open)
 	t.quickSip.SetLabel(t.copy.quickSipLabel(d.Settings.SipSizeML))
 	t.quickCup.SetLabel(t.copy.quickCupLabel(d.Settings.CupSizeML))
+	t.focusPrimary.SetLabel(t.copy.focusPrimaryLabel(d, now))
+	t.focusReset.SetLabel(t.copy.focusReset)
 	t.dndHour.SetLabel(t.copy.dndHour)
 	t.pause.SetLabel(t.copy.pauseLabel(d.PausedToday))
 	t.update.SetLabel(t.copy.updateLabel(t.updateInfo))
 	t.quit.SetLabel(t.copy.quit)
+	t.syncFocusTicker()
 }
 
 func (t *Tray) RefreshUpdate(u updater.State) {
@@ -400,6 +484,21 @@ func (t *Tray) showMemoList() {
 	t.Show()
 	if err := showMemos.Broadcast(true); err != nil {
 		log.Print(err)
+	}
+}
+
+func (t *Tray) showFocusView() {
+	t.Show()
+	if err := showFocus.Broadcast(true); err != nil {
+		log.Print(err)
+	}
+}
+
+func (t *Tray) RemindFocus(ctx context.Context, alert service.FocusAlert) {
+	title, body := copyFor(alert.Language).focusReminder(alert)
+	n := mygo.NewNotification(mygo.NotificationOptions{ID: "sip.focus", Title: title, Body: body})
+	if err := n.ShowContext(ctx); err != nil && ctx.Err() == nil {
+		log.Printf("send focus reminder: %v", err)
 	}
 }
 

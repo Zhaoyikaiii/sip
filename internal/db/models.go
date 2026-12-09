@@ -24,10 +24,16 @@ type Settings struct {
 	ReminderEnabled   bool   `json:"reminderEnabled"`
 	IntervalMinutes   int    `json:"intervalMinutes"`
 	PopupOnRemind     bool   `json:"popupOnRemind"`
-	QuietWhenGoalMet  bool   `json:"quietWhenGoalMet"`
-	PreMeetingMinutes int    `json:"preMeetingMinutes"` // 0, 15, or 30
-	GlobalShortcut    string `json:"globalShortcut"`
-	RememberPosition  bool   `json:"rememberPosition"`
+	QuietWhenGoalMet    bool   `json:"quietWhenGoalMet"`
+	PreMeetingMinutes   int    `json:"preMeetingMinutes"` // 0, 15, or 30
+	FocusMinutes        int    `json:"focusMinutes"`
+	ShortBreakMinutes   int    `json:"shortBreakMinutes"`
+	LongBreakMinutes    int    `json:"longBreakMinutes"`
+	FocusCycles         int    `json:"focusCycles"`
+	FocusQuietHydration bool   `json:"focusQuietHydration"`
+	FocusDrinkOnBreak   bool   `json:"focusDrinkOnBreak"`
+	GlobalShortcut      string `json:"globalShortcut"`
+	RememberPosition    bool   `json:"rememberPosition"`
 }
 
 func Defaults() Settings {
@@ -36,7 +42,10 @@ func Defaults() Settings {
 		WorkStart: "09:30", WorkEnd: "18:30", WorkdaysMask: 31,
 		LunchEnabled: true, LunchStart: "12:00", LunchEnd: "13:30",
 		ReminderEnabled: true, IntervalMinutes: 40, QuietWhenGoalMet: true,
-		PreMeetingMinutes: 15, GlobalShortcut: "Alt+Shift+S",
+		PreMeetingMinutes: 15,
+		FocusMinutes: 25, ShortBreakMinutes: 5, LongBreakMinutes: 15, FocusCycles: 4,
+		FocusQuietHydration: true, FocusDrinkOnBreak: true,
+		GlobalShortcut: "Alt+Shift+S",
 	}
 }
 
@@ -146,6 +155,18 @@ func (s Settings) Validate() error {
 	if s.PreMeetingMinutes != 0 && s.PreMeetingMinutes != 15 && s.PreMeetingMinutes != 30 {
 		return errors.New("pre-meeting lead must be 0, 15, or 30 minutes")
 	}
+	if s.FocusMinutes < 1 || s.FocusMinutes > 120 {
+		return errors.New("focus duration must be between 1 and 120 minutes")
+	}
+	if s.ShortBreakMinutes < 1 || s.ShortBreakMinutes > 60 {
+		return errors.New("short break must be between 1 and 60 minutes")
+	}
+	if s.LongBreakMinutes < 1 || s.LongBreakMinutes > 60 {
+		return errors.New("long break must be between 1 and 60 minutes")
+	}
+	if s.FocusCycles < 1 || s.FocusCycles > 12 {
+		return errors.New("focus cycles must be between 1 and 12")
+	}
 	if err := ValidateShortcut(s.GlobalShortcut); err != nil {
 		return err
 	}
@@ -200,6 +221,39 @@ type Timing struct {
 	PausedOn     string
 	DNDUntil     time.Time
 	LastActivity time.Time
+	FocusEndsAt  int64 // Unix ms when an active focus session ends; 0 if idle/break
+}
+
+type FocusSession struct {
+	ID         string `json:"id"`
+	Kind       string `json:"kind"` // "focus", "short_break", or "long_break"
+	Label      string `json:"label,omitempty"`
+	PlannedSec int    `json:"plannedSec"`
+	ActualSec  int    `json:"actualSec"`
+	Completed  bool   `json:"completed"`
+	StartedAt  int64  `json:"startedAt"` // Unix ms
+	EndedAt    int64  `json:"endedAt"`   // Unix ms
+}
+
+type FocusDaySummary struct {
+	Date           string `json:"date"`
+	CompletedCount int    `json:"completedCount"`
+	TotalMinutes   int    `json:"totalMinutes"`
+}
+
+type FocusStats struct {
+	TodayCount    int               `json:"todayCount"`
+	TodayMinutes  int               `json:"todayMinutes"`
+	Week          []FocusDaySummary `json:"week"`
+	TodaySessions []FocusSession    `json:"todaySessions"`
+}
+
+type ActivityDay struct {
+	Date         string `json:"date"`
+	WaterML      int    `json:"waterML"`
+	WaterGoalML  int    `json:"waterGoalML"`
+	FocusCount   int    `json:"focusCount"`
+	FocusMinutes int    `json:"focusMinutes"`
 }
 
 type CupLevel struct {
@@ -213,12 +267,14 @@ type WindowPos struct {
 }
 
 type Snapshot struct {
-	Cup       CupLevel
-	WindowPos WindowPos
-	Settings  Settings
-	Today     TodayStats
-	Week      []DailySummary
-	Records   []IntakeLog
-	Memos     []Memo
-	Timing    Timing
+	Cup        CupLevel
+	WindowPos  WindowPos
+	Settings   Settings
+	Today      TodayStats
+	Week       []DailySummary
+	Records    []IntakeLog
+	Memos      []Memo
+	FocusStats FocusStats
+	Heatmap    []ActivityDay
+	Timing     Timing
 }

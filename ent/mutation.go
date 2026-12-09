@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sip/ent/focussession"
 	"sip/ent/intakelog"
 	"sip/ent/memo"
 	"sip/ent/predicate"
@@ -26,10 +27,802 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeIntakeLog = "IntakeLog"
-	TypeMemo      = "Memo"
-	TypeSetting   = "Setting"
+	TypeFocusSession = "FocusSession"
+	TypeIntakeLog    = "IntakeLog"
+	TypeMemo         = "Memo"
+	TypeSetting      = "Setting"
 )
+
+// FocusSessionMutation represents an operation that mutates the FocusSession nodes in the graph.
+type FocusSessionMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *string
+	kind             *string
+	label            *string
+	planned_sec      *int
+	addplanned_sec   *int
+	actual_sec       *int
+	addactual_sec    *int
+	completed        *bool
+	started_at_ms    *int64
+	addstarted_at_ms *int64
+	ended_at_ms      *int64
+	addended_at_ms   *int64
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*FocusSession, error)
+	predicates       []predicate.FocusSession
+}
+
+var _ ent.Mutation = (*FocusSessionMutation)(nil)
+
+// focussessionOption allows management of the mutation configuration using functional options.
+type focussessionOption func(*FocusSessionMutation)
+
+// newFocusSessionMutation creates new mutation for the FocusSession entity.
+func newFocusSessionMutation(c config, op Op, opts ...focussessionOption) *FocusSessionMutation {
+	m := &FocusSessionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeFocusSession,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withFocusSessionID sets the ID field of the mutation.
+func withFocusSessionID(id string) focussessionOption {
+	return func(m *FocusSessionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *FocusSession
+		)
+		m.oldValue = func(ctx context.Context) (*FocusSession, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().FocusSession.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withFocusSession sets the old FocusSession of the mutation.
+func withFocusSession(node *FocusSession) focussessionOption {
+	return func(m *FocusSessionMutation) {
+		m.oldValue = func(context.Context) (*FocusSession, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m FocusSessionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m FocusSessionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of FocusSession entities.
+func (m *FocusSessionMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *FocusSessionMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *FocusSessionMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().FocusSession.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetKind sets the "kind" field.
+func (m *FocusSessionMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *FocusSessionMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the FocusSession entity.
+// If the FocusSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FocusSessionMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *FocusSessionMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetLabel sets the "label" field.
+func (m *FocusSessionMutation) SetLabel(s string) {
+	m.label = &s
+}
+
+// Label returns the value of the "label" field in the mutation.
+func (m *FocusSessionMutation) Label() (r string, exists bool) {
+	v := m.label
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLabel returns the old "label" field's value of the FocusSession entity.
+// If the FocusSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FocusSessionMutation) OldLabel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLabel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
+	}
+	return oldValue.Label, nil
+}
+
+// ResetLabel resets all changes to the "label" field.
+func (m *FocusSessionMutation) ResetLabel() {
+	m.label = nil
+}
+
+// SetPlannedSec sets the "planned_sec" field.
+func (m *FocusSessionMutation) SetPlannedSec(i int) {
+	m.planned_sec = &i
+	m.addplanned_sec = nil
+}
+
+// PlannedSec returns the value of the "planned_sec" field in the mutation.
+func (m *FocusSessionMutation) PlannedSec() (r int, exists bool) {
+	v := m.planned_sec
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlannedSec returns the old "planned_sec" field's value of the FocusSession entity.
+// If the FocusSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FocusSessionMutation) OldPlannedSec(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlannedSec is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlannedSec requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlannedSec: %w", err)
+	}
+	return oldValue.PlannedSec, nil
+}
+
+// AddPlannedSec adds i to the "planned_sec" field.
+func (m *FocusSessionMutation) AddPlannedSec(i int) {
+	if m.addplanned_sec != nil {
+		*m.addplanned_sec += i
+	} else {
+		m.addplanned_sec = &i
+	}
+}
+
+// AddedPlannedSec returns the value that was added to the "planned_sec" field in this mutation.
+func (m *FocusSessionMutation) AddedPlannedSec() (r int, exists bool) {
+	v := m.addplanned_sec
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPlannedSec resets all changes to the "planned_sec" field.
+func (m *FocusSessionMutation) ResetPlannedSec() {
+	m.planned_sec = nil
+	m.addplanned_sec = nil
+}
+
+// SetActualSec sets the "actual_sec" field.
+func (m *FocusSessionMutation) SetActualSec(i int) {
+	m.actual_sec = &i
+	m.addactual_sec = nil
+}
+
+// ActualSec returns the value of the "actual_sec" field in the mutation.
+func (m *FocusSessionMutation) ActualSec() (r int, exists bool) {
+	v := m.actual_sec
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActualSec returns the old "actual_sec" field's value of the FocusSession entity.
+// If the FocusSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FocusSessionMutation) OldActualSec(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActualSec is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActualSec requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActualSec: %w", err)
+	}
+	return oldValue.ActualSec, nil
+}
+
+// AddActualSec adds i to the "actual_sec" field.
+func (m *FocusSessionMutation) AddActualSec(i int) {
+	if m.addactual_sec != nil {
+		*m.addactual_sec += i
+	} else {
+		m.addactual_sec = &i
+	}
+}
+
+// AddedActualSec returns the value that was added to the "actual_sec" field in this mutation.
+func (m *FocusSessionMutation) AddedActualSec() (r int, exists bool) {
+	v := m.addactual_sec
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetActualSec resets all changes to the "actual_sec" field.
+func (m *FocusSessionMutation) ResetActualSec() {
+	m.actual_sec = nil
+	m.addactual_sec = nil
+}
+
+// SetCompleted sets the "completed" field.
+func (m *FocusSessionMutation) SetCompleted(b bool) {
+	m.completed = &b
+}
+
+// Completed returns the value of the "completed" field in the mutation.
+func (m *FocusSessionMutation) Completed() (r bool, exists bool) {
+	v := m.completed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompleted returns the old "completed" field's value of the FocusSession entity.
+// If the FocusSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FocusSessionMutation) OldCompleted(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompleted is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompleted requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompleted: %w", err)
+	}
+	return oldValue.Completed, nil
+}
+
+// ResetCompleted resets all changes to the "completed" field.
+func (m *FocusSessionMutation) ResetCompleted() {
+	m.completed = nil
+}
+
+// SetStartedAtMs sets the "started_at_ms" field.
+func (m *FocusSessionMutation) SetStartedAtMs(i int64) {
+	m.started_at_ms = &i
+	m.addstarted_at_ms = nil
+}
+
+// StartedAtMs returns the value of the "started_at_ms" field in the mutation.
+func (m *FocusSessionMutation) StartedAtMs() (r int64, exists bool) {
+	v := m.started_at_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAtMs returns the old "started_at_ms" field's value of the FocusSession entity.
+// If the FocusSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FocusSessionMutation) OldStartedAtMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAtMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAtMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAtMs: %w", err)
+	}
+	return oldValue.StartedAtMs, nil
+}
+
+// AddStartedAtMs adds i to the "started_at_ms" field.
+func (m *FocusSessionMutation) AddStartedAtMs(i int64) {
+	if m.addstarted_at_ms != nil {
+		*m.addstarted_at_ms += i
+	} else {
+		m.addstarted_at_ms = &i
+	}
+}
+
+// AddedStartedAtMs returns the value that was added to the "started_at_ms" field in this mutation.
+func (m *FocusSessionMutation) AddedStartedAtMs() (r int64, exists bool) {
+	v := m.addstarted_at_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetStartedAtMs resets all changes to the "started_at_ms" field.
+func (m *FocusSessionMutation) ResetStartedAtMs() {
+	m.started_at_ms = nil
+	m.addstarted_at_ms = nil
+}
+
+// SetEndedAtMs sets the "ended_at_ms" field.
+func (m *FocusSessionMutation) SetEndedAtMs(i int64) {
+	m.ended_at_ms = &i
+	m.addended_at_ms = nil
+}
+
+// EndedAtMs returns the value of the "ended_at_ms" field in the mutation.
+func (m *FocusSessionMutation) EndedAtMs() (r int64, exists bool) {
+	v := m.ended_at_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndedAtMs returns the old "ended_at_ms" field's value of the FocusSession entity.
+// If the FocusSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FocusSessionMutation) OldEndedAtMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndedAtMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndedAtMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndedAtMs: %w", err)
+	}
+	return oldValue.EndedAtMs, nil
+}
+
+// AddEndedAtMs adds i to the "ended_at_ms" field.
+func (m *FocusSessionMutation) AddEndedAtMs(i int64) {
+	if m.addended_at_ms != nil {
+		*m.addended_at_ms += i
+	} else {
+		m.addended_at_ms = &i
+	}
+}
+
+// AddedEndedAtMs returns the value that was added to the "ended_at_ms" field in this mutation.
+func (m *FocusSessionMutation) AddedEndedAtMs() (r int64, exists bool) {
+	v := m.addended_at_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetEndedAtMs resets all changes to the "ended_at_ms" field.
+func (m *FocusSessionMutation) ResetEndedAtMs() {
+	m.ended_at_ms = nil
+	m.addended_at_ms = nil
+}
+
+// Where appends a list predicates to the FocusSessionMutation builder.
+func (m *FocusSessionMutation) Where(ps ...predicate.FocusSession) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the FocusSessionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *FocusSessionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.FocusSession, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *FocusSessionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *FocusSessionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (FocusSession).
+func (m *FocusSessionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *FocusSessionMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.kind != nil {
+		fields = append(fields, focussession.FieldKind)
+	}
+	if m.label != nil {
+		fields = append(fields, focussession.FieldLabel)
+	}
+	if m.planned_sec != nil {
+		fields = append(fields, focussession.FieldPlannedSec)
+	}
+	if m.actual_sec != nil {
+		fields = append(fields, focussession.FieldActualSec)
+	}
+	if m.completed != nil {
+		fields = append(fields, focussession.FieldCompleted)
+	}
+	if m.started_at_ms != nil {
+		fields = append(fields, focussession.FieldStartedAtMs)
+	}
+	if m.ended_at_ms != nil {
+		fields = append(fields, focussession.FieldEndedAtMs)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *FocusSessionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case focussession.FieldKind:
+		return m.Kind()
+	case focussession.FieldLabel:
+		return m.Label()
+	case focussession.FieldPlannedSec:
+		return m.PlannedSec()
+	case focussession.FieldActualSec:
+		return m.ActualSec()
+	case focussession.FieldCompleted:
+		return m.Completed()
+	case focussession.FieldStartedAtMs:
+		return m.StartedAtMs()
+	case focussession.FieldEndedAtMs:
+		return m.EndedAtMs()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *FocusSessionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case focussession.FieldKind:
+		return m.OldKind(ctx)
+	case focussession.FieldLabel:
+		return m.OldLabel(ctx)
+	case focussession.FieldPlannedSec:
+		return m.OldPlannedSec(ctx)
+	case focussession.FieldActualSec:
+		return m.OldActualSec(ctx)
+	case focussession.FieldCompleted:
+		return m.OldCompleted(ctx)
+	case focussession.FieldStartedAtMs:
+		return m.OldStartedAtMs(ctx)
+	case focussession.FieldEndedAtMs:
+		return m.OldEndedAtMs(ctx)
+	}
+	return nil, fmt.Errorf("unknown FocusSession field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FocusSessionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case focussession.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case focussession.FieldLabel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLabel(v)
+		return nil
+	case focussession.FieldPlannedSec:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlannedSec(v)
+		return nil
+	case focussession.FieldActualSec:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActualSec(v)
+		return nil
+	case focussession.FieldCompleted:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompleted(v)
+		return nil
+	case focussession.FieldStartedAtMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAtMs(v)
+		return nil
+	case focussession.FieldEndedAtMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndedAtMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FocusSession field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *FocusSessionMutation) AddedFields() []string {
+	var fields []string
+	if m.addplanned_sec != nil {
+		fields = append(fields, focussession.FieldPlannedSec)
+	}
+	if m.addactual_sec != nil {
+		fields = append(fields, focussession.FieldActualSec)
+	}
+	if m.addstarted_at_ms != nil {
+		fields = append(fields, focussession.FieldStartedAtMs)
+	}
+	if m.addended_at_ms != nil {
+		fields = append(fields, focussession.FieldEndedAtMs)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *FocusSessionMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case focussession.FieldPlannedSec:
+		return m.AddedPlannedSec()
+	case focussession.FieldActualSec:
+		return m.AddedActualSec()
+	case focussession.FieldStartedAtMs:
+		return m.AddedStartedAtMs()
+	case focussession.FieldEndedAtMs:
+		return m.AddedEndedAtMs()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FocusSessionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case focussession.FieldPlannedSec:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPlannedSec(v)
+		return nil
+	case focussession.FieldActualSec:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddActualSec(v)
+		return nil
+	case focussession.FieldStartedAtMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddStartedAtMs(v)
+		return nil
+	case focussession.FieldEndedAtMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddEndedAtMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FocusSession numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *FocusSessionMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *FocusSessionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *FocusSessionMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown FocusSession nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *FocusSessionMutation) ResetField(name string) error {
+	switch name {
+	case focussession.FieldKind:
+		m.ResetKind()
+		return nil
+	case focussession.FieldLabel:
+		m.ResetLabel()
+		return nil
+	case focussession.FieldPlannedSec:
+		m.ResetPlannedSec()
+		return nil
+	case focussession.FieldActualSec:
+		m.ResetActualSec()
+		return nil
+	case focussession.FieldCompleted:
+		m.ResetCompleted()
+		return nil
+	case focussession.FieldStartedAtMs:
+		m.ResetStartedAtMs()
+		return nil
+	case focussession.FieldEndedAtMs:
+		m.ResetEndedAtMs()
+		return nil
+	}
+	return fmt.Errorf("unknown FocusSession field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *FocusSessionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *FocusSessionMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *FocusSessionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *FocusSessionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *FocusSessionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *FocusSessionMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *FocusSessionMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown FocusSession unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *FocusSessionMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown FocusSession edge %s", name)
+}
 
 // IntakeLogMutation represents an operation that mutates the IntakeLog nodes in the graph.
 type IntakeLogMutation struct {
@@ -1239,6 +2032,16 @@ type SettingMutation struct {
 	quiet_when_goal_met    *bool
 	pre_meeting_minutes    *int
 	addpre_meeting_minutes *int
+	focus_minutes          *int
+	addfocus_minutes       *int
+	short_break_minutes    *int
+	addshort_break_minutes *int
+	long_break_minutes     *int
+	addlong_break_minutes  *int
+	focus_cycles           *int
+	addfocus_cycles        *int
+	focus_quiet_hydration  *bool
+	focus_drink_on_break   *bool
 	global_shortcut        *string
 	remember_position      *bool
 	has_window_pos         *bool
@@ -2064,6 +2867,302 @@ func (m *SettingMutation) ResetPreMeetingMinutes() {
 	m.addpre_meeting_minutes = nil
 }
 
+// SetFocusMinutes sets the "focus_minutes" field.
+func (m *SettingMutation) SetFocusMinutes(i int) {
+	m.focus_minutes = &i
+	m.addfocus_minutes = nil
+}
+
+// FocusMinutes returns the value of the "focus_minutes" field in the mutation.
+func (m *SettingMutation) FocusMinutes() (r int, exists bool) {
+	v := m.focus_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFocusMinutes returns the old "focus_minutes" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldFocusMinutes(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFocusMinutes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFocusMinutes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFocusMinutes: %w", err)
+	}
+	return oldValue.FocusMinutes, nil
+}
+
+// AddFocusMinutes adds i to the "focus_minutes" field.
+func (m *SettingMutation) AddFocusMinutes(i int) {
+	if m.addfocus_minutes != nil {
+		*m.addfocus_minutes += i
+	} else {
+		m.addfocus_minutes = &i
+	}
+}
+
+// AddedFocusMinutes returns the value that was added to the "focus_minutes" field in this mutation.
+func (m *SettingMutation) AddedFocusMinutes() (r int, exists bool) {
+	v := m.addfocus_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFocusMinutes resets all changes to the "focus_minutes" field.
+func (m *SettingMutation) ResetFocusMinutes() {
+	m.focus_minutes = nil
+	m.addfocus_minutes = nil
+}
+
+// SetShortBreakMinutes sets the "short_break_minutes" field.
+func (m *SettingMutation) SetShortBreakMinutes(i int) {
+	m.short_break_minutes = &i
+	m.addshort_break_minutes = nil
+}
+
+// ShortBreakMinutes returns the value of the "short_break_minutes" field in the mutation.
+func (m *SettingMutation) ShortBreakMinutes() (r int, exists bool) {
+	v := m.short_break_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShortBreakMinutes returns the old "short_break_minutes" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldShortBreakMinutes(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShortBreakMinutes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShortBreakMinutes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShortBreakMinutes: %w", err)
+	}
+	return oldValue.ShortBreakMinutes, nil
+}
+
+// AddShortBreakMinutes adds i to the "short_break_minutes" field.
+func (m *SettingMutation) AddShortBreakMinutes(i int) {
+	if m.addshort_break_minutes != nil {
+		*m.addshort_break_minutes += i
+	} else {
+		m.addshort_break_minutes = &i
+	}
+}
+
+// AddedShortBreakMinutes returns the value that was added to the "short_break_minutes" field in this mutation.
+func (m *SettingMutation) AddedShortBreakMinutes() (r int, exists bool) {
+	v := m.addshort_break_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetShortBreakMinutes resets all changes to the "short_break_minutes" field.
+func (m *SettingMutation) ResetShortBreakMinutes() {
+	m.short_break_minutes = nil
+	m.addshort_break_minutes = nil
+}
+
+// SetLongBreakMinutes sets the "long_break_minutes" field.
+func (m *SettingMutation) SetLongBreakMinutes(i int) {
+	m.long_break_minutes = &i
+	m.addlong_break_minutes = nil
+}
+
+// LongBreakMinutes returns the value of the "long_break_minutes" field in the mutation.
+func (m *SettingMutation) LongBreakMinutes() (r int, exists bool) {
+	v := m.long_break_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLongBreakMinutes returns the old "long_break_minutes" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldLongBreakMinutes(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLongBreakMinutes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLongBreakMinutes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLongBreakMinutes: %w", err)
+	}
+	return oldValue.LongBreakMinutes, nil
+}
+
+// AddLongBreakMinutes adds i to the "long_break_minutes" field.
+func (m *SettingMutation) AddLongBreakMinutes(i int) {
+	if m.addlong_break_minutes != nil {
+		*m.addlong_break_minutes += i
+	} else {
+		m.addlong_break_minutes = &i
+	}
+}
+
+// AddedLongBreakMinutes returns the value that was added to the "long_break_minutes" field in this mutation.
+func (m *SettingMutation) AddedLongBreakMinutes() (r int, exists bool) {
+	v := m.addlong_break_minutes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLongBreakMinutes resets all changes to the "long_break_minutes" field.
+func (m *SettingMutation) ResetLongBreakMinutes() {
+	m.long_break_minutes = nil
+	m.addlong_break_minutes = nil
+}
+
+// SetFocusCycles sets the "focus_cycles" field.
+func (m *SettingMutation) SetFocusCycles(i int) {
+	m.focus_cycles = &i
+	m.addfocus_cycles = nil
+}
+
+// FocusCycles returns the value of the "focus_cycles" field in the mutation.
+func (m *SettingMutation) FocusCycles() (r int, exists bool) {
+	v := m.focus_cycles
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFocusCycles returns the old "focus_cycles" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldFocusCycles(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFocusCycles is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFocusCycles requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFocusCycles: %w", err)
+	}
+	return oldValue.FocusCycles, nil
+}
+
+// AddFocusCycles adds i to the "focus_cycles" field.
+func (m *SettingMutation) AddFocusCycles(i int) {
+	if m.addfocus_cycles != nil {
+		*m.addfocus_cycles += i
+	} else {
+		m.addfocus_cycles = &i
+	}
+}
+
+// AddedFocusCycles returns the value that was added to the "focus_cycles" field in this mutation.
+func (m *SettingMutation) AddedFocusCycles() (r int, exists bool) {
+	v := m.addfocus_cycles
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFocusCycles resets all changes to the "focus_cycles" field.
+func (m *SettingMutation) ResetFocusCycles() {
+	m.focus_cycles = nil
+	m.addfocus_cycles = nil
+}
+
+// SetFocusQuietHydration sets the "focus_quiet_hydration" field.
+func (m *SettingMutation) SetFocusQuietHydration(b bool) {
+	m.focus_quiet_hydration = &b
+}
+
+// FocusQuietHydration returns the value of the "focus_quiet_hydration" field in the mutation.
+func (m *SettingMutation) FocusQuietHydration() (r bool, exists bool) {
+	v := m.focus_quiet_hydration
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFocusQuietHydration returns the old "focus_quiet_hydration" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldFocusQuietHydration(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFocusQuietHydration is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFocusQuietHydration requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFocusQuietHydration: %w", err)
+	}
+	return oldValue.FocusQuietHydration, nil
+}
+
+// ResetFocusQuietHydration resets all changes to the "focus_quiet_hydration" field.
+func (m *SettingMutation) ResetFocusQuietHydration() {
+	m.focus_quiet_hydration = nil
+}
+
+// SetFocusDrinkOnBreak sets the "focus_drink_on_break" field.
+func (m *SettingMutation) SetFocusDrinkOnBreak(b bool) {
+	m.focus_drink_on_break = &b
+}
+
+// FocusDrinkOnBreak returns the value of the "focus_drink_on_break" field in the mutation.
+func (m *SettingMutation) FocusDrinkOnBreak() (r bool, exists bool) {
+	v := m.focus_drink_on_break
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFocusDrinkOnBreak returns the old "focus_drink_on_break" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldFocusDrinkOnBreak(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFocusDrinkOnBreak is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFocusDrinkOnBreak requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFocusDrinkOnBreak: %w", err)
+	}
+	return oldValue.FocusDrinkOnBreak, nil
+}
+
+// ResetFocusDrinkOnBreak resets all changes to the "focus_drink_on_break" field.
+func (m *SettingMutation) ResetFocusDrinkOnBreak() {
+	m.focus_drink_on_break = nil
+}
+
 // SetGlobalShortcut sets the "global_shortcut" field.
 func (m *SettingMutation) SetGlobalShortcut(s string) {
 	m.global_shortcut = &s
@@ -2679,7 +3778,7 @@ func (m *SettingMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SettingMutation) Fields() []string {
-	fields := make([]string, 0, 28)
+	fields := make([]string, 0, 34)
 	if m.language != nil {
 		fields = append(fields, setting.FieldLanguage)
 	}
@@ -2727,6 +3826,24 @@ func (m *SettingMutation) Fields() []string {
 	}
 	if m.pre_meeting_minutes != nil {
 		fields = append(fields, setting.FieldPreMeetingMinutes)
+	}
+	if m.focus_minutes != nil {
+		fields = append(fields, setting.FieldFocusMinutes)
+	}
+	if m.short_break_minutes != nil {
+		fields = append(fields, setting.FieldShortBreakMinutes)
+	}
+	if m.long_break_minutes != nil {
+		fields = append(fields, setting.FieldLongBreakMinutes)
+	}
+	if m.focus_cycles != nil {
+		fields = append(fields, setting.FieldFocusCycles)
+	}
+	if m.focus_quiet_hydration != nil {
+		fields = append(fields, setting.FieldFocusQuietHydration)
+	}
+	if m.focus_drink_on_break != nil {
+		fields = append(fields, setting.FieldFocusDrinkOnBreak)
 	}
 	if m.global_shortcut != nil {
 		fields = append(fields, setting.FieldGlobalShortcut)
@@ -2804,6 +3921,18 @@ func (m *SettingMutation) Field(name string) (ent.Value, bool) {
 		return m.QuietWhenGoalMet()
 	case setting.FieldPreMeetingMinutes:
 		return m.PreMeetingMinutes()
+	case setting.FieldFocusMinutes:
+		return m.FocusMinutes()
+	case setting.FieldShortBreakMinutes:
+		return m.ShortBreakMinutes()
+	case setting.FieldLongBreakMinutes:
+		return m.LongBreakMinutes()
+	case setting.FieldFocusCycles:
+		return m.FocusCycles()
+	case setting.FieldFocusQuietHydration:
+		return m.FocusQuietHydration()
+	case setting.FieldFocusDrinkOnBreak:
+		return m.FocusDrinkOnBreak()
 	case setting.FieldGlobalShortcut:
 		return m.GlobalShortcut()
 	case setting.FieldRememberPosition:
@@ -2869,6 +3998,18 @@ func (m *SettingMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldQuietWhenGoalMet(ctx)
 	case setting.FieldPreMeetingMinutes:
 		return m.OldPreMeetingMinutes(ctx)
+	case setting.FieldFocusMinutes:
+		return m.OldFocusMinutes(ctx)
+	case setting.FieldShortBreakMinutes:
+		return m.OldShortBreakMinutes(ctx)
+	case setting.FieldLongBreakMinutes:
+		return m.OldLongBreakMinutes(ctx)
+	case setting.FieldFocusCycles:
+		return m.OldFocusCycles(ctx)
+	case setting.FieldFocusQuietHydration:
+		return m.OldFocusQuietHydration(ctx)
+	case setting.FieldFocusDrinkOnBreak:
+		return m.OldFocusDrinkOnBreak(ctx)
 	case setting.FieldGlobalShortcut:
 		return m.OldGlobalShortcut(ctx)
 	case setting.FieldRememberPosition:
@@ -3014,6 +4155,48 @@ func (m *SettingMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetPreMeetingMinutes(v)
 		return nil
+	case setting.FieldFocusMinutes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFocusMinutes(v)
+		return nil
+	case setting.FieldShortBreakMinutes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShortBreakMinutes(v)
+		return nil
+	case setting.FieldLongBreakMinutes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLongBreakMinutes(v)
+		return nil
+	case setting.FieldFocusCycles:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFocusCycles(v)
+		return nil
+	case setting.FieldFocusQuietHydration:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFocusQuietHydration(v)
+		return nil
+	case setting.FieldFocusDrinkOnBreak:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFocusDrinkOnBreak(v)
+		return nil
 	case setting.FieldGlobalShortcut:
 		v, ok := value.(string)
 		if !ok {
@@ -3124,6 +4307,18 @@ func (m *SettingMutation) AddedFields() []string {
 	if m.addpre_meeting_minutes != nil {
 		fields = append(fields, setting.FieldPreMeetingMinutes)
 	}
+	if m.addfocus_minutes != nil {
+		fields = append(fields, setting.FieldFocusMinutes)
+	}
+	if m.addshort_break_minutes != nil {
+		fields = append(fields, setting.FieldShortBreakMinutes)
+	}
+	if m.addlong_break_minutes != nil {
+		fields = append(fields, setting.FieldLongBreakMinutes)
+	}
+	if m.addfocus_cycles != nil {
+		fields = append(fields, setting.FieldFocusCycles)
+	}
 	if m.addwindow_x != nil {
 		fields = append(fields, setting.FieldWindowX)
 	}
@@ -3162,6 +4357,14 @@ func (m *SettingMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedIntervalMinutes()
 	case setting.FieldPreMeetingMinutes:
 		return m.AddedPreMeetingMinutes()
+	case setting.FieldFocusMinutes:
+		return m.AddedFocusMinutes()
+	case setting.FieldShortBreakMinutes:
+		return m.AddedShortBreakMinutes()
+	case setting.FieldLongBreakMinutes:
+		return m.AddedLongBreakMinutes()
+	case setting.FieldFocusCycles:
+		return m.AddedFocusCycles()
 	case setting.FieldWindowX:
 		return m.AddedWindowX()
 	case setting.FieldWindowY:
@@ -3224,6 +4427,34 @@ func (m *SettingMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddPreMeetingMinutes(v)
+		return nil
+	case setting.FieldFocusMinutes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFocusMinutes(v)
+		return nil
+	case setting.FieldShortBreakMinutes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddShortBreakMinutes(v)
+		return nil
+	case setting.FieldLongBreakMinutes:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLongBreakMinutes(v)
+		return nil
+	case setting.FieldFocusCycles:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFocusCycles(v)
 		return nil
 	case setting.FieldWindowX:
 		v, ok := value.(int)
@@ -3350,6 +4581,24 @@ func (m *SettingMutation) ResetField(name string) error {
 		return nil
 	case setting.FieldPreMeetingMinutes:
 		m.ResetPreMeetingMinutes()
+		return nil
+	case setting.FieldFocusMinutes:
+		m.ResetFocusMinutes()
+		return nil
+	case setting.FieldShortBreakMinutes:
+		m.ResetShortBreakMinutes()
+		return nil
+	case setting.FieldLongBreakMinutes:
+		m.ResetLongBreakMinutes()
+		return nil
+	case setting.FieldFocusCycles:
+		m.ResetFocusCycles()
+		return nil
+	case setting.FieldFocusQuietHydration:
+		m.ResetFocusQuietHydration()
+		return nil
+	case setting.FieldFocusDrinkOnBreak:
+		m.ResetFocusDrinkOnBreak()
 		return nil
 	case setting.FieldGlobalShortcut:
 		m.ResetGlobalShortcut()

@@ -35,6 +35,7 @@ export function getStatus(
   now: Date,
   meetings: Meeting[],
   resumeAfter: number,
+  focusEndsAt = 0,
 ): Status {
   const quiet = (mode: string, extra?: Partial<Status>): Status => ({
     mode,
@@ -50,6 +51,12 @@ export function getStatus(
     return quiet('dnd', {
       dndMinutes: Math.max(1, Math.ceil((dndUntil - +now) / 60000)),
       dndUntil,
+    })
+  }
+  if (s.focusQuietHydration && focusEndsAt > +now) {
+    return quiet('focus', {
+      minutes: Math.max(1, Math.ceil((focusEndsAt - +now) / 60000)),
+      nextAt: focusEndsAt,
     })
   }
   if (s.quietWhenGoalMet && goalMet) return quiet('goal_met')

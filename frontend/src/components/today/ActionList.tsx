@@ -7,9 +7,11 @@ import {
   Droplet,
   ListTodo,
   RotateCcw,
+  Timer,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { Dashboard } from '../../api/generated'
+import { formatTimerClock } from '../../hooks/useFocus'
 import type { DrinkKind } from '../../hooks/useHydration'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
@@ -43,10 +45,13 @@ export function ActionList({
   endMeeting: (id: string) => void
 }) {
   const { t, message, format } = useI18n()
-  const openSettingsGroup = useUI((s) => s.openSettingsGroup)
+  const openMeetings = useUI((s) => s.openMeetings)
   const openMemoQuickAdd = useUI((s) => s.openMemoQuickAdd)
+  const selectTab = useUI((s) => s.select)
   const sipCombo = useUI((s) => s.sipCombo)
-  const { settings: s, records, status, pausedToday, meetings, memos } = data
+  const { settings: s, records, status, pausedToday, meetings, memos, focus } = data
+  const focusActive = focus.status !== 'idle' && focus.phase !== 'idle'
+  const focusBreak = focus.phase === 'short_break' || focus.phase === 'long_break'
   const nextMemo = memos.find((m) => !m.done)
   const half = Math.ceil(s.cupSizeML / 2)
   const latest = records[0]
@@ -231,7 +236,7 @@ export function ActionList({
               <DropdownMenuItem onSelect={() => startMeeting(60)}>
                 <span>{t('quickMeeting60')}</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openSettingsGroup('meetings')}>
+              <DropdownMenuItem onSelect={() => openMeetings()}>
                 <span>{t('scheduleMeeting')}</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -247,6 +252,45 @@ export function ActionList({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+
+        <button
+          type="button"
+          onClick={() => selectTab('focus')}
+          className="group flex h-8.5 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <span
+            className={cn(
+              'flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-md',
+              focusActive
+                ? focusBreak
+                  ? 'bg-success-soft text-success'
+                  : 'bg-focus-soft text-focus'
+                : 'bg-secondary text-muted-foreground group-hover:text-foreground',
+            )}
+          >
+            <Timer className="h-3.5 w-3.5" />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground group-hover:text-foreground">
+            {focusActive
+              ? focus.label || (focusBreak ? t('focusShortBreak') : t('focusActive'))
+              : t('focus')}
+          </span>
+          <span
+            className={cn(
+              'shrink-0 text-[11px] tabular-nums',
+              focusActive
+                ? focusBreak
+                  ? 'font-medium text-success'
+                  : 'font-medium text-focus'
+                : 'text-muted-foreground/80',
+            )}
+          >
+            {focusActive
+              ? formatTimerClock(focus.remainingSec)
+              : message.minutes(s.focusMinutes)}
+          </span>
+          <Kbd>F</Kbd>
+        </button>
 
         <button
           type="button"

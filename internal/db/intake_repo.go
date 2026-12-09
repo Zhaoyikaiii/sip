@@ -159,6 +159,14 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 		if err != nil {
 			return err
 		}
+		data.FocusStats, err = focusStatsFor(ctx, c, now)
+		if err != nil {
+			return err
+		}
+		data.Heatmap, err = activityHeatmap(ctx, c, profile, now)
+		if err != nil {
+			return err
+		}
 		for _, row := range logs {
 			date := time.UnixMilli(row.AtMs).In(now.Location()).Format(time.DateOnly)
 			day := byDate[date]

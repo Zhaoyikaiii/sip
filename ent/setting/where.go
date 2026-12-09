@@ -128,6 +128,36 @@ func PreMeetingMinutes(v int) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldPreMeetingMinutes, v))
 }
 
+// FocusMinutes applies equality check predicate on the "focus_minutes" field. It's identical to FocusMinutesEQ.
+func FocusMinutes(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldFocusMinutes, v))
+}
+
+// ShortBreakMinutes applies equality check predicate on the "short_break_minutes" field. It's identical to ShortBreakMinutesEQ.
+func ShortBreakMinutes(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldShortBreakMinutes, v))
+}
+
+// LongBreakMinutes applies equality check predicate on the "long_break_minutes" field. It's identical to LongBreakMinutesEQ.
+func LongBreakMinutes(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldLongBreakMinutes, v))
+}
+
+// FocusCycles applies equality check predicate on the "focus_cycles" field. It's identical to FocusCyclesEQ.
+func FocusCycles(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldFocusCycles, v))
+}
+
+// FocusQuietHydration applies equality check predicate on the "focus_quiet_hydration" field. It's identical to FocusQuietHydrationEQ.
+func FocusQuietHydration(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldFocusQuietHydration, v))
+}
+
+// FocusDrinkOnBreak applies equality check predicate on the "focus_drink_on_break" field. It's identical to FocusDrinkOnBreakEQ.
+func FocusDrinkOnBreak(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldFocusDrinkOnBreak, v))
+}
+
 // GlobalShortcut applies equality check predicate on the "global_shortcut" field. It's identical to GlobalShortcutEQ.
 func GlobalShortcut(v string) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldGlobalShortcut, v))
@@ -801,6 +831,186 @@ func PreMeetingMinutesLT(v int) predicate.Setting {
 // PreMeetingMinutesLTE applies the LTE predicate on the "pre_meeting_minutes" field.
 func PreMeetingMinutesLTE(v int) predicate.Setting {
 	return predicate.Setting(sql.FieldLTE(FieldPreMeetingMinutes, v))
+}
+
+// FocusMinutesEQ applies the EQ predicate on the "focus_minutes" field.
+func FocusMinutesEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldFocusMinutes, v))
+}
+
+// FocusMinutesNEQ applies the NEQ predicate on the "focus_minutes" field.
+func FocusMinutesNEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldFocusMinutes, v))
+}
+
+// FocusMinutesIn applies the In predicate on the "focus_minutes" field.
+func FocusMinutesIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldFocusMinutes, vs...))
+}
+
+// FocusMinutesNotIn applies the NotIn predicate on the "focus_minutes" field.
+func FocusMinutesNotIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldFocusMinutes, vs...))
+}
+
+// FocusMinutesGT applies the GT predicate on the "focus_minutes" field.
+func FocusMinutesGT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldFocusMinutes, v))
+}
+
+// FocusMinutesGTE applies the GTE predicate on the "focus_minutes" field.
+func FocusMinutesGTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldFocusMinutes, v))
+}
+
+// FocusMinutesLT applies the LT predicate on the "focus_minutes" field.
+func FocusMinutesLT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldFocusMinutes, v))
+}
+
+// FocusMinutesLTE applies the LTE predicate on the "focus_minutes" field.
+func FocusMinutesLTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldFocusMinutes, v))
+}
+
+// ShortBreakMinutesEQ applies the EQ predicate on the "short_break_minutes" field.
+func ShortBreakMinutesEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldShortBreakMinutes, v))
+}
+
+// ShortBreakMinutesNEQ applies the NEQ predicate on the "short_break_minutes" field.
+func ShortBreakMinutesNEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldShortBreakMinutes, v))
+}
+
+// ShortBreakMinutesIn applies the In predicate on the "short_break_minutes" field.
+func ShortBreakMinutesIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldShortBreakMinutes, vs...))
+}
+
+// ShortBreakMinutesNotIn applies the NotIn predicate on the "short_break_minutes" field.
+func ShortBreakMinutesNotIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldShortBreakMinutes, vs...))
+}
+
+// ShortBreakMinutesGT applies the GT predicate on the "short_break_minutes" field.
+func ShortBreakMinutesGT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldShortBreakMinutes, v))
+}
+
+// ShortBreakMinutesGTE applies the GTE predicate on the "short_break_minutes" field.
+func ShortBreakMinutesGTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldShortBreakMinutes, v))
+}
+
+// ShortBreakMinutesLT applies the LT predicate on the "short_break_minutes" field.
+func ShortBreakMinutesLT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldShortBreakMinutes, v))
+}
+
+// ShortBreakMinutesLTE applies the LTE predicate on the "short_break_minutes" field.
+func ShortBreakMinutesLTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldShortBreakMinutes, v))
+}
+
+// LongBreakMinutesEQ applies the EQ predicate on the "long_break_minutes" field.
+func LongBreakMinutesEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldLongBreakMinutes, v))
+}
+
+// LongBreakMinutesNEQ applies the NEQ predicate on the "long_break_minutes" field.
+func LongBreakMinutesNEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldLongBreakMinutes, v))
+}
+
+// LongBreakMinutesIn applies the In predicate on the "long_break_minutes" field.
+func LongBreakMinutesIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldLongBreakMinutes, vs...))
+}
+
+// LongBreakMinutesNotIn applies the NotIn predicate on the "long_break_minutes" field.
+func LongBreakMinutesNotIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldLongBreakMinutes, vs...))
+}
+
+// LongBreakMinutesGT applies the GT predicate on the "long_break_minutes" field.
+func LongBreakMinutesGT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldLongBreakMinutes, v))
+}
+
+// LongBreakMinutesGTE applies the GTE predicate on the "long_break_minutes" field.
+func LongBreakMinutesGTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldLongBreakMinutes, v))
+}
+
+// LongBreakMinutesLT applies the LT predicate on the "long_break_minutes" field.
+func LongBreakMinutesLT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldLongBreakMinutes, v))
+}
+
+// LongBreakMinutesLTE applies the LTE predicate on the "long_break_minutes" field.
+func LongBreakMinutesLTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldLongBreakMinutes, v))
+}
+
+// FocusCyclesEQ applies the EQ predicate on the "focus_cycles" field.
+func FocusCyclesEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldFocusCycles, v))
+}
+
+// FocusCyclesNEQ applies the NEQ predicate on the "focus_cycles" field.
+func FocusCyclesNEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldFocusCycles, v))
+}
+
+// FocusCyclesIn applies the In predicate on the "focus_cycles" field.
+func FocusCyclesIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldFocusCycles, vs...))
+}
+
+// FocusCyclesNotIn applies the NotIn predicate on the "focus_cycles" field.
+func FocusCyclesNotIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldFocusCycles, vs...))
+}
+
+// FocusCyclesGT applies the GT predicate on the "focus_cycles" field.
+func FocusCyclesGT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldFocusCycles, v))
+}
+
+// FocusCyclesGTE applies the GTE predicate on the "focus_cycles" field.
+func FocusCyclesGTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldFocusCycles, v))
+}
+
+// FocusCyclesLT applies the LT predicate on the "focus_cycles" field.
+func FocusCyclesLT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldFocusCycles, v))
+}
+
+// FocusCyclesLTE applies the LTE predicate on the "focus_cycles" field.
+func FocusCyclesLTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldFocusCycles, v))
+}
+
+// FocusQuietHydrationEQ applies the EQ predicate on the "focus_quiet_hydration" field.
+func FocusQuietHydrationEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldFocusQuietHydration, v))
+}
+
+// FocusQuietHydrationNEQ applies the NEQ predicate on the "focus_quiet_hydration" field.
+func FocusQuietHydrationNEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldFocusQuietHydration, v))
+}
+
+// FocusDrinkOnBreakEQ applies the EQ predicate on the "focus_drink_on_break" field.
+func FocusDrinkOnBreakEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldFocusDrinkOnBreak, v))
+}
+
+// FocusDrinkOnBreakNEQ applies the NEQ predicate on the "focus_drink_on_break" field.
+func FocusDrinkOnBreakNEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldFocusDrinkOnBreak, v))
 }
 
 // GlobalShortcutEQ applies the EQ predicate on the "global_shortcut" field.

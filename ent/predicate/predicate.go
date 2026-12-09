@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// FocusSession is the predicate function for focussession builders.
+type FocusSession func(*sql.Selector)
+
 // IntakeLog is the predicate function for intakelog builders.
 type IntakeLog func(*sql.Selector)
 

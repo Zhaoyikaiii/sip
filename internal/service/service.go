@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"sip/internal/db"
+	"sip/internal/focus"
 	"sip/internal/reminder"
 	"sip/internal/updater"
 )
@@ -16,6 +17,9 @@ type Dashboard struct {
 	WindowPos   db.WindowPos      `json:"windowPos"`
 	Meetings    []db.Meeting      `json:"meetings"`
 	Memos       []db.Memo         `json:"memos"`
+	Focus       focus.State       `json:"focus"`
+	FocusStats  db.FocusStats     `json:"focusStats"`
+	Heatmap     []db.ActivityDay  `json:"heatmap"`
 	Settings    db.Settings       `json:"settings"`
 	Today       db.TodayStats     `json:"today"`
 	Week        []db.DailySummary `json:"week"`
@@ -65,15 +69,19 @@ func AttachUpdater(api *Hydration, u *updater.Manager) {
 }
 
 type Engine struct {
-	store         *db.Store
-	now           func() time.Time
-	mu            sync.Mutex // Serialize timer decisions with drinks, settings and DND.
-	changed       chan struct{}
-	onDeliver     func(context.Context, ReminderAlert, bool)
-	onMemoDeliver func(context.Context, db.Memo, string)
-	onShortcut    func(string) error
-	onSuspend     func(bool)
-	pending       *delivery
+	store          *db.Store
+	now            func() time.Time
+	mu             sync.Mutex // Serialize timer decisions with drinks, settings and DND.
+	changed        chan struct{}
+	onDeliver      func(context.Context, ReminderAlert, bool)
+	onMemoDeliver  func(context.Context, db.Memo, string)
+	onFocusDeliver func(context.Context, FocusAlert)
+	onShortcut     func(string) error
+	onSuspend      func(bool)
+	pending        *delivery
+	focus          focus.Timer
+	focusTimer     *time.Timer
+	focusCtx       context.Context
 }
 
 type delivery struct {
@@ -113,6 +121,9 @@ func (e *Engine) SetShortcutController(bind func(string) error, suspend func(boo
 
 func (s *Hydration) GetDashboard(ctx context.Context) (Dashboard, error) {
 	e := s.engine
+	if err := e.advanceFocus(ctx); err != nil {
+		return Dashboard{}, err
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	now := e.now()
@@ -120,6 +131,7 @@ func (s *Hydration) GetDashboard(ctx context.Context) (Dashboard, error) {
 	if err != nil {
 		return Dashboard{}, err
 	}
+	data.Timing.FocusEndsAt = e.focus.ActiveFocusEndsAt(now)
 	goalMet := data.Today.TotalML >= data.Settings.DailyGoalML
 	inDND := data.Timing.PausedOn == now.Format(time.DateOnly) || data.Timing.DNDUntil.After(now)
 	return Dashboard{
@@ -127,6 +139,9 @@ func (s *Hydration) GetDashboard(ctx context.Context) (Dashboard, error) {
 		WindowPos:   data.WindowPos,
 		Meetings:    append([]db.Meeting{}, data.Timing.Meetings...),
 		Memos:       append([]db.Memo{}, data.Memos...),
+		Focus:       e.focus.State(now, focusConfig(data.Settings)),
+		FocusStats:  data.FocusStats,
+		Heatmap:     data.Heatmap,
 		Settings:    data.Settings,
 		Today:       data.Today,
 		Week:        data.Week,
@@ -336,6 +351,9 @@ func (e *Engine) cancelPending() {
 }
 
 func (e *Engine) Tick(ctx context.Context) (*ReminderAlert, error) {
+	if err := e.advanceFocus(ctx); err != nil {
+		return nil, err
+	}
 	e.deliverDueMemos(ctx)
 	alert, send, err := e.claim(ctx)
 	if send != nil {
@@ -375,6 +393,7 @@ func (e *Engine) claim(ctx context.Context) (*ReminderAlert, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	data.Timing.FocusEndsAt = e.focus.ActiveFocusEndsAt(now)
 	defer e.signal()
 	status := reminder.Evaluate(now, data.Settings, data.Timing, data.Today.TotalML >= data.Settings.DailyGoalML)
 	if e.pending != nil || !status.Due(now) {

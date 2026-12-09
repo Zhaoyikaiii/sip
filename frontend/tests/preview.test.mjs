@@ -91,3 +91,38 @@ test('preview sends one pre-meeting nudge, mutes meeting, and resumes cleanly', 
   assert.equal(d.status.mode, 'active')
   assert.equal(d.status.nextAt, at(10, 35))
 })
+
+test('preview focus timer silences hydration, completes into break, and tracks stats', async (t) => {
+  fresh(t)
+  const d0 = storage.read()
+  storage.write({ ...d0, focusSessions: [] })
+
+  await api.startFocus(25, 'Ship pomodoro')
+  let d = await api.getDashboard()
+  assert.equal(d.focus.phase, 'focus')
+  assert.equal(d.focus.status, 'running')
+  assert.equal(d.status.mode, 'focus')
+
+  // Advance 25 minutes -> completes focus, records stats, starts short break.
+  t.mock.timers.setTime(at(9, 20))
+  d = await api.getDashboard()
+  assert.equal(d.focus.phase, 'short_break')
+  assert.equal(d.focus.status, 'running')
+  assert.equal(d.focusStats.todayCount, 1)
+  assert.equal(d.focusStats.todayMinutes, 25)
+  assert.equal(d.focusStats.todaySessions[0].label, 'Ship pomodoro')
+
+  await api.logDrink('f-water', 'cup', 0)
+  d = await api.getDashboard()
+  const todayHeat = d.heatmap[d.heatmap.length - 1]
+  assert.equal(todayHeat.date, d.today.date)
+  assert.equal(todayHeat.waterML, 350)
+  assert.equal(todayHeat.focusCount, 1)
+  assert.equal(todayHeat.focusMinutes, 25)
+
+  // Skip break -> returns to idle cycle 2.
+  await api.skipFocusPhase()
+  d = await api.getDashboard()
+  assert.equal(d.focus.phase, 'idle')
+  assert.equal(d.focus.cycle, 2)
+})

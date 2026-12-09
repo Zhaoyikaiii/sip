@@ -80,6 +80,10 @@ func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) S
 		mins := max(1, int(math.Ceil(state.DNDUntil.Sub(now).Minutes())))
 		return Status{Mode: "dnd", DNDMinutes: mins, DNDUntil: state.DNDUntil.UnixMilli()}
 	}
+	if prefs.FocusQuietHydration && state.FocusEndsAt > now.UnixMilli() {
+		mins := max(1, int(math.Ceil(time.UnixMilli(state.FocusEndsAt).Sub(now).Minutes())))
+		return Status{Mode: "focus", Minutes: mins, NextAt: state.FocusEndsAt}
+	}
 	if prefs.QuietWhenGoalMet && goalMet {
 		return Status{Mode: "goal_met"}
 	}

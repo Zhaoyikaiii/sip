@@ -33,7 +33,7 @@ export function SettingsSaveBar({ formId, error, dirty, saving, discard }: Props
         <div className="flex min-w-0 items-center gap-2 truncate text-[10.5px] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <span>{t('hintSwitchTab')}</span>
-            <Kbd>{formatTabRange(4)}</Kbd>
+            <Kbd>{formatTabRange(5)}</Kbd>
           </span>
           <span className="inline-flex items-center gap-1">
             <span>{t('hintScroll')}</span>

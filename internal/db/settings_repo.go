@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -28,10 +29,16 @@ func settingsFrom(row *ent.Setting) Settings {
 		ReminderEnabled:   row.ReminderEnabled,
 		IntervalMinutes:   row.IntervalMinutes,
 		PopupOnRemind:     row.PopupOnRemind,
-		QuietWhenGoalMet:  row.QuietWhenGoalMet,
-		PreMeetingMinutes: row.PreMeetingMinutes,
-		GlobalShortcut:    row.GlobalShortcut,
-		RememberPosition:  row.RememberPosition,
+		QuietWhenGoalMet:    row.QuietWhenGoalMet,
+		PreMeetingMinutes:   row.PreMeetingMinutes,
+		FocusMinutes:        row.FocusMinutes,
+		ShortBreakMinutes:   row.ShortBreakMinutes,
+		LongBreakMinutes:    row.LongBreakMinutes,
+		FocusCycles:         row.FocusCycles,
+		FocusQuietHydration: row.FocusQuietHydration,
+		FocusDrinkOnBreak:   row.FocusDrinkOnBreak,
+		GlobalShortcut:      row.GlobalShortcut,
+		RememberPosition:    row.RememberPosition,
 	}
 }
 
@@ -52,6 +59,12 @@ func setPreferences(m *ent.SettingMutation, v Settings) {
 	m.SetPopupOnRemind(v.PopupOnRemind)
 	m.SetQuietWhenGoalMet(v.QuietWhenGoalMet)
 	m.SetPreMeetingMinutes(v.PreMeetingMinutes)
+	m.SetFocusMinutes(v.FocusMinutes)
+	m.SetShortBreakMinutes(v.ShortBreakMinutes)
+	m.SetLongBreakMinutes(v.LongBreakMinutes)
+	m.SetFocusCycles(v.FocusCycles)
+	m.SetFocusQuietHydration(v.FocusQuietHydration)
+	m.SetFocusDrinkOnBreak(v.FocusDrinkOnBreak)
 	m.SetGlobalShortcut(strings.TrimSpace(v.GlobalShortcut))
 	m.SetRememberPosition(v.RememberPosition)
 }
@@ -229,4 +242,11 @@ func (s *Store) ResetWindowPosition(ctx context.Context) error {
 		SetWindowX(0).
 		SetWindowY(0).
 		Exec(ctx)
+}
+
+func (s *Store) SetFocusMinutes(ctx context.Context, minutes int) error {
+	if minutes < 1 || minutes > 120 {
+		return errors.New("focus duration must be between 1 and 120 minutes")
+	}
+	return s.client.Setting.UpdateOneID(profileID).SetFocusMinutes(minutes).Exec(ctx)
 }

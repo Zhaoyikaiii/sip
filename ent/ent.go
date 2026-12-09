@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"sip/ent/focussession"
 	"sip/ent/intakelog"
 	"sip/ent/memo"
 	"sip/ent/setting"
@@ -75,9 +76,10 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			intakelog.Table: intakelog.ValidColumn,
-			memo.Table:      memo.ValidColumn,
-			setting.Table:   setting.ValidColumn,
+			focussession.Table: focussession.ValidColumn,
+			intakelog.Table:    intakelog.ValidColumn,
+			memo.Table:         memo.ValidColumn,
+			setting.Table:      setting.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

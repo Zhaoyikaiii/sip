@@ -8,6 +8,35 @@ import (
 )
 
 var (
+	// FocusSessionsColumns holds the columns for the "focus_sessions" table.
+	FocusSessionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 80},
+		{Name: "kind", Type: field.TypeString, Default: "focus"},
+		{Name: "label", Type: field.TypeString, Size: 80, Default: ""},
+		{Name: "planned_sec", Type: field.TypeInt},
+		{Name: "actual_sec", Type: field.TypeInt},
+		{Name: "completed", Type: field.TypeBool, Default: true},
+		{Name: "started_at_ms", Type: field.TypeInt64},
+		{Name: "ended_at_ms", Type: field.TypeInt64},
+	}
+	// FocusSessionsTable holds the schema information for the "focus_sessions" table.
+	FocusSessionsTable = &schema.Table{
+		Name:       "focus_sessions",
+		Columns:    FocusSessionsColumns,
+		PrimaryKey: []*schema.Column{FocusSessionsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "focussession_ended_at_ms",
+				Unique:  false,
+				Columns: []*schema.Column{FocusSessionsColumns[7]},
+			},
+			{
+				Name:    "focussession_kind_ended_at_ms",
+				Unique:  false,
+				Columns: []*schema.Column{FocusSessionsColumns[1], FocusSessionsColumns[7]},
+			},
+		},
+	}
 	// IntakeLogsColumns holds the columns for the "intake_logs" table.
 	IntakeLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Size: 80},
@@ -70,6 +99,12 @@ var (
 		{Name: "popup_on_remind", Type: field.TypeBool},
 		{Name: "quiet_when_goal_met", Type: field.TypeBool, Default: true},
 		{Name: "pre_meeting_minutes", Type: field.TypeInt, Default: 15},
+		{Name: "focus_minutes", Type: field.TypeInt, Default: 25},
+		{Name: "short_break_minutes", Type: field.TypeInt, Default: 5},
+		{Name: "long_break_minutes", Type: field.TypeInt, Default: 15},
+		{Name: "focus_cycles", Type: field.TypeInt, Default: 4},
+		{Name: "focus_quiet_hydration", Type: field.TypeBool, Default: true},
+		{Name: "focus_drink_on_break", Type: field.TypeBool, Default: true},
 		{Name: "global_shortcut", Type: field.TypeString, Size: 64, Default: "Alt+Shift+S"},
 		{Name: "remember_position", Type: field.TypeBool, Default: false},
 		{Name: "has_window_pos", Type: field.TypeBool, Default: false},
@@ -91,6 +126,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		FocusSessionsTable,
 		IntakeLogsTable,
 		MemosTable,
 		SettingsTable,

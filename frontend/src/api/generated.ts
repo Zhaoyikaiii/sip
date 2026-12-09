@@ -4,6 +4,14 @@ import { bind, event } from "mygo-runtime";
 
 // ---- Types ----
 
+export interface ActivityDay {
+  date: string;
+  waterML: number;
+  waterGoalML: number;
+  focusCount: number;
+  focusMinutes: number;
+}
+
 export interface CupLevel {
   remainingML: number;
 }
@@ -20,12 +28,52 @@ export interface Dashboard {
   windowPos: WindowPos;
   meetings: Meeting[];
   memos: Memo[];
+  focus: FocusState;
+  focusStats: FocusStats;
+  heatmap: ActivityDay[];
   settings: Settings;
   today: TodayStats;
   week: DailySummary[];
   records: IntakeLog[];
   status: Status;
   pausedToday: boolean;
+}
+
+export interface FocusDaySummary {
+  date: string;
+  completedCount: number;
+  totalMinutes: number;
+}
+
+export interface FocusSession {
+  id: string;
+  kind: string;
+  label?: string;
+  plannedSec: number;
+  actualSec: number;
+  completed: boolean;
+  startedAt: number;
+  endedAt: number;
+}
+
+export interface FocusState {
+  phase: string;
+  status: string;
+  durationSec: number;
+  remainingSec: number;
+  startedAt: number;
+  endsAt: number;
+  syncedAt: number;
+  cycle: number;
+  cyclesBeforeLong: number;
+  label?: string;
+}
+
+export interface FocusStats {
+  todayCount: number;
+  todayMinutes: number;
+  week: FocusDaySummary[];
+  todaySessions: FocusSession[];
 }
 
 export interface IntakeLog {
@@ -84,6 +132,12 @@ export interface Settings {
   popupOnRemind: boolean;
   quietWhenGoalMet: boolean;
   preMeetingMinutes: number;
+  focusMinutes: number;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
+  focusCycles: number;
+  focusQuietHydration: boolean;
+  focusDrinkOnBreak: boolean;
   globalShortcut: string;
   rememberPosition: boolean;
 }
@@ -136,6 +190,7 @@ export interface WindowPos {
 export const Hydration = {
   /** CheckForUpdates resolves the latest GitHub release tag and available tags. */
   checkForUpdates: bind<[], State>("Hydration.CheckForUpdates", () => []),
+  deleteFocusSession: bind<[string], void>("Hydration.DeleteFocusSession", (id: string) => [id]),
   deleteIntake: bind<[string], void>("Hydration.DeleteIntake", (id: string) => [id]),
   deleteMeeting: bind<[string], void>("Hydration.DeleteMeeting", (id: string) => [id]),
   deleteMemo: bind<[string], void>("Hydration.DeleteMemo", (id: string) => [id]),
@@ -150,10 +205,13 @@ export const Hydration = {
   logDrink: bind<[string, string, number], IntakeLog>("Hydration.LogDrink", (id: string, kind: string, amountML: number) => [id, kind, amountML]),
   /** OpenReleasePage opens the GitHub release page for tag (or the latest release). */
   openReleasePage: bind<[string], void>("Hydration.OpenReleasePage", (tag: string) => [tag]),
+  pauseFocus: bind<[], FocusState>("Hydration.PauseFocus", () => []),
+  resetFocus: bind<[], FocusState>("Hydration.ResetFocus", () => []),
   /** ResetWindowPosition clears the saved position so the panel re-anchors to the tray icon. */
   resetWindowPosition: bind<[], void>("Hydration.ResetWindowPosition", () => []),
   /** RestartToUpdate applies a staged update and relaunches Sip. */
   restartToUpdate: bind<[], void>("Hydration.RestartToUpdate", () => []),
+  resumeFocus: bind<[], FocusState>("Hydration.ResumeFocus", () => []),
   saveMeeting: bind<[Meeting], void>("Hydration.SaveMeeting", (meeting: Meeting) => [meeting]),
   saveMemo: bind<[Memo], Memo>("Hydration.SaveMemo", (memo: Memo) => [memo]),
   saveSettings: bind<[Settings], void>("Hydration.SaveSettings", (prefs: Settings) => [prefs]),
@@ -162,12 +220,16 @@ export const Hydration = {
   setCupLevel: bind<[number], void>("Hydration.SetCupLevel", (ml: number) => [ml]),
   /** SetDoNotDisturb sets timed DND (>0 minutes), rest-of-today DND (-1), or resumes (0). */
   setDoNotDisturb: bind<[number], void>("Hydration.SetDoNotDisturb", (minutes: number) => [minutes]),
+  setFocusMinutes: bind<[number], FocusState>("Hydration.SetFocusMinutes", (minutes: number) => [minutes]),
   /** SetGlobalShortcut binds the OS hotkey first, then persists it if registration succeeds. */
   setGlobalShortcut: bind<[string], void>("Hydration.SetGlobalShortcut", (shortcut: string) => [shortcut]),
   /** SetLanguage commits the header selection independently of the settings form. */
   setLanguage: bind<[string], void>("Hydration.SetLanguage", (lang: string) => [lang]),
   /** SetRememberPosition toggles remembering the panel's last dragged position across sessions. */
   setRememberPosition: bind<[boolean], void>("Hydration.SetRememberPosition", (enabled: boolean) => [enabled]),
+  skipFocusPhase: bind<[], FocusState>("Hydration.SkipFocusPhase", () => []),
+  startBreak: bind<[string], FocusState>("Hydration.StartBreak", (kind: string) => [kind]),
+  startFocus: bind<[number, string], FocusState>("Hydration.StartFocus", (minutes: number, label: string) => [minutes, label]),
   /** SuspendGlobalShortcut pauses or restores the active global hotkey while recording a new one. */
   suspendGlobalShortcut: bind<[boolean], void>("Hydration.SuspendGlobalShortcut", (suspended: boolean) => [suspended]),
   toggleMemo: bind<[string], void>("Hydration.ToggleMemo", (id: string) => [id]),
@@ -184,6 +246,8 @@ export const events = {
   sipShowToday: event<boolean>("sipShowToday"),
   /** Clicking a memo notification opens the Memo tab. */
   sipShowMemos: event<boolean>("sipShowMemos"),
+  /** Clicking a focus/break notification opens the Focus tab. */
+  sipShowFocus: event<boolean>("sipShowFocus"),
   /** Opens the settings view's update group, e.g. from the tray "Check for Updates…" item. */
   sipShowUpdates: event<boolean>("sipShowUpdates"),
   /** Broadcasts live updater state & download progress to the frontend. */

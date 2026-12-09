@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { MotionConfig, motion } from 'motion/react'
 import { native } from './api/client'
 import { events } from './api/generated'
+import { FocusView } from './components/focus/FocusView'
 import { HistoryView } from './components/history/HistoryView'
 import { FooterBar } from './components/layout/FooterBar'
 import { Header } from './components/layout/Header'
@@ -18,6 +19,7 @@ import { useUI } from './store/uiStore'
 
 export default function App() {
   const tab = useUI((s) => s.tab)
+  const memoSubTab = useUI((s) => s.memoSubTab)
   const select = useUI((s) => s.select)
   const openMemoQuickAdd = useUI((s) => s.openMemoQuickAdd)
   const openSettingsGroup = useUI((s) => s.openSettingsGroup)
@@ -61,7 +63,11 @@ export default function App() {
       scrollArea.current?.scrollTo(0, 0)
     })
     const offMemos = events.sipShowMemos.on(() => {
-      select('memos')
+      openMemoQuickAdd()
+      scrollArea.current?.scrollTo(0, 0)
+    })
+    const offFocus = events.sipShowFocus.on(() => {
+      select('focus')
       scrollArea.current?.scrollTo(0, 0)
     })
     const offUpdates = events.sipShowUpdates.on(() => {
@@ -73,9 +79,10 @@ export default function App() {
     return () => {
       offToday()
       offMemos()
+      offFocus()
       offUpdates()
     }
-  }, [select, openSettingsGroup])
+  }, [select, openMemoQuickAdd, openSettingsGroup])
 
   // Raycast-style keyboard shortcuts when not typing in form fields.
   useEffect(() => {
@@ -84,7 +91,7 @@ export default function App() {
       const recording = Boolean(target?.closest?.('[data-shortcut-recorder="true"]'))
       if (recording) return
 
-      // Alt+1/2/3/4 switches tabs from anywhere inside the panel (even inside inputs).
+      // Alt+1..5 switches tabs from anywhere inside the panel (even inside inputs).
       if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
         if (e.code === 'Digit1' || e.key === '1') {
           e.preventDefault()
@@ -93,15 +100,20 @@ export default function App() {
         }
         if (e.code === 'Digit2' || e.key === '2') {
           e.preventDefault()
-          select('history')
+          select('focus')
           return
         }
         if (e.code === 'Digit3' || e.key === '3') {
           e.preventDefault()
-          openMemoQuickAdd()
+          select('history')
           return
         }
         if (e.code === 'Digit4' || e.key === '4') {
+          e.preventDefault()
+          openMemoQuickAdd()
+          return
+        }
+        if (e.code === 'Digit5' || e.key === '5') {
           e.preventDefault()
           select('settings')
           return
@@ -119,7 +131,7 @@ export default function App() {
       if (!e.metaKey && !e.ctrlKey && !e.altKey) {
         const inMenu = Boolean(target?.closest?.('[role="menu"], [role="menuitem"]'))
         if (
-          tab !== 'memos' &&
+          (tab !== 'memos' || memoSubTab === 'meetings') &&
           !inMenu &&
           (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp')
         ) {
@@ -143,16 +155,24 @@ export default function App() {
           openMemoQuickAdd()
           return
         }
+        if (e.key.toLowerCase() === 'f' && tab !== 'focus') {
+          e.preventDefault()
+          select('focus')
+          return
+        }
         if (e.key === '1') {
           e.preventDefault()
           select('today')
         } else if (e.key === '2') {
           e.preventDefault()
-          select('history')
+          select('focus')
         } else if (e.key === '3') {
           e.preventDefault()
-          openMemoQuickAdd()
+          select('history')
         } else if (e.key === '4') {
+          e.preventDefault()
+          openMemoQuickAdd()
+        } else if (e.key === '5') {
           e.preventDefault()
           select('settings')
         } else if (tab === 'today' && data) {
@@ -185,7 +205,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tab, data, drink, remove, refill, setDND, select, openMemoQuickAdd])
+  }, [tab, memoSubTab, data, drink, remove, refill, setDND, select, openMemoQuickAdd])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -196,7 +216,11 @@ export default function App() {
             'sm:mx-auto sm:my-7 sm:h-[528px] sm:w-[388px] sm:overflow-hidden sm:rounded-xl sm:border sm:border-border sm:shadow-2xl',
         )}
       >
-        <Header savedLanguage={data?.settings.language} hasUpdate={updater.hasUpdate} />
+        <Header
+          savedLanguage={data?.settings.language}
+          hasUpdate={updater.hasUpdate}
+          focus={data?.focus}
+        />
         <PageHeading data={data} />
 
         <main ref={scrollArea} className="raycast-scroll flex-1 overflow-y-auto">
@@ -223,12 +247,12 @@ export default function App() {
                   endMeeting={endMeeting}
                 />
               )}
+              {tab === 'focus' && <FocusView data={data} onSip={() => drink('sip')} />}
               {tab === 'history' && <HistoryView data={data} remove={remove} />}
-              {tab === 'memos' && <MemoView memos={data.memos} />}
+              {tab === 'memos' && <MemoView memos={data.memos} meetings={data.meetings} />}
               {tab === 'settings' && (
                 <SettingsView
                   saved={data.settings}
-                  meetings={data.meetings}
                   windowPos={data.windowPos}
                   updater={updater}
                 />

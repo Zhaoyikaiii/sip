@@ -1,17 +1,16 @@
 import { useEffect, type ReactNode } from 'react'
-import { ArrowDownToLine, Bell, CalendarClock, ChevronRight, Clock, Droplet, Keyboard } from 'lucide-react'
+import { ArrowDownToLine, Bell, ChevronRight, Clock, Droplet, Keyboard, Timer } from 'lucide-react'
 import { motion } from 'motion/react'
-import type { Meeting, Settings, State, WindowPos } from '../../api/generated'
+import type { Settings, State, WindowPos } from '../../api/generated'
 import { useSaveSettings } from '../../hooks/useSaveSettings'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
-import { localDay } from '../../lib/format'
 import { formatAcceleratorText } from '../../lib/shortcuts'
 import { useUI, type SettingsGroupId } from '../../store/uiStore'
 import { Separator } from '../ui/separator'
 import { CupSection } from './CupSection'
+import { FocusSection } from './FocusSection'
 import { GoalSection } from './GoalSection'
-import { MeetingSection } from './MeetingSection'
 import { ReminderSection } from './ReminderSection'
 import { SettingsSaveBar } from './SettingsSaveBar'
 import { ShortcutSection } from './ShortcutSection'
@@ -97,12 +96,10 @@ function SettingsGroup({
 
 export function SettingsView({
   saved,
-  meetings,
   windowPos,
   updater,
 }: {
   saved: Settings
-  meetings: Meeting[]
   windowPos: WindowPos
   updater: {
     state?: State
@@ -152,6 +149,12 @@ export function SettingsView({
       setOpenGroup('hours')
     } else if (form.error === 'invalidInterval') {
       setOpenGroup('reminders')
+    } else if (
+      form.error === 'invalidFocusDuration' ||
+      form.error === 'invalidBreakDuration' ||
+      form.error === 'invalidFocusCycles'
+    ) {
+      setOpenGroup('focus')
     }
   }, [form.error, setOpenGroup])
 
@@ -173,21 +176,21 @@ export function SettingsView({
     v.preMeetingMinutes !== saved.preMeetingMinutes ||
     v.quietWhenGoalMet !== saved.quietWhenGoalMet ||
     v.popupOnRemind !== saved.popupOnRemind
+  const focusDirty =
+    v.focusMinutes !== saved.focusMinutes ||
+    v.shortBreakMinutes !== saved.shortBreakMinutes ||
+    v.longBreakMinutes !== saved.longBreakMinutes ||
+    v.focusCycles !== saved.focusCycles ||
+    v.focusQuietHydration !== saved.focusQuietHydration ||
+    v.focusDrinkOnBreak !== saved.focusDrinkOnBreak
 
   const cupSummary = `${cupName(v.cupName)} ${format.ml(v.cupSizeML)} · ${t('sipSize')} ${format.ml(v.sipSizeML)} · ${format.ml(v.dailyGoalML)}`
+  const focusSummary = message.focusSummary(v.focusMinutes, v.shortBreakMinutes, v.focusCycles)
   const workdaysCount = countBits(v.workdaysMask)
   const hoursSummary = `${v.workStart}–${v.workEnd} · ${message.daysPerWeek(workdaysCount)}${v.lunchEnabled ? ` · ${t('lunchQuiet')}` : ''}`
   const remindersSummary = v.reminderEnabled
     ? `${message.everyMinutes(v.intervalMinutes)}${v.preMeetingMinutes > 0 ? ` · ${t('preMeetingLead')} ${message.minutes(v.preMeetingMinutes)}` : ''}`
     : t('remindersOff')
-
-  const now = Date.now()
-  const todayKey = localDay(new Date(now))
-  const upcoming = meetings.filter((m) => m.end > now).sort((a, b) => a.start - b.start)
-  const nextMeeting = upcoming[0]
-  const meetingsSummary = nextMeeting
-    ? `${message.upcomingMeetings(upcoming.length)} · ${localDay(new Date(nextMeeting.start)) === todayKey ? t('todayShort') : format.shortDate(nextMeeting.start)} ${format.clock(nextMeeting.start)}`
-    : t('noMeetings')
 
   const shortcutLabel = formatAcceleratorText(saved.globalShortcut) || t('shortcutUnset')
   const posLabel = saved.rememberPosition ? t('positionRemembered') : t('positionFollowTray')
@@ -233,6 +236,17 @@ export function SettingsView({
             </SettingsGroup>
 
             <SettingsGroup
+              icon={<Timer className="h-3.5 w-3.5" />}
+              title={t('groupFocus')}
+              summary={focusSummary}
+              open={openGroup === 'focus'}
+              dirty={focusDirty}
+              onToggle={() => toggle('focus')}
+            >
+              <FocusSection values={v} patch={form.patch} />
+            </SettingsGroup>
+
+            <SettingsGroup
               icon={<Clock className="h-3.5 w-3.5" />}
               title={t('groupWorkHours')}
               summary={hoursSummary}
@@ -255,16 +269,6 @@ export function SettingsView({
             </SettingsGroup>
           </fieldset>
         </form>
-
-        <SettingsGroup
-          icon={<CalendarClock className="h-3.5 w-3.5" />}
-          title={t('groupMeetings')}
-          summary={meetingsSummary}
-          open={openGroup === 'meetings'}
-          onToggle={() => toggle('meetings')}
-        >
-          <MeetingSection meetings={meetings} />
-        </SettingsGroup>
 
         <SettingsGroup
           icon={<Keyboard className="h-3.5 w-3.5" />}

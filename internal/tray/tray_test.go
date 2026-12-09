@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"sip/internal/db"
+	"sip/internal/focus"
 	"sip/internal/reminder"
 	"sip/internal/service"
 	"sip/internal/updater"
@@ -169,5 +170,51 @@ func TestLocalizedUpdateMenuLabel(t *testing.T) {
 	}
 	if got := copyFor("zh-CN").updateLabel(ready); got != "重启以更新 (v1.3.0)" {
 		t.Fatalf("zh ready = %q", got)
+	}
+}
+
+func TestFocusTrayCopyAndTooltip(t *testing.T) {
+	now := time.Date(2026, 12, 9, 10, 0, 0, 0, time.Local)
+	d := service.Dashboard{
+		Settings: db.Defaults(),
+		Today:    db.TodayStats{TotalML: 1050, Percent: 52},
+		Status:   reminder.Status{Mode: "focus", Minutes: 19},
+		Focus: focus.State{
+			Phase:        focus.PhaseFocus,
+			Status:       focus.StatusRunning,
+			DurationSec:  1500,
+			RemainingSec: 1104,
+			EndsAt:       now.Add(18*time.Minute + 24*time.Second).UnixMilli(),
+		},
+	}
+
+	en := copyFor("en")
+	if got := en.tooltipAt(d, now); got != "Focus 18:24 · Sip · Today 1050 / 2000 ml (52%) · Focusing (19 min left)" {
+		t.Fatalf("en tooltip = %q", got)
+	}
+	if got := en.focusPrimaryLabel(d, now); got != "Pause Focus (18:24)" {
+		t.Fatalf("en primary = %q", got)
+	}
+
+	zh := copyFor("zh-CN")
+	if got := zh.tooltipAt(d, now); got != "专注 18:24 · Sip · 今日 1050 / 2000 ml (52%) · 专注中（剩余 19 分钟）" {
+		t.Fatalf("zh tooltip = %q", got)
+	}
+	if got := zh.focusPrimaryLabel(d, now); got != "暂停专注 (18:24)" {
+		t.Fatalf("zh primary = %q", got)
+	}
+
+	title, body := zh.focusReminder(service.FocusAlert{
+		Language:         "zh-CN",
+		CompletedPhase:   focus.PhaseFocus,
+		CompletedMinutes: 25,
+		NextMinutes:      5,
+		CompletedCycle:   1,
+		CyclesBeforeLong: 4,
+		SuggestDrink:     true,
+		RemainingML:      950,
+	})
+	if title != "专注完成 · 25 分钟" || body != "第 1/4 轮已完成，开始 5 分钟休息，顺便喝口水吧（今日还差 950 ml）。" {
+		t.Fatalf("zh focus alert = (%q, %q)", title, body)
 	}
 }

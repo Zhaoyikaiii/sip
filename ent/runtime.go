@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"sip/ent/focussession"
 	"sip/ent/intakelog"
 	"sip/ent/memo"
 	"sip/ent/schema"
@@ -13,6 +14,48 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	focussessionFields := schema.FocusSession{}.Fields()
+	_ = focussessionFields
+	// focussessionDescKind is the schema descriptor for kind field.
+	focussessionDescKind := focussessionFields[1].Descriptor()
+	// focussession.DefaultKind holds the default value on creation for the kind field.
+	focussession.DefaultKind = focussessionDescKind.Default.(string)
+	// focussessionDescLabel is the schema descriptor for label field.
+	focussessionDescLabel := focussessionFields[2].Descriptor()
+	// focussession.DefaultLabel holds the default value on creation for the label field.
+	focussession.DefaultLabel = focussessionDescLabel.Default.(string)
+	// focussession.LabelValidator is a validator for the "label" field. It is called by the builders before save.
+	focussession.LabelValidator = focussessionDescLabel.Validators[0].(func(string) error)
+	// focussessionDescPlannedSec is the schema descriptor for planned_sec field.
+	focussessionDescPlannedSec := focussessionFields[3].Descriptor()
+	// focussession.PlannedSecValidator is a validator for the "planned_sec" field. It is called by the builders before save.
+	focussession.PlannedSecValidator = focussessionDescPlannedSec.Validators[0].(func(int) error)
+	// focussessionDescActualSec is the schema descriptor for actual_sec field.
+	focussessionDescActualSec := focussessionFields[4].Descriptor()
+	// focussession.ActualSecValidator is a validator for the "actual_sec" field. It is called by the builders before save.
+	focussession.ActualSecValidator = focussessionDescActualSec.Validators[0].(func(int) error)
+	// focussessionDescCompleted is the schema descriptor for completed field.
+	focussessionDescCompleted := focussessionFields[5].Descriptor()
+	// focussession.DefaultCompleted holds the default value on creation for the completed field.
+	focussession.DefaultCompleted = focussessionDescCompleted.Default.(bool)
+	// focussessionDescID is the schema descriptor for id field.
+	focussessionDescID := focussessionFields[0].Descriptor()
+	// focussession.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	focussession.IDValidator = func() func(string) error {
+		validators := focussessionDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	intakelogFields := schema.IntakeLog{}.Fields()
 	_ = intakelogFields
 	// intakelogDescCupName is the schema descriptor for cup_name field.
@@ -145,42 +188,74 @@ func init() {
 	settingDescPreMeetingMinutes := settingFields[16].Descriptor()
 	// setting.DefaultPreMeetingMinutes holds the default value on creation for the pre_meeting_minutes field.
 	setting.DefaultPreMeetingMinutes = settingDescPreMeetingMinutes.Default.(int)
+	// settingDescFocusMinutes is the schema descriptor for focus_minutes field.
+	settingDescFocusMinutes := settingFields[17].Descriptor()
+	// setting.DefaultFocusMinutes holds the default value on creation for the focus_minutes field.
+	setting.DefaultFocusMinutes = settingDescFocusMinutes.Default.(int)
+	// setting.FocusMinutesValidator is a validator for the "focus_minutes" field. It is called by the builders before save.
+	setting.FocusMinutesValidator = settingDescFocusMinutes.Validators[0].(func(int) error)
+	// settingDescShortBreakMinutes is the schema descriptor for short_break_minutes field.
+	settingDescShortBreakMinutes := settingFields[18].Descriptor()
+	// setting.DefaultShortBreakMinutes holds the default value on creation for the short_break_minutes field.
+	setting.DefaultShortBreakMinutes = settingDescShortBreakMinutes.Default.(int)
+	// setting.ShortBreakMinutesValidator is a validator for the "short_break_minutes" field. It is called by the builders before save.
+	setting.ShortBreakMinutesValidator = settingDescShortBreakMinutes.Validators[0].(func(int) error)
+	// settingDescLongBreakMinutes is the schema descriptor for long_break_minutes field.
+	settingDescLongBreakMinutes := settingFields[19].Descriptor()
+	// setting.DefaultLongBreakMinutes holds the default value on creation for the long_break_minutes field.
+	setting.DefaultLongBreakMinutes = settingDescLongBreakMinutes.Default.(int)
+	// setting.LongBreakMinutesValidator is a validator for the "long_break_minutes" field. It is called by the builders before save.
+	setting.LongBreakMinutesValidator = settingDescLongBreakMinutes.Validators[0].(func(int) error)
+	// settingDescFocusCycles is the schema descriptor for focus_cycles field.
+	settingDescFocusCycles := settingFields[20].Descriptor()
+	// setting.DefaultFocusCycles holds the default value on creation for the focus_cycles field.
+	setting.DefaultFocusCycles = settingDescFocusCycles.Default.(int)
+	// setting.FocusCyclesValidator is a validator for the "focus_cycles" field. It is called by the builders before save.
+	setting.FocusCyclesValidator = settingDescFocusCycles.Validators[0].(func(int) error)
+	// settingDescFocusQuietHydration is the schema descriptor for focus_quiet_hydration field.
+	settingDescFocusQuietHydration := settingFields[21].Descriptor()
+	// setting.DefaultFocusQuietHydration holds the default value on creation for the focus_quiet_hydration field.
+	setting.DefaultFocusQuietHydration = settingDescFocusQuietHydration.Default.(bool)
+	// settingDescFocusDrinkOnBreak is the schema descriptor for focus_drink_on_break field.
+	settingDescFocusDrinkOnBreak := settingFields[22].Descriptor()
+	// setting.DefaultFocusDrinkOnBreak holds the default value on creation for the focus_drink_on_break field.
+	setting.DefaultFocusDrinkOnBreak = settingDescFocusDrinkOnBreak.Default.(bool)
 	// settingDescGlobalShortcut is the schema descriptor for global_shortcut field.
-	settingDescGlobalShortcut := settingFields[17].Descriptor()
+	settingDescGlobalShortcut := settingFields[23].Descriptor()
 	// setting.DefaultGlobalShortcut holds the default value on creation for the global_shortcut field.
 	setting.DefaultGlobalShortcut = settingDescGlobalShortcut.Default.(string)
 	// setting.GlobalShortcutValidator is a validator for the "global_shortcut" field. It is called by the builders before save.
 	setting.GlobalShortcutValidator = settingDescGlobalShortcut.Validators[0].(func(string) error)
 	// settingDescRememberPosition is the schema descriptor for remember_position field.
-	settingDescRememberPosition := settingFields[18].Descriptor()
+	settingDescRememberPosition := settingFields[24].Descriptor()
 	// setting.DefaultRememberPosition holds the default value on creation for the remember_position field.
 	setting.DefaultRememberPosition = settingDescRememberPosition.Default.(bool)
 	// settingDescHasWindowPos is the schema descriptor for has_window_pos field.
-	settingDescHasWindowPos := settingFields[19].Descriptor()
+	settingDescHasWindowPos := settingFields[25].Descriptor()
 	// setting.DefaultHasWindowPos holds the default value on creation for the has_window_pos field.
 	setting.DefaultHasWindowPos = settingDescHasWindowPos.Default.(bool)
 	// settingDescWindowX is the schema descriptor for window_x field.
-	settingDescWindowX := settingFields[20].Descriptor()
+	settingDescWindowX := settingFields[26].Descriptor()
 	// setting.DefaultWindowX holds the default value on creation for the window_x field.
 	setting.DefaultWindowX = settingDescWindowX.Default.(int)
 	// settingDescWindowY is the schema descriptor for window_y field.
-	settingDescWindowY := settingFields[21].Descriptor()
+	settingDescWindowY := settingFields[27].Descriptor()
 	// setting.DefaultWindowY holds the default value on creation for the window_y field.
 	setting.DefaultWindowY = settingDescWindowY.Default.(int)
 	// settingDescPausedOn is the schema descriptor for paused_on field.
-	settingDescPausedOn := settingFields[22].Descriptor()
+	settingDescPausedOn := settingFields[28].Descriptor()
 	// setting.DefaultPausedOn holds the default value on creation for the paused_on field.
 	setting.DefaultPausedOn = settingDescPausedOn.Default.(string)
 	// settingDescDndUntilMs is the schema descriptor for dnd_until_ms field.
-	settingDescDndUntilMs := settingFields[23].Descriptor()
+	settingDescDndUntilMs := settingFields[29].Descriptor()
 	// setting.DefaultDndUntilMs holds the default value on creation for the dnd_until_ms field.
 	setting.DefaultDndUntilMs = settingDescDndUntilMs.Default.(int64)
 	// settingDescRemainingMl is the schema descriptor for remaining_ml field.
-	settingDescRemainingMl := settingFields[25].Descriptor()
+	settingDescRemainingMl := settingFields[31].Descriptor()
 	// setting.DefaultRemainingMl holds the default value on creation for the remaining_ml field.
 	setting.DefaultRemainingMl = settingDescRemainingMl.Default.(int)
 	// settingDescMeetingResumeMs is the schema descriptor for meeting_resume_ms field.
-	settingDescMeetingResumeMs := settingFields[26].Descriptor()
+	settingDescMeetingResumeMs := settingFields[32].Descriptor()
 	// setting.DefaultMeetingResumeMs holds the default value on creation for the meeting_resume_ms field.
 	setting.DefaultMeetingResumeMs = settingDescMeetingResumeMs.Default.(int64)
 	// settingDescID is the schema descriptor for id field.

@@ -1,4 +1,4 @@
-import type { IntakeLog, Meeting, Memo, Settings } from './generated'
+import type { FocusSession, FocusState, IntakeLog, Meeting, Memo, Settings } from './generated'
 import { dayOffset } from '../lib/format'
 import { validate } from '../lib/validation'
 
@@ -20,6 +20,12 @@ const defaults: Settings = {
   popupOnRemind: false,
   quietWhenGoalMet: true,
   preMeetingMinutes: 15,
+  focusMinutes: 25,
+  shortBreakMinutes: 5,
+  longBreakMinutes: 15,
+  focusCycles: 4,
+  focusQuietHydration: true,
+  focusDrinkOnBreak: true,
   globalShortcut: 'Alt+Shift+S',
   rememberPosition: false,
 }
@@ -27,6 +33,8 @@ const defaults: Settings = {
 export interface Preview {
   meetings: Meeting[]
   memos: Memo[]
+  focus: FocusState
+  focusSessions: FocusSession[]
   resumeAfter: number
   remainingML: number
   settings: Settings
@@ -35,6 +43,21 @@ export interface Preview {
   pausedOn: string
   dndUntil: number
   baseline: number
+}
+
+export function defaultFocusState(s: Settings = defaults, now = Date.now()): FocusState {
+  const dur = Math.max(1, s.focusMinutes || 25) * 60
+  return {
+    phase: 'idle',
+    status: 'idle',
+    durationSec: dur,
+    remainingSec: dur,
+    startedAt: 0,
+    endsAt: 0,
+    syncedAt: now,
+    cycle: 1,
+    cyclesBeforeLong: Math.max(1, s.focusCycles || 4),
+  }
 }
 
 let memory: Preview | undefined
@@ -59,11 +82,67 @@ function seed(): Preview {
       })
     }
   })
+  const focusSessions: FocusSession[] = []
+  const focusCounts = [3, 4, 2, 1, 5, 3, 2]
+  const sampleLabels = ['Deep work', 'Code review', 'Design spec', 'Bug triage']
+  focusCounts.forEach((count, i) => {
+    const day = dayOffset(now, i - 6)
+    for (let j = 0; j < count; j++) {
+      const end = new Date(day)
+      end.setHours(10 + j * 2, 25)
+      const endedAt = i === 6 ? Math.max(+day + 1500_000, Math.min(+end, +now - (count - j) * 300_000)) : +end
+      focusSessions.push({
+        id: `sample-focus-${i}-${j}`,
+        kind: 'focus',
+        label: sampleLabels[(i + j) % sampleLabels.length],
+        plannedSec: 1500,
+        actualSec: 1500,
+        completed: true,
+        startedAt: endedAt - 1500_000,
+        endedAt,
+      })
+    }
+  })
+  // Seed earlier weeks (days -7..-90) so the 16-week browser preview heatmap feels alive.
+  for (let d = 7; d <= 90; d++) {
+    const day = dayOffset(now, -d)
+    const dow = day.getDay()
+    if (dow === 0 && d % 3 !== 0) continue
+    const wCups = (d * 3 + dow) % 7
+    if (wCups > 0) {
+      const at = new Date(day)
+      at.setHours(14, 0)
+      records.push({
+        id: `sample-hist-w-${d}`,
+        at: +at,
+        cupName: defaults.cupName,
+        kind: 'custom',
+        amountML: wCups * 350,
+      })
+    }
+    const fCount = (d + dow * 2) % 5
+    for (let j = 0; j < fCount; j++) {
+      const end = new Date(day)
+      end.setHours(10 + j, 30)
+      focusSessions.push({
+        id: `sample-hist-f-${d}-${j}`,
+        kind: 'focus',
+        label: sampleLabels[(d + j) % sampleLabels.length],
+        plannedSec: 1500,
+        actualSec: 1500,
+        completed: true,
+        startedAt: +end - 1500_000,
+        endedAt: +end,
+      })
+    }
+  }
   return {
     settings: { ...defaults },
     records,
     meetings: [],
     memos: [],
+    focus: defaultFocusState(defaults, +now),
+    focusSessions,
     remainingML: defaults.cupSizeML,
     resumeAfter: 0,
     goals: { '0001-01-01': 2000 },
@@ -90,14 +169,23 @@ export function read(): Preview {
       const parsed: Preview = JSON.parse(raw)
       if (
         parsed.settings &&
-        !validate(parsed.settings) &&
         Array.isArray(parsed.records) &&
         parsed.goals
       ) {
-        parsed.memos ??= []
+        parsed.settings.focusMinutes ??= defaults.focusMinutes
+        parsed.settings.shortBreakMinutes ??= defaults.shortBreakMinutes
+        parsed.settings.longBreakMinutes ??= defaults.longBreakMinutes
+        parsed.settings.focusCycles ??= defaults.focusCycles
+        parsed.settings.focusQuietHydration ??= defaults.focusQuietHydration
+        parsed.settings.focusDrinkOnBreak ??= defaults.focusDrinkOnBreak
         parsed.settings.rememberPosition ??= false
-        memory = parsed
-        return parsed
+        if (!validate(parsed.settings)) {
+          parsed.memos ??= []
+          parsed.focus ??= defaultFocusState(parsed.settings)
+          parsed.focusSessions ??= []
+          memory = parsed
+          return parsed
+        }
       }
     }
   } catch {

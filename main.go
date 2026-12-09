@@ -58,6 +58,7 @@ func main() {
 			log.Fatal(err)
 		}
 		engine := service.Connect(&api, store, time.Now)
+		engine.SetLifecycleContext(ctx)
 		upd := updater.New(updater.Options{
 			CurrentVersion: resolveAppVersion(),
 			IsDev:          mygo.IsDev(),
@@ -77,7 +78,12 @@ func main() {
 		upd.SetOnChange(panel.RefreshUpdate)
 		engine.SetDeliverer(panel.Remind)
 		engine.SetMemoDeliverer(panel.RemindMemo)
+		engine.SetFocusDeliverer(panel.RemindFocus)
 		engine.SetShortcutController(panel.BindShortcut, panel.SuspendShortcut)
+		workers.Go(func() {
+			<-ctx.Done()
+			engine.Stop()
+		})
 		workers.Go(func() {
 			upd.RunBackground(ctx)
 		})

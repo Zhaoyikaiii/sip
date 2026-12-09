@@ -43,5 +43,8 @@ export function project(data: Dashboard, edits: Edit[]): Dashboard {
     records: list,
     today,
     week: data.week.map((day) => (day.date === today.date ? { ...day, totalML, cups } : day)),
+    heatmap: data.heatmap.map((day) =>
+      day.date === today.date ? { ...day, waterML: totalML } : day,
+    ),
   }
 }

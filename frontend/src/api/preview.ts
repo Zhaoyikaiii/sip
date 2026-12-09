@@ -1,9 +1,23 @@
-import type { DailySummary, Dashboard, IntakeLog, Meeting, Memo, Release, Settings, State } from './generated'
+import type {
+  ActivityDay,
+  DailySummary,
+  Dashboard,
+  FocusDaySummary,
+  FocusSession,
+  FocusState,
+  FocusStats,
+  IntakeLog,
+  Meeting,
+  Memo,
+  Release,
+  Settings,
+  State,
+} from './generated'
 import { dayOffset, localDay } from '../lib/format'
 import { validate } from '../lib/validation'
 import { isLocale } from '../i18n/types'
 import { getStatus } from './previewSchedule'
-import { read, write } from './previewStorage'
+import { defaultFocusState, read, write, type Preview } from './previewStorage'
 
 const previewReleases: Release[] = [
   {
@@ -38,18 +52,165 @@ const previewReleases: Release[] = [
 ]
 
 let previewUpdateState: State = {
-  currentVersion: '1.2.0',
-  currentTag: 'v1.2.0',
+  currentVersion: '1.3.0',
+  currentTag: 'v1.3.0',
   platform: 'browser/preview',
   phase: 'idle',
   canInstall: false,
   installDisabled: 'dev_build',
 }
 
+function syncPreviewFocus(d: Preview, nowMs: number): boolean {
+  let changed = false
+  const cycles = Math.max(1, d.settings.focusCycles || 4)
+  let f = d.focus ?? defaultFocusState(d.settings, nowMs)
+  f = { ...f, cyclesBeforeLong: cycles, syncedAt: nowMs }
+
+  if (f.status === 'idle' || f.phase === 'idle') {
+    const dur = Math.max(1, d.settings.focusMinutes || 25) * 60
+    f = { ...f, phase: 'idle', status: 'idle', durationSec: dur, remainingSec: dur, endsAt: 0, startedAt: 0 }
+  } else if (f.status === 'running' && f.endsAt > 0) {
+    if (nowMs >= f.endsAt) {
+      changed = true
+      if (f.phase === 'focus') {
+        const sess: FocusSession = {
+          id: `preview-focus-${f.endsAt}`,
+          kind: 'focus',
+          label: f.label,
+          plannedSec: f.durationSec,
+          actualSec: f.durationSec,
+          completed: true,
+          startedAt: f.startedAt,
+          endedAt: f.endsAt,
+        }
+        d.focusSessions = [...(d.focusSessions ?? []), sess]
+        if (d.settings.focusDrinkOnBreak) {
+          d.baseline = nowMs
+        }
+        const isLong = f.cycle >= cycles
+        const breakMin = isLong ? d.settings.longBreakMinutes : d.settings.shortBreakMinutes
+        const dur = Math.max(1, breakMin) * 60
+        f = {
+          ...f,
+          phase: isLong ? 'long_break' : 'short_break',
+          status: 'running',
+          durationSec: dur,
+          remainingSec: dur,
+          startedAt: nowMs,
+          endsAt: nowMs + dur * 1000,
+          label: undefined,
+        }
+      } else {
+        const nextCycle = f.phase === 'short_break' ? (f.cycle >= cycles ? 1 : f.cycle + 1) : 1
+        const dur = Math.max(1, d.settings.focusMinutes || 25) * 60
+        f = {
+          ...f,
+          phase: 'idle',
+          status: 'idle',
+          durationSec: dur,
+          remainingSec: dur,
+          startedAt: 0,
+          endsAt: 0,
+          cycle: nextCycle,
+          label: undefined,
+        }
+      }
+    } else {
+      f = { ...f, remainingSec: Math.max(0, Math.ceil((f.endsAt - nowMs) / 1000)) }
+    }
+  }
+  d.focus = f
+  return changed
+}
+
+function buildFocusStats(sessions: FocusSession[], now: Date): FocusStats {
+  const day = localDay(now)
+  const week: FocusDaySummary[] = Array.from({ length: 7 }, (_, i) => ({
+    date: localDay(dayOffset(now, i - 6)),
+    completedCount: 0,
+    totalMinutes: 0,
+  }))
+  const byDate = new Map(week.map((w) => [w.date, w]))
+  const secByDate = new Map<string, number>()
+  const todaySessions: FocusSession[] = []
+  for (const s of sessions) {
+    if (s.kind !== 'focus' || !s.completed) continue
+    const date = localDay(new Date(s.endedAt))
+    const entry = byDate.get(date)
+    if (!entry) continue
+    entry.completedCount += 1
+    secByDate.set(date, (secByDate.get(date) ?? 0) + s.actualSec)
+    if (date === day) todaySessions.push(s)
+  }
+  for (const w of week) {
+    const sec = secByDate.get(w.date) ?? 0
+    if (sec > 0) w.totalMinutes = Math.max(1, Math.round(sec / 60))
+  }
+  todaySessions.sort((a, b) => b.endedAt - a.endedAt || b.id.localeCompare(a.id))
+  return {
+    todayCount: week[6].completedCount,
+    todayMinutes: week[6].totalMinutes,
+    week,
+    todaySessions,
+  }
+}
+
+function buildHeatmap(
+  records: IntakeLog[],
+  sessions: FocusSession[],
+  goals: Record<string, number>,
+  now: Date,
+): ActivityDay[] {
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const weekday = (todayMid.getDay() + 6) % 7 // Mon=0..Sun=6
+  const start = dayOffset(todayMid, -weekday - 15 * 7)
+  const days: ActivityDay[] = []
+  const byDate = new Map<string, ActivityDay>()
+  const goalKeys = Object.keys(goals).sort()
+  const goalFor = (date: string) => {
+    let val = 2000
+    for (const k of goalKeys) {
+      if (k <= date) val = goals[k]
+    }
+    return val
+  }
+  for (let cur = new Date(start); cur <= todayMid; cur = dayOffset(cur, 1)) {
+    const date = localDay(cur)
+    const entry: ActivityDay = {
+      date,
+      waterML: 0,
+      waterGoalML: goalFor(date),
+      focusCount: 0,
+      focusMinutes: 0,
+    }
+    days.push(entry)
+    byDate.set(date, entry)
+  }
+  for (const r of records) {
+    const entry = byDate.get(localDay(new Date(r.at)))
+    if (entry) entry.waterML += r.amountML
+  }
+  const focusSec = new Map<string, number>()
+  for (const s of sessions) {
+    if (s.kind !== 'focus' || !s.completed) continue
+    const date = localDay(new Date(s.endedAt))
+    const entry = byDate.get(date)
+    if (!entry) continue
+    entry.focusCount += 1
+    focusSec.set(date, (focusSec.get(date) ?? 0) + s.actualSec)
+  }
+  for (const d of days) {
+    const sec = focusSec.get(d.date) ?? 0
+    if (sec > 0) d.focusMinutes = Math.max(1, Math.round(sec / 60))
+  }
+  return days
+}
+
 export const preview = {
   async getDashboard(): Promise<Dashboard> {
     const d = read()
     const now = new Date()
+    const focusMutated = syncPreviewFocus(d, +now)
     const day = localDay(now)
     const week = Array.from({ length: 7 }, (_, i): DailySummary => {
       const date = localDay(dayOffset(now, i - 6))
@@ -72,8 +233,19 @@ export const preview = {
     records.sort((a, b) => b.at - a.at || b.id.localeCompare(a.id))
     const { totalML, cups, goalML } = week[6]
     const pausedToday = d.pausedOn === day || d.dndUntil > +now
+    const focusEndsAt = d.focus.phase === 'focus' && d.focus.status === 'running' ? d.focus.endsAt : 0
     const evaluate = (anchor: number) =>
-      getStatus(d.settings, d.pausedOn === day, d.dndUntil, totalML >= goalML, anchor, now, d.meetings, d.resumeAfter)
+      getStatus(
+        d.settings,
+        d.pausedOn === day,
+        d.dndUntil,
+        totalML >= goalML,
+        anchor,
+        now,
+        d.meetings,
+        d.resumeAfter,
+        focusEndsAt,
+      )
     let status = evaluate(last)
     if (status.nextAt && status.nextAt <= +now) {
       d.baseline = +now
@@ -82,10 +254,15 @@ export const preview = {
       }
       write(d)
       status = evaluate(+now)
+    } else if (focusMutated) {
+      write(d)
     }
     return {
       meetings: d.meetings,
       memos: d.memos ?? [],
+      focus: d.focus,
+      focusStats: buildFocusStats(d.focusSessions ?? [], now),
+      heatmap: buildHeatmap(d.records, d.focusSessions ?? [], d.goals, now),
       windowPos: { saved: false, x: 0, y: 0 },
       cup: { remainingML: Math.min(d.settings.cupSizeML, Math.max(0, d.remainingML)) },
       settings: d.settings,
@@ -208,6 +385,139 @@ export const preview = {
   async deleteMemo(id: string) {
     const d = read()
     write({ ...d, memos: (d.memos ?? []).filter((m) => m.id !== id) })
+  },
+
+  async startFocus(minutes: number, label: string): Promise<FocusState> {
+    const d = read()
+    const now = Date.now()
+    syncPreviewFocus(d, now)
+    const cycles = Math.max(1, d.settings.focusCycles || 4)
+    const trimmed = label.trim().slice(0, 80)
+    if (d.focus.phase === 'focus' && d.focus.status === 'paused' && minutes <= 0) {
+      const rem = Math.max(1, d.focus.remainingSec)
+      d.focus = {
+        ...d.focus,
+        status: 'running',
+        endsAt: now + rem * 1000,
+        syncedAt: now,
+        label: trimmed || d.focus.label,
+      }
+      write(d)
+      return d.focus
+    }
+    let nextCycle = d.focus.cycle || 1
+    if (d.focus.phase === 'short_break') nextCycle = nextCycle >= cycles ? 1 : nextCycle + 1
+    else if (d.focus.phase === 'long_break') nextCycle = 1
+    const mins = minutes > 0 ? minutes : d.settings.focusMinutes
+    if (minutes > 0 && minutes !== d.settings.focusMinutes) {
+      d.settings = { ...d.settings, focusMinutes: minutes }
+    }
+    const dur = mins * 60
+    d.focus = {
+      phase: 'focus',
+      status: 'running',
+      durationSec: dur,
+      remainingSec: dur,
+      startedAt: now,
+      endsAt: now + dur * 1000,
+      syncedAt: now,
+      cycle: nextCycle,
+      cyclesBeforeLong: cycles,
+      label: trimmed || undefined,
+    }
+    write(d)
+    return d.focus
+  },
+
+  async startBreak(kind: string): Promise<FocusState> {
+    const d = read()
+    const now = Date.now()
+    syncPreviewFocus(d, now)
+    const isLong = kind === 'long_break'
+    const mins = isLong ? d.settings.longBreakMinutes : d.settings.shortBreakMinutes
+    const dur = Math.max(1, mins) * 60
+    d.focus = {
+      ...d.focus,
+      phase: isLong ? 'long_break' : 'short_break',
+      status: 'running',
+      durationSec: dur,
+      remainingSec: dur,
+      startedAt: now,
+      endsAt: now + dur * 1000,
+      syncedAt: now,
+      label: undefined,
+    }
+    write(d)
+    return d.focus
+  },
+
+  async pauseFocus(): Promise<FocusState> {
+    const d = read()
+    const now = Date.now()
+    syncPreviewFocus(d, now)
+    if (d.focus.status === 'running') {
+      const rem = Math.max(1, Math.ceil((d.focus.endsAt - now) / 1000))
+      d.focus = { ...d.focus, status: 'paused', remainingSec: rem, endsAt: 0, syncedAt: now }
+      write(d)
+    }
+    return d.focus
+  },
+
+  async resumeFocus(): Promise<FocusState> {
+    const d = read()
+    const now = Date.now()
+    syncPreviewFocus(d, now)
+    if (d.focus.status === 'paused') {
+      const rem = Math.max(1, d.focus.remainingSec)
+      d.focus = { ...d.focus, status: 'running', endsAt: now + rem * 1000, syncedAt: now }
+      write(d)
+    }
+    return d.focus
+  },
+
+  async resetFocus(): Promise<FocusState> {
+    const d = read()
+    const now = Date.now()
+    const dur = Math.max(1, d.settings.focusMinutes || 25) * 60
+    d.focus = {
+      ...defaultFocusState(d.settings, now),
+      durationSec: dur,
+      remainingSec: dur,
+      cycle: d.focus?.cycle || 1,
+    }
+    write(d)
+    return d.focus
+  },
+
+  async skipFocusPhase(): Promise<FocusState> {
+    const d = read()
+    const now = Date.now()
+    syncPreviewFocus(d, now)
+    const cycles = Math.max(1, d.settings.focusCycles || 4)
+    if (d.focus.phase === 'focus') {
+      return preview.startBreak('short_break')
+    }
+    if (d.focus.phase === 'short_break' || d.focus.phase === 'long_break') {
+      const nextCycle = d.focus.phase === 'short_break' ? (d.focus.cycle >= cycles ? 1 : d.focus.cycle + 1) : 1
+      d.focus = { ...defaultFocusState(d.settings, now), cycle: nextCycle }
+      write(d)
+    }
+    return d.focus
+  },
+
+  async setFocusMinutes(minutes: number): Promise<FocusState> {
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) throw new Error('Invalid focus minutes')
+    const d = read()
+    const now = Date.now()
+    d.settings = { ...d.settings, focusMinutes: minutes }
+    syncPreviewFocus(d, now)
+    write(d)
+    return d.focus
+  },
+
+  async deleteFocusSession(id: string) {
+    const d = read()
+    write({ ...d, focusSessions: (d.focusSessions ?? []).filter((s) => s.id !== id) })
   },
 
   async deleteIntake(id: string) {

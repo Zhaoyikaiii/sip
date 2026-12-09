@@ -11,6 +11,7 @@ import (
 
 	"sip/ent/migrate"
 
+	"sip/ent/focussession"
 	"sip/ent/intakelog"
 	"sip/ent/memo"
 	"sip/ent/setting"
@@ -25,6 +26,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// FocusSession is the client for interacting with the FocusSession builders.
+	FocusSession *FocusSessionClient
 	// IntakeLog is the client for interacting with the IntakeLog builders.
 	IntakeLog *IntakeLogClient
 	// Memo is the client for interacting with the Memo builders.
@@ -42,6 +45,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.FocusSession = NewFocusSessionClient(c.config)
 	c.IntakeLog = NewIntakeLogClient(c.config)
 	c.Memo = NewMemoClient(c.config)
 	c.Setting = NewSettingClient(c.config)
@@ -135,11 +139,12 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:       ctx,
-		config:    cfg,
-		IntakeLog: NewIntakeLogClient(cfg),
-		Memo:      NewMemoClient(cfg),
-		Setting:   NewSettingClient(cfg),
+		ctx:          ctx,
+		config:       cfg,
+		FocusSession: NewFocusSessionClient(cfg),
+		IntakeLog:    NewIntakeLogClient(cfg),
+		Memo:         NewMemoClient(cfg),
+		Setting:      NewSettingClient(cfg),
 	}, nil
 }
 
@@ -157,18 +162,19 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:       ctx,
-		config:    cfg,
-		IntakeLog: NewIntakeLogClient(cfg),
-		Memo:      NewMemoClient(cfg),
-		Setting:   NewSettingClient(cfg),
+		ctx:          ctx,
+		config:       cfg,
+		FocusSession: NewFocusSessionClient(cfg),
+		IntakeLog:    NewIntakeLogClient(cfg),
+		Memo:         NewMemoClient(cfg),
+		Setting:      NewSettingClient(cfg),
 	}, nil
 }
 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		IntakeLog.
+//		FocusSession.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -190,6 +196,7 @@ func (c *Client) Close() error {
 // Use adds the mutation hooks to all the entity clients.
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
+	c.FocusSession.Use(hooks...)
 	c.IntakeLog.Use(hooks...)
 	c.Memo.Use(hooks...)
 	c.Setting.Use(hooks...)
@@ -198,6 +205,7 @@ func (c *Client) Use(hooks ...Hook) {
 // Intercept adds the query interceptors to all the entity clients.
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
+	c.FocusSession.Intercept(interceptors...)
 	c.IntakeLog.Intercept(interceptors...)
 	c.Memo.Intercept(interceptors...)
 	c.Setting.Intercept(interceptors...)
@@ -206,6 +214,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *FocusSessionMutation:
+		return c.FocusSession.mutate(ctx, m)
 	case *IntakeLogMutation:
 		return c.IntakeLog.mutate(ctx, m)
 	case *MemoMutation:
@@ -214,6 +224,139 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Setting.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// FocusSessionClient is a client for the FocusSession schema.
+type FocusSessionClient struct {
+	config
+}
+
+// NewFocusSessionClient returns a client for the FocusSession from the given config.
+func NewFocusSessionClient(c config) *FocusSessionClient {
+	return &FocusSessionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `focussession.Hooks(f(g(h())))`.
+func (c *FocusSessionClient) Use(hooks ...Hook) {
+	c.hooks.FocusSession = append(c.hooks.FocusSession, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `focussession.Intercept(f(g(h())))`.
+func (c *FocusSessionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.FocusSession = append(c.inters.FocusSession, interceptors...)
+}
+
+// Create returns a builder for creating a FocusSession entity.
+func (c *FocusSessionClient) Create() *FocusSessionCreate {
+	mutation := newFocusSessionMutation(c.config, OpCreate)
+	return &FocusSessionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of FocusSession entities.
+func (c *FocusSessionClient) CreateBulk(builders ...*FocusSessionCreate) *FocusSessionCreateBulk {
+	return &FocusSessionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *FocusSessionClient) MapCreateBulk(slice any, setFunc func(*FocusSessionCreate, int)) *FocusSessionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &FocusSessionCreateBulk{err: fmt.Errorf("calling to FocusSessionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*FocusSessionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &FocusSessionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for FocusSession.
+func (c *FocusSessionClient) Update() *FocusSessionUpdate {
+	mutation := newFocusSessionMutation(c.config, OpUpdate)
+	return &FocusSessionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *FocusSessionClient) UpdateOne(_m *FocusSession) *FocusSessionUpdateOne {
+	mutation := newFocusSessionMutation(c.config, OpUpdateOne, withFocusSession(_m))
+	return &FocusSessionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *FocusSessionClient) UpdateOneID(id string) *FocusSessionUpdateOne {
+	mutation := newFocusSessionMutation(c.config, OpUpdateOne, withFocusSessionID(id))
+	return &FocusSessionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for FocusSession.
+func (c *FocusSessionClient) Delete() *FocusSessionDelete {
+	mutation := newFocusSessionMutation(c.config, OpDelete)
+	return &FocusSessionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *FocusSessionClient) DeleteOne(_m *FocusSession) *FocusSessionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *FocusSessionClient) DeleteOneID(id string) *FocusSessionDeleteOne {
+	builder := c.Delete().Where(focussession.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &FocusSessionDeleteOne{builder}
+}
+
+// Query returns a query builder for FocusSession.
+func (c *FocusSessionClient) Query() *FocusSessionQuery {
+	return &FocusSessionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeFocusSession},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a FocusSession entity by its id.
+func (c *FocusSessionClient) Get(ctx context.Context, id string) (*FocusSession, error) {
+	return c.Query().Where(focussession.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *FocusSessionClient) GetX(ctx context.Context, id string) *FocusSession {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *FocusSessionClient) Hooks() []Hook {
+	return c.hooks.FocusSession
+}
+
+// Interceptors returns the client interceptors.
+func (c *FocusSessionClient) Interceptors() []Interceptor {
+	return c.inters.FocusSession
+}
+
+func (c *FocusSessionClient) mutate(ctx context.Context, m *FocusSessionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&FocusSessionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&FocusSessionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&FocusSessionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&FocusSessionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown FocusSession mutation op: %q", m.Op())
 	}
 }
 
@@ -619,9 +762,9 @@ func (c *SettingClient) mutate(ctx context.Context, m *SettingMutation) (Value, 
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		IntakeLog, Memo, Setting []ent.Hook
+		FocusSession, IntakeLog, Memo, Setting []ent.Hook
 	}
 	inters struct {
-		IntakeLog, Memo, Setting []ent.Interceptor
+		FocusSession, IntakeLog, Memo, Setting []ent.Interceptor
 	}
 )

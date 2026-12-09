@@ -45,6 +45,18 @@ const (
 	FieldQuietWhenGoalMet = "quiet_when_goal_met"
 	// FieldPreMeetingMinutes holds the string denoting the pre_meeting_minutes field in the database.
 	FieldPreMeetingMinutes = "pre_meeting_minutes"
+	// FieldFocusMinutes holds the string denoting the focus_minutes field in the database.
+	FieldFocusMinutes = "focus_minutes"
+	// FieldShortBreakMinutes holds the string denoting the short_break_minutes field in the database.
+	FieldShortBreakMinutes = "short_break_minutes"
+	// FieldLongBreakMinutes holds the string denoting the long_break_minutes field in the database.
+	FieldLongBreakMinutes = "long_break_minutes"
+	// FieldFocusCycles holds the string denoting the focus_cycles field in the database.
+	FieldFocusCycles = "focus_cycles"
+	// FieldFocusQuietHydration holds the string denoting the focus_quiet_hydration field in the database.
+	FieldFocusQuietHydration = "focus_quiet_hydration"
+	// FieldFocusDrinkOnBreak holds the string denoting the focus_drink_on_break field in the database.
+	FieldFocusDrinkOnBreak = "focus_drink_on_break"
 	// FieldGlobalShortcut holds the string denoting the global_shortcut field in the database.
 	FieldGlobalShortcut = "global_shortcut"
 	// FieldRememberPosition holds the string denoting the remember_position field in the database.
@@ -92,6 +104,12 @@ var Columns = []string{
 	FieldPopupOnRemind,
 	FieldQuietWhenGoalMet,
 	FieldPreMeetingMinutes,
+	FieldFocusMinutes,
+	FieldShortBreakMinutes,
+	FieldLongBreakMinutes,
+	FieldFocusCycles,
+	FieldFocusQuietHydration,
+	FieldFocusDrinkOnBreak,
 	FieldGlobalShortcut,
 	FieldRememberPosition,
 	FieldHasWindowPos,
@@ -135,6 +153,26 @@ var (
 	DefaultQuietWhenGoalMet bool
 	// DefaultPreMeetingMinutes holds the default value on creation for the "pre_meeting_minutes" field.
 	DefaultPreMeetingMinutes int
+	// DefaultFocusMinutes holds the default value on creation for the "focus_minutes" field.
+	DefaultFocusMinutes int
+	// FocusMinutesValidator is a validator for the "focus_minutes" field. It is called by the builders before save.
+	FocusMinutesValidator func(int) error
+	// DefaultShortBreakMinutes holds the default value on creation for the "short_break_minutes" field.
+	DefaultShortBreakMinutes int
+	// ShortBreakMinutesValidator is a validator for the "short_break_minutes" field. It is called by the builders before save.
+	ShortBreakMinutesValidator func(int) error
+	// DefaultLongBreakMinutes holds the default value on creation for the "long_break_minutes" field.
+	DefaultLongBreakMinutes int
+	// LongBreakMinutesValidator is a validator for the "long_break_minutes" field. It is called by the builders before save.
+	LongBreakMinutesValidator func(int) error
+	// DefaultFocusCycles holds the default value on creation for the "focus_cycles" field.
+	DefaultFocusCycles int
+	// FocusCyclesValidator is a validator for the "focus_cycles" field. It is called by the builders before save.
+	FocusCyclesValidator func(int) error
+	// DefaultFocusQuietHydration holds the default value on creation for the "focus_quiet_hydration" field.
+	DefaultFocusQuietHydration bool
+	// DefaultFocusDrinkOnBreak holds the default value on creation for the "focus_drink_on_break" field.
+	DefaultFocusDrinkOnBreak bool
 	// DefaultGlobalShortcut holds the default value on creation for the "global_shortcut" field.
 	DefaultGlobalShortcut string
 	// GlobalShortcutValidator is a validator for the "global_shortcut" field. It is called by the builders before save.
@@ -271,6 +309,36 @@ func ByQuietWhenGoalMet(opts ...sql.OrderTermOption) OrderOption {
 // ByPreMeetingMinutes orders the results by the pre_meeting_minutes field.
 func ByPreMeetingMinutes(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPreMeetingMinutes, opts...).ToFunc()
+}
+
+// ByFocusMinutes orders the results by the focus_minutes field.
+func ByFocusMinutes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFocusMinutes, opts...).ToFunc()
+}
+
+// ByShortBreakMinutes orders the results by the short_break_minutes field.
+func ByShortBreakMinutes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShortBreakMinutes, opts...).ToFunc()
+}
+
+// ByLongBreakMinutes orders the results by the long_break_minutes field.
+func ByLongBreakMinutes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLongBreakMinutes, opts...).ToFunc()
+}
+
+// ByFocusCycles orders the results by the focus_cycles field.
+func ByFocusCycles(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFocusCycles, opts...).ToFunc()
+}
+
+// ByFocusQuietHydration orders the results by the focus_quiet_hydration field.
+func ByFocusQuietHydration(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFocusQuietHydration, opts...).ToFunc()
+}
+
+// ByFocusDrinkOnBreak orders the results by the focus_drink_on_break field.
+func ByFocusDrinkOnBreak(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFocusDrinkOnBreak, opts...).ToFunc()
 }
 
 // ByGlobalShortcut orders the results by the global_shortcut field.
