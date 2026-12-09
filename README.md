@@ -5,7 +5,7 @@
 <h1 align="center">Sip</h1>
 
 <p align="center">
-  A minimal, Raycast-inspired workday hydration desktop tray app for macOS &amp; Windows.<br />
+  A minimal, Raycast-inspired workday hydration &amp; Pomodoro focus desktop tray app for macOS &amp; Windows.<br />
   Built with <b>MyGo (0 CGO)</b>, <b>Ent + SQLite</b>, and <b>React + shadcn/ui + Zustand + TanStack Query</b>.
 </p>
 
@@ -23,13 +23,15 @@
 <p align="center">
   <img src="docs/screenshots/today-dark.png" width="235" alt="Today — Dark Mode" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/today-light.png" width="235" alt="Today — Light Mode" />
+  <img src="docs/screenshots/focus-dark.png" width="235" alt="Focus — Raycast Pomodoro Timer" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/history-dark.png" width="235" alt="History — 7-Day Chart & Timeline" />
+  <img src="docs/screenshots/history-dark.png" width="235" alt="Log — 16-Week Heatmap & Unified Timeline" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/settings-dark.png" width="235" alt="Settings — Minimal Configuration" />
+  <img src="docs/screenshots/today-light.png" width="235" alt="Today — Light Mode" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/settings-dark.png" width="235" alt="Settings — Grouped Configuration" />
   &nbsp;&nbsp;
   <img src="docs/screenshots/today-zh-dark.png" width="235" alt="Chinese i18n — Dark Mode" />
 </p>
@@ -37,30 +39,32 @@
 ## Features
 
 - **System Tray Flyout & Multi-Monitor Window Memory (macOS & Windows)**:
-  - Compact `388 × 528` frameless flyout living in the macOS menu bar or Windows notification area. Left-click toggles the panel; right-click opens quick actions (`Take a sip`, `Log a cup`, `Do Not Disturb`, `Quit`).
+  - Compact `388 × 528` frameless flyout living in the macOS menu bar or Windows notification area. Left-click toggles the panel; right-click opens quick actions (`Take a sip`, `Log a cup`, live `Start/Pause/Resume Focus`, `Do Not Disturb`, `Quit`) and hover tooltips display live Focus countdown alongside hydration progress.
   - **Custom Global Shortcut**: Summon or hide Sip from any app (default `Alt+Shift+S` / `⌥⇧S`, customizable via keycap recorder in Settings with automatic OS conflict detection).
   - **Remember Window Position (Optional)**: Drag the header to place Sip on any screen — supports multi-monitor setups (including negative coordinates) and automatically falls back to the tray when an external display disconnects.
+- **Raycast-Style Pomodoro Focus Timer**:
+  - Dedicated **Focus** tab (`2` / `F`) powered by a background Go timer engine — keeps counting accurately when the flyout is hidden, fires native OS alerts on completion (clicking jumps straight to Focus), and persists completed sessions in SQLite for **Timer / Stats** tracking.
+  - Keyboard-first controls: `Space` / `Enter` to start or pause, `S` to skip phase, `R` to reset, `B` for a quick short break, `L` to tag what you’re working on, `←` / `→` or `V` to switch between **Timer** and **Stats**.
+  - **Smart Hydration Integration**: Automatically silences water reminders and popups during active focus sessions, then nudges you to grab a sip (`A`) when you transition into a break.
+- **Unified Activity Heatmap & Vertical Timeline (Log)**:
+  - **16-Week Activity Heatmap** + **7-Day Comparison Chart** combining hydration and focus streaks under `All` / `Water` / `Focus` filters (`←` / `→` to switch filter, `V` to toggle Heatmap / 7-Day view).
+  - **Unified Today Timeline**: Displays today’s drinks and completed focus sessions chronologically along a single vertical timeline with color-coded icons and per-entry deletion.
 - **Keyboard-First Hydration & Combo Logging**:
   - `A` — Take a sip (configurable sip size, default `50 ml`; tap repeatedly for a live `×1`, `×2`, `×3` combo animation)
-  - `C` — Log a full cup
-  - `H` — Log a half cup
-  - `R` — Refill the cup
+  - `C` — Log a full cup · `H` — Log a half cup · `R` — Refill the cup
   - `D` — Toggle **Do Not Disturb** (1 hour / Resume) or start a quick meeting (`30 min` / `1 hour`)
-  - `T` — Jump straight to **Memo / Todo** quick capture
+  - `F` — Jump to **Focus** · `T` — Jump straight to **Memo** quick capture
   - `⌘Z` / `Ctrl+Z` — Undo the latest drink (plus a 5-second undo toast)
-  - `1`–`4` or `⌥1`–`4` / `Alt+1`–`4` — Switch between **Today**, **Log**, **Memo**, and **Settings**
-  - `↑` / `↓` / `PageUp` / `PageDown` — Scroll the current view
-  - `⌘S` / `Ctrl+S` — Save changes in Settings (all shortcut hints automatically adapt to macOS symbols vs Windows labels)
-- **Zero-Mouse Memo & Todo Reminders**:
-  - Press your global shortcut → `T` → type a memo → `Tab` / `←→` to pick a reminder (`15m`, `30m`, `1h`, exact time with automatic tomorrow rollover, or no alert) → `Enter` to save — zero mouse needed.
-  - Browse memos with `↑`/`↓`, press `Space` to complete, and `Delete` to remove. Scheduled memo notifications fire independently of hydration schedules and jump straight to the Memo tab when clicked.
-- **Smart Workday Alerts, Cup Level & Meeting Mode**:
-  - Native OS notifications dynamically report **how much water is still left today** (e.g., `950 ml left today (3 cups)`).
-  - Flexible reminder intervals (`30 / 40 / 45 / 60 min` presets or custom `5–240 min`), workday & lunch quiet windows, and **Quiet after daily goal**.
+  - `1`–`5` or `⌥1`–`5` / `Alt+1`–`5` — Switch between **Today**, **Focus**, **Log**, **Memo**, and **Settings**
+  - `↑` / `↓` / `PageUp` / `PageDown` — Scroll the current view · `⌘S` / `Ctrl+S` — Save changes in Settings
+- **Zero-Mouse Memos & Meeting Schedule**:
+  - Unified **Memo** tab with **Memos | Meetings** sub-tabs (`←` / `→` or `V` to switch):
+    - Press `T` → type a memo → `Tab` / `←→` to pick a reminder (`15m`, `30m`, `1h`, exact time with automatic tomorrow rollover, or no alert) → `Enter` to save. Browse with `↑`/`↓`, `Space` to complete, `Delete` to remove.
+    - Manage upcoming **Meetings** (`N` to quick-add) right alongside memos: configure a pre-meeting water nudge (`Off` / `15 min` / `30 min`) while staying completely silent during meetings.
+- **Smart Workday Alerts, Cup Level & In-App Updates**:
+  - Native OS notifications dynamically report **how much water is still left today** (e.g., `950 ml left today (3 cups)`), respecting workday/lunch windows, **Quiet after daily goal**, meetings, and active Focus sessions.
   - **Automatic Cup Level**: Starts full at your cup capacity, smoothly drains with every sip or cup logged, prompts for a one-tap refill (`R`) when empty, and restores water on undo.
-  - **Meeting Mode**: Start a quick meeting from Today or schedule upcoming meetings in Settings. Configure a global pre-meeting nudge (`Off` / `15 min` / `30 min`) for one gentle reminder before meetings; meetings stay completely silent with no popups and resume afterward.
-- **Grouped Accordion Settings**: Clean 5-group collapsible Settings menu (**Cup & Goal**, **Work Hours**, **Reminders**, **Meetings**, **Window & Shortcuts**) with live at-a-glance summaries.
-- **7-Day History & Today's Timeline**: Compact 7-day intake bar chart with effective-dated daily goals and a single-line timeline with per-entry deletion.
+  - **Grouped Accordion Settings**: Clean 6-group Settings menu (**Cup & Goal**, **Focus Timer**, **Work Hours**, **Reminders**, **Window & Shortcuts**, **Software Update**) with live at-a-glance summaries and built-in GitHub Releases self-updater.
 - **i18n (English Default + Simplified Chinese)**: Instant switch between `EN` and `中文` in the header, synced across the UI, tray menu, hover tooltip, and native OS notifications.
 - **Zero-CGO Local Persistence**: Uses [Ent](https://entgo.io/) + pure-Go [`modernc.org/sqlite`](https://pkg.go.dev/modernc.org/sqlite) stored at `os.UserConfigDir()/sip/sip.db` (WAL mode, automatic schema migration).
 
@@ -143,13 +147,14 @@ make clean      # Remove build artifacts and frontend dist
 
 | Path | Responsibility |
 | --- | --- |
-| `ent/schema/`, `ent/` | Ent schemas (`Setting`, `IntakeLog`, `Memo`, `Meeting`) and generated strongly-typed client |
-| `internal/db/` | SQLite + Ent bootstrap, settings, intake, cup, meeting & memo repositories, 7-day snapshots |
-| `internal/reminder/` | Pure workday/lunch/meeting/interval evaluation and sleep-resilient 15s ticker |
-| `internal/service/` | `mygo.Bind` IPC service, serialized writes, shortcut binding, and reminder coordination |
-| `internal/tray/` | Cross-platform tray icon, multi-monitor flyout positioning, global shortcuts & notifications |
+| `ent/schema/`, `ent/` | Ent schemas (`Setting`, `IntakeLog`, `FocusSession`, `Memo`, `Meeting`) and generated strongly-typed client |
+| `internal/db/` | SQLite + Ent bootstrap, settings, intake, cup, focus, meeting & memo repositories, 16-week heatmap & 7-day snapshots |
+| `internal/focus/` | Deterministic Pomodoro state machine (focus, short/long breaks, cycle progression) |
+| `internal/reminder/` | Pure workday/lunch/meeting/focus/interval evaluation and sleep-resilient 15s ticker |
+| `internal/service/` | `mygo.Bind` IPC service, serialized writes, exact-second focus scheduler, shortcut binding & reminder coordination |
+| `internal/tray/` | Cross-platform tray icon, live focus countdown tooltip & menu, multi-monitor flyout, global shortcuts & notifications |
 | `frontend/src/components/ui/` | `shadcn/ui` primitives (Radix Tabs, Switch, DropdownMenu, Separator, Button, Input, Kbd) |
-| `frontend/src/components/` | Modular `layout/`, `today/`, `history/`, `memo/`, and grouped `settings/` views |
+| `frontend/src/components/` | Modular `layout/`, `today/`, `focus/`, `history/` (heatmap + unified timeline), `memo/` (memos + meetings), and grouped `settings/` views |
 | `frontend/src/hooks/`, `store/` | TanStack Query optimistic mutations and Zustand UI state |
 | `frontend/src/i18n/`, `lib/` | Typed `en` / `zh-CN` dictionaries, platform-aware shortcuts, formatters, validation, and optimistic projections |
 | `assets/` | Embedded Raycast-inspired icons (`go generate ./assets` rebuilds PNG assets via Python 3) |
