@@ -50,6 +50,16 @@ type Setting struct {
 	QuietWhenGoalMet bool `json:"quiet_when_goal_met,omitempty"`
 	// PreMeetingMinutes holds the value of the "pre_meeting_minutes" field.
 	PreMeetingMinutes int `json:"pre_meeting_minutes,omitempty"`
+	// GlobalShortcut holds the value of the "global_shortcut" field.
+	GlobalShortcut string `json:"global_shortcut,omitempty"`
+	// RememberPosition holds the value of the "remember_position" field.
+	RememberPosition bool `json:"remember_position,omitempty"`
+	// HasWindowPos holds the value of the "has_window_pos" field.
+	HasWindowPos bool `json:"has_window_pos,omitempty"`
+	// WindowX holds the value of the "window_x" field.
+	WindowX int `json:"window_x,omitempty"`
+	// WindowY holds the value of the "window_y" field.
+	WindowY int `json:"window_y,omitempty"`
 	// PausedOn holds the value of the "paused_on" field.
 	PausedOn string `json:"paused_on,omitempty"`
 	// DndUntilMs holds the value of the "dnd_until_ms" field.
@@ -74,11 +84,11 @@ func (*Setting) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case setting.FieldMeetings, setting.FieldGoalHistory:
 			values[i] = new([]byte)
-		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind, setting.FieldQuietWhenGoalMet:
+		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind, setting.FieldQuietWhenGoalMet, setting.FieldRememberPosition, setting.FieldHasWindowPos:
 			values[i] = new(sql.NullBool)
-		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldSipSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldPreMeetingMinutes, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldMeetingResumeMs:
+		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldSipSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldPreMeetingMinutes, setting.FieldWindowX, setting.FieldWindowY, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldMeetingResumeMs:
 			values[i] = new(sql.NullInt64)
-		case setting.FieldLanguage, setting.FieldCupName, setting.FieldWorkStart, setting.FieldWorkEnd, setting.FieldLunchStart, setting.FieldLunchEnd, setting.FieldPausedOn:
+		case setting.FieldLanguage, setting.FieldCupName, setting.FieldWorkStart, setting.FieldWorkEnd, setting.FieldLunchStart, setting.FieldLunchEnd, setting.FieldGlobalShortcut, setting.FieldPausedOn:
 			values[i] = new(sql.NullString)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -196,6 +206,36 @@ func (_m *Setting) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field pre_meeting_minutes", values[i])
 			} else if value.Valid {
 				_m.PreMeetingMinutes = int(value.Int64)
+			}
+		case setting.FieldGlobalShortcut:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field global_shortcut", values[i])
+			} else if value.Valid {
+				_m.GlobalShortcut = value.String
+			}
+		case setting.FieldRememberPosition:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field remember_position", values[i])
+			} else if value.Valid {
+				_m.RememberPosition = value.Bool
+			}
+		case setting.FieldHasWindowPos:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field has_window_pos", values[i])
+			} else if value.Valid {
+				_m.HasWindowPos = value.Bool
+			}
+		case setting.FieldWindowX:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field window_x", values[i])
+			} else if value.Valid {
+				_m.WindowX = int(value.Int64)
+			}
+		case setting.FieldWindowY:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field window_y", values[i])
+			} else if value.Valid {
+				_m.WindowY = int(value.Int64)
 			}
 		case setting.FieldPausedOn:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -326,6 +366,21 @@ func (_m *Setting) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("pre_meeting_minutes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PreMeetingMinutes))
+	builder.WriteString(", ")
+	builder.WriteString("global_shortcut=")
+	builder.WriteString(_m.GlobalShortcut)
+	builder.WriteString(", ")
+	builder.WriteString("remember_position=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RememberPosition))
+	builder.WriteString(", ")
+	builder.WriteString("has_window_pos=")
+	builder.WriteString(fmt.Sprintf("%v", _m.HasWindowPos))
+	builder.WriteString(", ")
+	builder.WriteString("window_x=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WindowX))
+	builder.WriteString(", ")
+	builder.WriteString("window_y=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WindowY))
 	builder.WriteString(", ")
 	builder.WriteString("paused_on=")
 	builder.WriteString(_m.PausedOn)

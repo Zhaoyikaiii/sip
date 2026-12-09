@@ -8,10 +8,7 @@ export function WorkHoursSection({ values, patch }: SectionProps) {
   const { t, format } = useI18n()
 
   return (
-    <section className="px-3.5 py-3">
-      <div className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-        {t('workHours')}
-      </div>
+    <section className="px-3 py-2.5">
       <TimeRange values={values} patch={patch} />
 
       <div className="mt-2 grid grid-cols-7 gap-1" aria-label={t('workdays')}>

@@ -29,6 +29,28 @@ var (
 			},
 		},
 	}
+	// MemosColumns holds the columns for the "memos" table.
+	MemosColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 80},
+		{Name: "text", Type: field.TypeString, Size: 200},
+		{Name: "remind_at_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "done", Type: field.TypeBool, Default: false},
+		{Name: "reminded", Type: field.TypeBool, Default: false},
+		{Name: "created_at_ms", Type: field.TypeInt64},
+	}
+	// MemosTable holds the schema information for the "memos" table.
+	MemosTable = &schema.Table{
+		Name:       "memos",
+		Columns:    MemosColumns,
+		PrimaryKey: []*schema.Column{MemosColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "memo_done_reminded_remind_at_ms",
+				Unique:  false,
+				Columns: []*schema.Column{MemosColumns[3], MemosColumns[4], MemosColumns[2]},
+			},
+		},
+	}
 	// SettingsColumns holds the columns for the "settings" table.
 	SettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -48,6 +70,11 @@ var (
 		{Name: "popup_on_remind", Type: field.TypeBool},
 		{Name: "quiet_when_goal_met", Type: field.TypeBool, Default: true},
 		{Name: "pre_meeting_minutes", Type: field.TypeInt, Default: 15},
+		{Name: "global_shortcut", Type: field.TypeString, Size: 64, Default: "Alt+Shift+S"},
+		{Name: "remember_position", Type: field.TypeBool, Default: false},
+		{Name: "has_window_pos", Type: field.TypeBool, Default: false},
+		{Name: "window_x", Type: field.TypeInt, Default: 0},
+		{Name: "window_y", Type: field.TypeInt, Default: 0},
 		{Name: "paused_on", Type: field.TypeString, Default: ""},
 		{Name: "dnd_until_ms", Type: field.TypeInt64, Default: 0},
 		{Name: "baseline_ms", Type: field.TypeInt64},
@@ -65,6 +92,7 @@ var (
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		IntakeLogsTable,
+		MemosTable,
 		SettingsTable,
 	}
 )

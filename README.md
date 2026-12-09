@@ -38,12 +38,16 @@
 
 - **System Tray Flyout (macOS & Windows)**: Compact `388 × 528` frameless flyout living in the macOS menu bar or Windows notification area. Left-click toggles the panel; right-click opens quick actions (`Take a sip`, `Log a cup`, `Do Not Disturb`, `Quit`).
 - **One-Tap & Keyboard-First Logging**:
-  - `Enter` — Take a sip (configurable sip size, default `50 ml`); also supports two sips, custom mL, half cup, and full cup
+  - `A` — Take a sip (configurable sip size, default `50 ml`; tap repeatedly for a live `×1`, `×2`, `×3` combo); also supports custom mL, half cup, and full cup
   - `C` — Log a full cup
   - `H` — Log a half cup
+  - `R` — Refill the cup
   - `D` — Toggle **Do Not Disturb** (1 hour / Resume) or start a quick meeting (`30 min` / `1 hour`)
+  - `T` — Jump straight to **Memo / Todo** quick capture (zero-mouse: type, `Tab`/`←→` to pick reminder time, `Enter` to save)
   - `⌘Z` / `Ctrl+Z` — Undo the latest drink (plus a 5-second undo toast)
-  - `1` / `2` / `3` — Switch between **Today**, **History**, and **Settings**
+  - `1`–`4` or `Alt+1`–`4` — Switch between **Today**, **Log**, **Memo**, and **Settings**
+  - `↑` / `↓` / `PageUp` / `PageDown` — Scroll the current view
+  - `Alt+Shift+S` — Global shortcut to toggle Sip from anywhere (customizable in Settings)
   - `⌘S` / `Ctrl+S` — Save changes in Settings
 - **Smart Workday Alerts, Cup Level & Meeting Mode**:
   - Native OS notifications dynamically report **how much water is still left today** (e.g., `950 ml left today (3 cups)`).

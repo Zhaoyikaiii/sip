@@ -30,6 +30,8 @@ func settingsFrom(row *ent.Setting) Settings {
 		PopupOnRemind:     row.PopupOnRemind,
 		QuietWhenGoalMet:  row.QuietWhenGoalMet,
 		PreMeetingMinutes: row.PreMeetingMinutes,
+		GlobalShortcut:    row.GlobalShortcut,
+		RememberPosition:  row.RememberPosition,
 	}
 }
 
@@ -50,6 +52,8 @@ func setPreferences(m *ent.SettingMutation, v Settings) {
 	m.SetPopupOnRemind(v.PopupOnRemind)
 	m.SetQuietWhenGoalMet(v.QuietWhenGoalMet)
 	m.SetPreMeetingMinutes(v.PreMeetingMinutes)
+	m.SetGlobalShortcut(strings.TrimSpace(v.GlobalShortcut))
+	m.SetRememberPosition(v.RememberPosition)
 }
 
 func (s *Store) SaveSettings(ctx context.Context, v Settings, now time.Time) error {
@@ -197,4 +201,32 @@ func (s *Store) SetLanguage(ctx context.Context, language string) error {
 		return err
 	}
 	return s.client.Setting.UpdateOneID(profileID).SetLanguage(setting.Language(language)).Exec(ctx)
+}
+
+func (s *Store) SetGlobalShortcut(ctx context.Context, shortcut string) error {
+	shortcut = strings.TrimSpace(shortcut)
+	if err := ValidateShortcut(shortcut); err != nil {
+		return err
+	}
+	return s.client.Setting.UpdateOneID(profileID).SetGlobalShortcut(shortcut).Exec(ctx)
+}
+
+func (s *Store) SetRememberPosition(ctx context.Context, enabled bool) error {
+	return s.client.Setting.UpdateOneID(profileID).SetRememberPosition(enabled).Exec(ctx)
+}
+
+func (s *Store) SaveWindowPosition(ctx context.Context, x, y int) error {
+	return s.client.Setting.UpdateOneID(profileID).
+		SetHasWindowPos(true).
+		SetWindowX(x).
+		SetWindowY(y).
+		Exec(ctx)
+}
+
+func (s *Store) ResetWindowPosition(ctx context.Context) error {
+	return s.client.Setting.UpdateOneID(profileID).
+		SetHasWindowPos(false).
+		SetWindowX(0).
+		SetWindowY(0).
+		Exec(ctx)
 }

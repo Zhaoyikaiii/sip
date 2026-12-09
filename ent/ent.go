@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"reflect"
 	"sip/ent/intakelog"
+	"sip/ent/memo"
 	"sip/ent/setting"
 	"sync"
 
@@ -75,6 +76,7 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			intakelog.Table: intakelog.ValidColumn,
+			memo.Table:      memo.ValidColumn,
 			setting.Table:   setting.ValidColumn,
 		})
 	})

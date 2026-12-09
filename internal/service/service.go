@@ -12,7 +12,9 @@ import (
 
 type Dashboard struct {
 	Cup         db.CupLevel       `json:"cup"`
+	WindowPos   db.WindowPos      `json:"windowPos"`
 	Meetings    []db.Meeting      `json:"meetings"`
+	Memos       []db.Memo         `json:"memos"`
 	Settings    db.Settings       `json:"settings"`
 	Today       db.TodayStats     `json:"today"`
 	Week        []db.DailySummary `json:"week"`
@@ -56,12 +58,15 @@ type Hydration struct {
 }
 
 type Engine struct {
-	store     *db.Store
-	now       func() time.Time
-	mu        sync.Mutex // Serialize timer decisions with drinks, settings and DND.
-	changed   chan struct{}
-	onDeliver func(context.Context, ReminderAlert, bool)
-	pending   *delivery
+	store         *db.Store
+	now           func() time.Time
+	mu            sync.Mutex // Serialize timer decisions with drinks, settings and DND.
+	changed       chan struct{}
+	onDeliver     func(context.Context, ReminderAlert, bool)
+	onMemoDeliver func(context.Context, db.Memo, string)
+	onShortcut    func(string) error
+	onSuspend     func(bool)
+	pending       *delivery
 }
 
 type delivery struct {
@@ -84,6 +89,21 @@ func (e *Engine) SetDeliverer(fn func(context.Context, ReminderAlert, bool)) {
 	e.onDeliver = fn
 }
 
+// SetMemoDeliverer sets the native sender for scheduled memo reminders.
+func (e *Engine) SetMemoDeliverer(fn func(context.Context, db.Memo, string)) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.onMemoDeliver = fn
+}
+
+// SetShortcutController connects OS global hotkey binding and recording pause.
+func (e *Engine) SetShortcutController(bind func(string) error, suspend func(bool)) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.onShortcut = bind
+	e.onSuspend = suspend
+}
+
 func (s *Hydration) GetDashboard(ctx context.Context) (Dashboard, error) {
 	e := s.engine
 	e.mu.Lock()
@@ -97,7 +117,9 @@ func (s *Hydration) GetDashboard(ctx context.Context) (Dashboard, error) {
 	inDND := data.Timing.PausedOn == now.Format(time.DateOnly) || data.Timing.DNDUntil.After(now)
 	return Dashboard{
 		Cup:         data.Cup,
+		WindowPos:   data.WindowPos,
 		Meetings:    append([]db.Meeting{}, data.Timing.Meetings...),
+		Memos:       append([]db.Memo{}, data.Memos...),
 		Settings:    data.Settings,
 		Today:       data.Today,
 		Week:        data.Week,
@@ -147,6 +169,25 @@ func (s *Hydration) DeleteMeeting(ctx context.Context, id string) error {
 	return e.update(func() error { return e.store.DeleteMeeting(ctx, id, e.now()) })
 }
 
+func (s *Hydration) SaveMemo(ctx context.Context, memo db.Memo) (db.Memo, error) {
+	e := s.engine
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	saved, err := e.store.SaveMemo(ctx, memo, e.now())
+	if err == nil {
+		e.signal()
+	}
+	return saved, err
+}
+
+func (s *Hydration) ToggleMemo(ctx context.Context, id string) error {
+	return s.engine.update(func() error { return s.engine.store.ToggleMemo(ctx, id) })
+}
+
+func (s *Hydration) DeleteMemo(ctx context.Context, id string) error {
+	return s.engine.update(func() error { return s.engine.store.DeleteMemo(ctx, id) })
+}
+
 func (s *Hydration) DeleteIntake(ctx context.Context, id string) error {
 	return s.engine.update(func() error { return s.engine.store.Delete(ctx, id) })
 }
@@ -160,6 +201,49 @@ func (s *Hydration) SaveSettings(ctx context.Context, prefs db.Settings) error {
 func (s *Hydration) SetLanguage(ctx context.Context, lang string) error {
 	e := s.engine
 	return e.update(func() error { return e.store.SetLanguage(ctx, lang) })
+}
+
+// SetGlobalShortcut binds the OS hotkey first, then persists it if registration succeeds.
+func (s *Hydration) SetGlobalShortcut(ctx context.Context, shortcut string) error {
+	if err := db.ValidateShortcut(shortcut); err != nil {
+		return err
+	}
+	e := s.engine
+	return e.update(func() error {
+		if e.onShortcut != nil {
+			if err := e.onShortcut(shortcut); err != nil {
+				return err
+			}
+		}
+		return e.store.SetGlobalShortcut(ctx, shortcut)
+	})
+}
+
+// SuspendGlobalShortcut pauses or restores the active global hotkey while recording a new one.
+func (s *Hydration) SuspendGlobalShortcut(_ context.Context, suspended bool) error {
+	e := s.engine
+	e.mu.Lock()
+	fn := e.onSuspend
+	e.mu.Unlock()
+	if fn != nil {
+		fn(suspended)
+	}
+	return nil
+}
+
+// SetRememberPosition toggles remembering the panel's last dragged position across sessions.
+func (s *Hydration) SetRememberPosition(ctx context.Context, enabled bool) error {
+	return s.engine.update(func() error { return s.engine.store.SetRememberPosition(ctx, enabled) })
+}
+
+// SaveWindowPosition persists the panel's last user-chosen screen coordinates.
+func (s *Hydration) SaveWindowPosition(ctx context.Context, x, y int) error {
+	return s.engine.update(func() error { return s.engine.store.SaveWindowPosition(ctx, x, y) })
+}
+
+// ResetWindowPosition clears the saved position so the panel re-anchors to the tray icon.
+func (s *Hydration) ResetWindowPosition(ctx context.Context) error {
+	return s.engine.update(func() error { return s.engine.store.ResetWindowPosition(ctx) })
 }
 
 func (s *Hydration) TogglePause(ctx context.Context) error {
@@ -204,11 +288,32 @@ func (e *Engine) cancelPending() {
 }
 
 func (e *Engine) Tick(ctx context.Context) (*ReminderAlert, error) {
+	e.deliverDueMemos(ctx)
 	alert, send, err := e.claim(ctx)
 	if send != nil {
 		send()
 	}
 	return alert, err
+}
+
+func (e *Engine) deliverDueMemos(ctx context.Context) {
+	e.mu.Lock()
+	now := e.now()
+	deliver := e.onMemoDeliver
+	due, lang, err := e.store.ClaimDueMemos(ctx, now)
+	if err == nil && len(due) > 0 {
+		e.signal()
+	}
+	e.mu.Unlock()
+	if err != nil || deliver == nil {
+		return
+	}
+	for _, m := range due {
+		if ctx.Err() != nil {
+			return
+		}
+		deliver(ctx, m, lang)
+	}
 }
 
 func (e *Engine) claim(ctx context.Context) (*ReminderAlert, func(), error) {

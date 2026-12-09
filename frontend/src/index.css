@@ -122,6 +122,14 @@
   }
 }
 
+/* Native frameless window drag regions (MyGo --app-region) */
+.app-drag {
+  --app-region: drag;
+}
+.app-no-drag {
+  --app-region: no-drag;
+}
+
 /* Subtle native macOS-like scrollbar inside scroll pane */
 .raycast-scroll {
   scrollbar-width: thin;

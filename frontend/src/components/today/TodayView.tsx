@@ -10,6 +10,8 @@ export function TodayView({
   data,
   drink,
   remove,
+  refill,
+  refilling,
   setDND,
   startMeeting,
   endMeeting,
@@ -17,6 +19,8 @@ export function TodayView({
   data: Dashboard
   drink: (kind: DrinkKind, amountML?: number) => void
   remove: (id: string) => void
+  refill: () => void
+  refilling: boolean
   setDND: (minutes: number) => void
   startMeeting: (minutes: number) => void
   endMeeting: (id: string) => void
@@ -25,7 +29,12 @@ export function TodayView({
     <div className="flex flex-col">
       <HydrationHero data={data} />
       <Separator />
-      <CupLevelView data={data} logAmount={(ml) => drink('custom', ml)} />
+      <CupLevelView
+        data={data}
+        logAmount={(ml) => drink('custom', ml)}
+        refill={refill}
+        refilling={refilling}
+      />
       <ActionList
         data={data}
         drink={drink}

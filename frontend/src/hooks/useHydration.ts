@@ -79,6 +79,23 @@ export function useHydration() {
     onSettled: () => client.invalidateQueries({ queryKey: dashboardKey }),
   })
 
+  const refillMutation = useMutation({
+    scope: { id: 'intake-writes' },
+    mutationFn: (capacity: number) => api.setCupLevel(capacity),
+    onSuccess: (_, capacity) => {
+      client.setQueryData<Dashboard>(
+        dashboardKey,
+        (current) => current && { ...current, cup: { remainingML: capacity } },
+      )
+      notify({ key: 'cupRefilled' })
+    },
+    onError: (error) => {
+      console.error(error)
+      notify({ key: 'saveFailed' })
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: dashboardKey }),
+  })
+
   const pending = useMutationState({
     filters: { mutationKey: intakeKey, status: 'pending' },
     select: (m) => m.state.variables as Edit,
@@ -89,9 +106,15 @@ export function useHydration() {
     if (!data) return
     const s = data.settings
     let resolved = amountML
-    if (kind === 'sip') resolved = amountML > 0 ? amountML : s.sipSizeML
-    else if (kind === 'half') resolved = Math.ceil(s.cupSizeML / 2)
-    else if (kind === 'cup') resolved = s.cupSizeML
+    if (kind === 'sip') {
+      resolved = amountML > 0 ? amountML : s.sipSizeML
+      const sipsCount = Math.max(1, Math.round(resolved / s.sipSizeML))
+      useUI.getState().bumpSipCombo(sipsCount, resolved)
+    } else if (kind === 'half') {
+      resolved = Math.ceil(s.cupSizeML / 2)
+    } else if (kind === 'cup') {
+      resolved = s.cupSizeML
+    }
     mutation.mutate({
       kind: 'add',
       record: {
@@ -105,19 +128,27 @@ export function useHydration() {
   }
 
   const remove = (id: string) => {
-    const { toast, dismiss } = useUI.getState()
+    const { toast, dismiss, clearSipCombo } = useUI.getState()
     if (toast?.key === 'logged' && toast.undo === id) dismiss()
+    clearSipCombo()
     mutation.mutate({ kind: 'delete', id })
   }
 
   const setDND = (minutes: number) => dndMutation.mutate(minutes)
   const startMeeting = (minutes: number) => quickMeetingMutation.mutate({ kind: 'start', minutes })
   const endMeeting = (id: string) => quickMeetingMutation.mutate({ kind: 'end', id })
+  const refill = () => {
+    if (!data || refillMutation.isPending) return
+    if (data.cup.remainingML >= data.settings.cupSizeML) return
+    refillMutation.mutate(data.settings.cupSizeML)
+  }
 
   return {
     data,
     drink,
     remove,
+    refill,
+    refilling: refillMutation.isPending,
     setDND,
     startMeeting,
     endMeeting,

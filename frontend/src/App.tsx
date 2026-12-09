@@ -8,6 +8,7 @@ import { Header } from './components/layout/Header'
 import { LoadState } from './components/layout/LoadState'
 import { PageHeading } from './components/layout/PageHeading'
 import { ToastBanner } from './components/layout/ToastBanner'
+import { MemoView } from './components/memo/MemoView'
 import { SettingsView } from './components/settings/SettingsView'
 import { TodayView } from './components/today/TodayView'
 import { useHydration } from './hooks/useHydration'
@@ -17,11 +18,14 @@ import { useUI } from './store/uiStore'
 export default function App() {
   const tab = useUI((s) => s.tab)
   const select = useUI((s) => s.select)
+  const openMemoQuickAdd = useUI((s) => s.openMemoQuickAdd)
   const {
     data,
     query,
     drink,
     remove,
+    refill,
+    refilling,
     setDND,
     startMeeting,
     endMeeting,
@@ -30,28 +34,105 @@ export default function App() {
 
   useEffect(() => {
     scrollArea.current?.scrollTo(0, 0)
+    // Clear stale focus (e.g. a previous tab button) so Enter/arrows work immediately.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
   }, [tab])
 
   useEffect(() => {
+    const onWindowFocus = () => {
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active.getAttribute('role') === 'tab') {
+        active.blur()
+      }
+    }
+    window.addEventListener('focus', onWindowFocus)
+    return () => window.removeEventListener('focus', onWindowFocus)
+  }, [])
+
+  useEffect(() => {
     if (!native) return
-    return events.sipShowToday.on(() => {
+    const offToday = events.sipShowToday.on(() => {
       select('today')
       scrollArea.current?.scrollTo(0, 0)
     })
+    const offMemos = events.sipShowMemos.on(() => {
+      select('memos')
+      scrollArea.current?.scrollTo(0, 0)
+    })
+    return () => {
+      offToday()
+      offMemos()
+    }
   }, [select])
 
   // Raycast-style keyboard shortcuts when not typing in form fields.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
+      const recording = Boolean(target?.closest?.('[data-shortcut-recorder="true"]'))
+      if (recording) return
+
+      // Alt+1/2/3/4 switches tabs from anywhere inside the panel (even inside inputs).
+      if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+        if (e.code === 'Digit1' || e.key === '1') {
+          e.preventDefault()
+          select('today')
+          return
+        }
+        if (e.code === 'Digit2' || e.key === '2') {
+          e.preventDefault()
+          select('history')
+          return
+        }
+        if (e.code === 'Digit3' || e.key === '3') {
+          e.preventDefault()
+          openMemoQuickAdd()
+          return
+        }
+        if (e.code === 'Digit4' || e.key === '4') {
+          e.preventDefault()
+          select('settings')
+          return
+        }
+      }
+
       const typing =
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.tagName === 'SELECT' ||
-        target?.isContentEditable
+        target?.isContentEditable ||
+        Boolean(target?.closest?.('[data-memo-composer="true"]'))
       if (typing) return
 
       if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+        const inMenu = Boolean(target?.closest?.('[role="menu"], [role="menuitem"]'))
+        if (
+          tab !== 'memos' &&
+          !inMenu &&
+          (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp')
+        ) {
+          const el = scrollArea.current
+          if (el && el.scrollHeight > el.clientHeight) {
+            e.preventDefault()
+            const step =
+              e.key === 'ArrowDown'
+                ? 72
+                : e.key === 'ArrowUp'
+                  ? -72
+                  : e.key === 'PageDown'
+                    ? 260
+                    : -260
+            el.scrollBy({ top: step, behavior: e.repeat ? 'auto' : 'smooth' })
+          }
+          return
+        }
+        if (e.key.toLowerCase() === 't' && tab !== 'memos') {
+          e.preventDefault()
+          openMemoQuickAdd()
+          return
+        }
         if (e.key === '1') {
           e.preventDefault()
           select('today')
@@ -60,9 +141,12 @@ export default function App() {
           select('history')
         } else if (e.key === '3') {
           e.preventDefault()
+          openMemoQuickAdd()
+        } else if (e.key === '4') {
+          e.preventDefault()
           select('settings')
         } else if (tab === 'today' && data) {
-          if (e.key === 'Enter' && target?.tagName !== 'BUTTON') {
+          if (e.key.toLowerCase() === 'a') {
             e.preventDefault()
             drink('sip')
           } else if (e.key.toLowerCase() === 'c') {
@@ -71,6 +155,9 @@ export default function App() {
           } else if (e.key.toLowerCase() === 'h') {
             e.preventDefault()
             drink('half')
+          } else if (e.key.toLowerCase() === 'r') {
+            e.preventDefault()
+            refill()
           } else if (e.key.toLowerCase() === 'd') {
             e.preventDefault()
             const inDND =
@@ -88,7 +175,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tab, data, drink, remove, setDND, select])
+  }, [tab, data, drink, remove, refill, setDND, select, openMemoQuickAdd])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -112,22 +199,27 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.1 }}
+              className="flex min-h-full flex-col"
             >
               {tab === 'today' && (
                 <TodayView
                   data={data}
                   drink={drink}
                   remove={remove}
+                  refill={refill}
+                  refilling={refilling}
                   setDND={setDND}
                   startMeeting={startMeeting}
                   endMeeting={endMeeting}
                 />
               )}
               {tab === 'history' && <HistoryView data={data} remove={remove} />}
+              {tab === 'memos' && <MemoView memos={data.memos} />}
               {tab === 'settings' && (
                 <SettingsView
                   saved={data.settings}
                   meetings={data.meetings}
+                  windowPos={data.windowPos}
                 />
               )}
             </motion.div>

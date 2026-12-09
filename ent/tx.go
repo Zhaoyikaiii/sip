@@ -14,6 +14,8 @@ type Tx struct {
 	config
 	// IntakeLog is the client for interacting with the IntakeLog builders.
 	IntakeLog *IntakeLogClient
+	// Memo is the client for interacting with the Memo builders.
+	Memo *MemoClient
 	// Setting is the client for interacting with the Setting builders.
 	Setting *SettingClient
 
@@ -148,6 +150,7 @@ func (tx *Tx) Client() *Client {
 
 func (tx *Tx) init() {
 	tx.IntakeLog = NewIntakeLogClient(tx.config)
+	tx.Memo = NewMemoClient(tx.config)
 	tx.Setting = NewSettingClient(tx.config)
 }
 

@@ -9,5 +9,8 @@ import (
 // IntakeLog is the predicate function for intakelog builders.
 type IntakeLog func(*sql.Selector)
 
+// Memo is the predicate function for memo builders.
+type Memo func(*sql.Selector)
+
 // Setting is the predicate function for setting builders.
 type Setting func(*sql.Selector)

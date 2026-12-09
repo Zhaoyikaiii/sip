@@ -8,15 +8,20 @@ import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
+import { Kbd } from '../ui/kbd'
 
 type Mode = 'log' | 'level'
 
 export function CupLevelView({
   data,
   logAmount,
+  refill,
+  refilling,
 }: {
   data: Dashboard
   logAmount: (ml: number) => void
+  refill: () => void
+  refilling: boolean
 }) {
   const { t, format } = useI18n()
   const [open, setOpen] = useState(false)
@@ -105,12 +110,13 @@ export function CupLevelView({
             type="button"
             size="xs"
             variant={empty ? 'secondary' : 'ghost'}
-            disabled={level.isPending || full}
-            onClick={() => level.mutate(capacity)}
+            disabled={level.isPending || refilling || full}
+            onClick={refill}
             className={cn('h-6 gap-1 px-1.5 text-[11px]', empty && 'text-water')}
           >
             <RefreshCw className="h-3 w-3" />
             <span>{t('refill')}</span>
+            <Kbd>R</Kbd>
           </Button>
           <Button
             type="button"

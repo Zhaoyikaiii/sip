@@ -105,26 +105,22 @@ export function MeetingSection({ meetings }: { meetings: Meeting[] }) {
   }
 
   return (
-    <section className="px-3.5 py-3" aria-label={t('meetings')}>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-          {t('meetings')}
-        </span>
+    <section className="px-3 py-2.5" aria-label={t('meetings')}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] text-muted-foreground">{t('meetingHint')}</p>
         {!draft && (
           <Button
             type="button"
             variant="ghost"
             size="xs"
             onClick={() => setDraft(defaultDraft())}
-            className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-6 shrink-0 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
           >
             <Plus className="h-3 w-3" />
             <span>{t('addMeeting')}</span>
           </Button>
         )}
       </div>
-
-      <p className="text-[11px] text-muted-foreground">{t('meetingHint')}</p>
 
       {upcoming.length > 0 ? (
         <div className="mt-2.5 flex flex-col gap-1.5">

@@ -47,6 +47,8 @@ func main() {
 			log.Fatal(err)
 		}
 		engine.SetDeliverer(panel.Remind)
+		engine.SetMemoDeliverer(panel.RemindMemo)
+		engine.SetShortcutController(panel.BindShortcut, panel.SuspendShortcut)
 		workers.Go(func() {
 			for {
 				select {

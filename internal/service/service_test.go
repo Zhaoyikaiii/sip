@@ -168,3 +168,54 @@ func TestLanguageChangeRefreshesTrayAndNextReminder(t *testing.T) {
 		t.Fatalf("reminder: %+v, %v", alert, err)
 	}
 }
+
+func TestGlobalShortcutValidationConflictAndPersistence(t *testing.T) {
+	ctx := t.Context()
+	now := time.Date(2026, 12, 8, 9, 30, 0, 0, time.Local)
+	store, err := db.Open(":memory:", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	var api Hydration
+	engine := Connect(&api, store, func() time.Time { return now })
+
+	bound := "Alt+Shift+S"
+	engine.SetShortcutController(func(next string) error {
+		if next == "Alt+Space" {
+			return db.ValidateShortcut("bad") // simulate conflict error
+		}
+		bound = next
+		return nil
+	}, nil)
+
+	// Bare letter without modifier is rejected.
+	if err := api.SetGlobalShortcut(ctx, "S"); err == nil {
+		t.Fatal("expected bare letter to be rejected")
+	}
+	// OS conflict does not overwrite saved shortcut.
+	if err := api.SetGlobalShortcut(ctx, "Alt+Space"); err == nil {
+		t.Fatal("expected conflict error")
+	}
+	d, _ := api.GetDashboard(ctx)
+	if d.Settings.GlobalShortcut != "Alt+Shift+S" || bound != "Alt+Shift+S" {
+		t.Fatalf("shortcut changed on conflict: %q bound=%q", d.Settings.GlobalShortcut, bound)
+	}
+	// Valid update persists and binds.
+	if err := api.SetGlobalShortcut(ctx, "Ctrl+Alt+W"); err != nil {
+		t.Fatal(err)
+	}
+	d, _ = api.GetDashboard(ctx)
+	if d.Settings.GlobalShortcut != "Ctrl+Alt+W" || bound != "Ctrl+Alt+W" {
+		t.Fatalf("shortcut not saved: %q bound=%q", d.Settings.GlobalShortcut, bound)
+	}
+	// Empty clears shortcut.
+	if err := api.SetGlobalShortcut(ctx, ""); err != nil {
+		t.Fatal(err)
+	}
+	d, _ = api.GetDashboard(ctx)
+	if d.Settings.GlobalShortcut != "" || bound != "" {
+		t.Fatalf("shortcut not cleared: %q bound=%q", d.Settings.GlobalShortcut, bound)
+	}
+}

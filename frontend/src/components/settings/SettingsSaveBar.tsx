@@ -2,10 +2,9 @@ import { Check } from 'lucide-react'
 import { useI18n } from '../../i18n/useI18n'
 import type { ValidationKey } from '../../i18n/types'
 import { cn } from '../../lib/cn'
+import { formatSaveShortcut, formatTabRange } from '../../lib/shortcuts'
 import { Button } from '../ui/button'
 import { Kbd } from '../ui/kbd'
-
-const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent)
 
 interface Props {
   formId?: string
@@ -20,15 +19,28 @@ export function SettingsSaveBar({ formId, error, dirty, saving, discard }: Props
 
   return (
     <div className="sticky bottom-0 z-10 flex h-10 items-center justify-between gap-2 border-t border-border bg-background/95 px-3 backdrop-blur-sm">
-      <span
-        role={error ? 'alert' : undefined}
-        className={cn(
-          'truncate text-[11px]',
-          error ? 'text-destructive' : 'text-muted-foreground',
-        )}
-      >
-        {error ? t(error) : t(dirty ? 'unsaved' : 'synced')}
-      </span>
+      {error || dirty ? (
+        <span
+          role={error ? 'alert' : undefined}
+          className={cn(
+            'truncate text-[11px]',
+            error ? 'text-destructive' : 'text-muted-foreground',
+          )}
+        >
+          {error ? t(error) : t('unsaved')}
+        </span>
+      ) : (
+        <div className="flex min-w-0 items-center gap-2 truncate text-[10.5px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <span>{t('hintSwitchTab')}</span>
+            <Kbd>{formatTabRange(4)}</Kbd>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span>{t('hintScroll')}</span>
+            <Kbd>↑↓</Kbd>
+          </span>
+        </div>
+      )}
 
       <div className="flex shrink-0 items-center gap-1.5">
         {dirty && (
@@ -52,7 +64,7 @@ export function SettingsSaveBar({ formId, error, dirty, saving, discard }: Props
                 : 'shadow-none'
             }
           >
-            {isMac ? '⌘S' : 'Ctrl+S'}
+            {formatSaveShortcut()}
           </Kbd>
         </Button>
       </div>

@@ -132,6 +132,7 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 			rem = profile.CupSizeMl
 		}
 		data.Cup.RemainingML = min(profile.CupSizeMl, rem)
+		data.WindowPos = WindowPos{Saved: profile.HasWindowPos, X: profile.WindowX, Y: profile.WindowY}
 		data.Settings = settingsFrom(profile)
 		data.Timing, err = timingFrom(ctx, c, profile, now)
 		if err != nil {
@@ -154,6 +155,10 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 			return err
 		}
 		data.Records = make([]IntakeLog, 0)
+		data.Memos, err = listMemos(ctx, c)
+		if err != nil {
+			return err
+		}
 		for _, row := range logs {
 			date := time.UnixMilli(row.AtMs).In(now.Location()).Format(time.DateOnly)
 			day := byDate[date]

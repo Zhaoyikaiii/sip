@@ -2,13 +2,18 @@ package tray
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"runtime"
+	"strings"
+	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/google/uuid"
 
 	"sip/assets"
+	"sip/internal/db"
 	"sip/internal/service"
 )
 
@@ -18,12 +23,23 @@ var changed = mygo.NewEvent[bool]("sipChanged")
 // Both the system notification and the reminder flyout open the drink controls.
 var showToday = mygo.NewEvent[bool]("sipShowToday")
 
+// Clicking a memo notification opens the Memo tab.
+var showMemos = mygo.NewEvent[bool]("sipShowMemos")
+
 type Tray struct {
-	icon                                        *mygo.Tray
-	panel                                       *mygo.Window
+	icon                                           *mygo.Tray
+	panel                                          *mygo.Window
 	open, quickSip, quickCup, dndHour, pause, quit *mygo.MenuItem
-	copy                                        *trayCopy
-	quitting                                    bool
+	copy                                           *trayCopy
+	quitting                                       bool
+	positioning                                    bool
+	rememberPos                                    bool
+	windowPos                                      db.WindowPos
+	moveTimer                                      *time.Timer
+	pendingPos                                     *mygo.Point
+	shortcutMu                                     sync.Mutex
+	shortcut                                       string
+	suspended                                      bool
 }
 
 func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
@@ -44,6 +60,48 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 		Width: 388, Height: 528, URL: "/", CornerRadius: 12,
 		Hidden: true, Focusable: true, Shadow: true,
 		BackgroundColor: "light-dark(#fafafa, #111113)",
+	})
+	t.panel.SetMovable(true)
+	persistPos := func(x, y int) {
+		go func() {
+			if err := api.SaveWindowPosition(context.Background(), x, y); err != nil {
+				log.Printf("save window position: %v", err)
+			}
+		}()
+	}
+	t.panel.OnMove(func() {
+		if t.positioning || t.quitting || !t.panel.IsVisible() {
+			return
+		}
+		x, y := t.panel.Position()
+		t.windowPos = db.WindowPos{Saved: true, X: x, Y: y}
+		if !t.rememberPos {
+			return
+		}
+		t.pendingPos = &mygo.Point{X: x, Y: y}
+		if t.moveTimer != nil {
+			t.moveTimer.Stop()
+		}
+		t.moveTimer = time.AfterFunc(250*time.Millisecond, func() {
+			mygo.RunOnMain(func() {
+				if t.pendingPos != nil && t.rememberPos && !t.quitting {
+					p := *t.pendingPos
+					t.pendingPos = nil
+					persistPos(p.X, p.Y)
+				}
+			})
+		})
+	})
+	t.panel.OnHide(func() {
+		if t.moveTimer != nil {
+			t.moveTimer.Stop()
+			t.moveTimer = nil
+		}
+		if t.pendingPos != nil && t.rememberPos && !t.quitting {
+			p := *t.pendingPos
+			t.pendingPos = nil
+			persistPos(p.X, p.Y)
+		}
 	})
 	t.panel.OnClose(func(event *mygo.CloseEvent) {
 		if !t.quitting {
@@ -78,11 +136,7 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 		t.open, mygo.Separator(), t.quickSip, t.quickCup, mygo.Separator(), t.dndHour, t.pause, mygo.Separator(), t.quit,
 	})
 	icon.OnClick(func() {
-		if t.panel.IsVisible() {
-			t.panel.Hide()
-		} else {
-			t.Show()
-		}
+		t.Toggle()
 	})
 	icon.OnRightClick(func() {
 		t.panel.Hide()
@@ -93,12 +147,69 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 	mygo.App.OnNotificationClick(func(id string) {
 		if id == "sip.drink" {
 			t.showDrinkControls()
+		} else if id == "sip.memo" {
+			t.showMemoList()
 		}
 	})
 	mygo.App.OnSecondInstance(func([]string, string) { t.Show() })
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { t.quitting = true })
-	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { icon.Destroy() })
+	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
+		mygo.GlobalShortcut.UnregisterAll()
+		icon.Destroy()
+	})
+	if err := t.BindShortcut(data.Settings.GlobalShortcut); err != nil {
+		log.Printf("register global shortcut %q: %v", data.Settings.GlobalShortcut, err)
+	}
 	return t, nil
+}
+
+func (t *Tray) Toggle() {
+	if t.panel.IsVisible() {
+		t.panel.Hide()
+	} else {
+		t.Show()
+	}
+}
+
+func (t *Tray) BindShortcut(next string) error {
+	next = strings.TrimSpace(next)
+	t.shortcutMu.Lock()
+	defer t.shortcutMu.Unlock()
+	prev := t.shortcut
+	if prev == next && !t.suspended {
+		return nil
+	}
+	if prev != "" {
+		mygo.GlobalShortcut.Unregister(prev)
+	}
+	if next != "" {
+		if err := mygo.GlobalShortcut.RegisterWith(next, mygo.GlobalShortcutOptions{Description: "Toggle Sip"}, t.Toggle); err != nil {
+			if prev != "" && !t.suspended {
+				_ = mygo.GlobalShortcut.RegisterWith(prev, mygo.GlobalShortcutOptions{Description: "Toggle Sip"}, t.Toggle)
+			}
+			return fmt.Errorf("shortcut_conflict: %w", err)
+		}
+	}
+	t.shortcut = next
+	t.suspended = false
+	return nil
+}
+
+func (t *Tray) SuspendShortcut(suspended bool) {
+	t.shortcutMu.Lock()
+	defer t.shortcutMu.Unlock()
+	if t.suspended == suspended {
+		return
+	}
+	t.suspended = suspended
+	if t.shortcut == "" {
+		return
+	}
+	if suspended {
+		mygo.GlobalShortcut.Unregister(t.shortcut)
+	} else {
+		_ = mygo.GlobalShortcut.RegisterWith(t.shortcut, mygo.GlobalShortcutOptions{Description: "Toggle Sip"}, t.Toggle)
+	}
 }
 
 func (t *Tray) Show() {
@@ -107,11 +218,86 @@ func (t *Tray) Show() {
 	if icon.Width > 0 {
 		display = mygo.Screen.DisplayMatching(icon)
 	}
+	displays := mygo.Screen.Displays()
 	width, height := t.panel.Size()
-	p := panelOrigin(icon, display.WorkArea, width, height, runtime.GOOS == "windows")
+	p, _ := resolvePanelOrigin(
+		t.windowPos,
+		t.rememberPos,
+		displays,
+		icon,
+		display,
+		width,
+		height,
+		runtime.GOOS == "windows",
+	)
+	t.positioning = true
 	t.panel.SetPosition(p.X, p.Y)
 	t.panel.Show()
 	t.panel.Focus()
+	t.positioning = false
+}
+
+func rectOverlapArea(a, b mygo.Rectangle) int {
+	x1 := max(a.X, b.X)
+	y1 := max(a.Y, b.Y)
+	x2 := min(a.X+a.Width, b.X+b.Width)
+	y2 := min(a.Y+a.Height, b.Y+b.Height)
+	if x2 <= x1 || y2 <= y1 {
+		return 0
+	}
+	return (x2 - x1) * (y2 - y1)
+}
+
+func pointInRect(x, y int, r mygo.Rectangle) bool {
+	return x >= r.X && x < r.X+r.Width && y >= r.Y && y < r.Y+r.Height
+}
+
+// resolvePanelOrigin restores a remembered window position if it still belongs
+// to a connected display (clamped to its work area), and gracefully falls back
+// to the tray-anchored position when disabled, unset, or after monitor changes.
+func resolvePanelOrigin(
+	saved db.WindowPos,
+	remember bool,
+	displays []mygo.Display,
+	icon mygo.Rectangle,
+	fallbackDisplay mygo.Display,
+	width, height int,
+	windows bool,
+) (mygo.Point, bool) {
+	fallback := panelOrigin(icon, fallbackDisplay.WorkArea, width, height, windows)
+	if !remember || !saved.Saved || width <= 0 || height <= 0 {
+		return fallback, false
+	}
+	savedRect := mygo.Rectangle{X: saved.X, Y: saved.Y, Width: width, Height: height}
+	anchorX, anchorY := saved.X+width/2, saved.Y+min(20, height/2)
+
+	var bestArea *mygo.Rectangle
+	bestOverlap := 0
+	for i := range displays {
+		area := displays[i].WorkArea
+		if area.Width <= 0 || area.Height <= 0 {
+			area = displays[i].Bounds
+		}
+		overlap := rectOverlapArea(savedRect, area)
+		if overlap > bestOverlap || (overlap == bestOverlap && bestArea == nil && pointInRect(anchorX, anchorY, area)) {
+			bestOverlap = overlap
+			cp := area
+			bestArea = &cp
+		}
+	}
+	if bestArea == nil {
+		return fallback, false
+	}
+	minVisible := (width * height) / 4
+	if bestOverlap < minVisible && !pointInRect(anchorX, anchorY, *bestArea) {
+		return fallback, false
+	}
+	maxX := max(bestArea.X, bestArea.X+bestArea.Width-width)
+	maxY := max(bestArea.Y, bestArea.Y+bestArea.Height-height)
+	return mygo.Point{
+		X: max(bestArea.X, min(saved.X, maxX)),
+		Y: max(bestArea.Y, min(saved.Y, maxY)),
+	}, true
 }
 
 func panelOrigin(icon, area mygo.Rectangle, width, height int, windows bool) mygo.Point {
@@ -136,6 +322,8 @@ func panelOrigin(icon, area mygo.Rectangle, width, height int, windows bool) myg
 
 func (t *Tray) apply(d service.Dashboard) {
 	t.copy = copyFor(d.Settings.Language)
+	t.rememberPos = d.Settings.RememberPosition
+	t.windowPos = d.WindowPos
 	t.icon.SetToolTip(t.copy.tooltip(d))
 	t.open.SetLabel(t.copy.open)
 	t.quickSip.SetLabel(t.copy.quickSipLabel(d.Settings.SipSizeML))
@@ -160,6 +348,21 @@ func (t *Tray) showDrinkControls() {
 	t.Show()
 	if err := showToday.Broadcast(true); err != nil {
 		log.Print(err)
+	}
+}
+
+func (t *Tray) showMemoList() {
+	t.Show()
+	if err := showMemos.Broadcast(true); err != nil {
+		log.Print(err)
+	}
+}
+
+func (t *Tray) RemindMemo(ctx context.Context, m db.Memo, language string) {
+	title, body := copyFor(language).memoReminder(m.Text, m.RemindAt)
+	n := mygo.NewNotification(mygo.NotificationOptions{ID: "sip.memo", Title: title, Body: body})
+	if err := n.ShowContext(ctx); err != nil && ctx.Err() == nil {
+		log.Printf("send memo reminder: %v", err)
 	}
 }
 

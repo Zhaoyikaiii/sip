@@ -17,7 +17,9 @@ export interface DailySummary {
 
 export interface Dashboard {
   cup: CupLevel;
+  windowPos: WindowPos;
   meetings: Meeting[];
+  memos: Memo[];
   settings: Settings;
   today: TodayStats;
   week: DailySummary[];
@@ -42,6 +44,15 @@ export interface Meeting {
   reminded?: boolean;
 }
 
+export interface Memo {
+  id: string;
+  text: string;
+  remindAt: number;
+  done: boolean;
+  reminded: boolean;
+  createdAt: number;
+}
+
 export interface Settings {
   language: string;
   cupName: string;
@@ -59,6 +70,8 @@ export interface Settings {
   popupOnRemind: boolean;
   quietWhenGoalMet: boolean;
   preMeetingMinutes: number;
+  globalShortcut: string;
+  rememberPosition: boolean;
 }
 
 export interface Status {
@@ -80,21 +93,40 @@ export interface TodayStats {
   percent: number;
 }
 
+export interface WindowPos {
+  saved: boolean;
+  x: number;
+  y: number;
+}
+
 // ---- Services ----
 
 /** Hydration is the entire IPC surface. The same instance serves the tray. */
 export const Hydration = {
   deleteIntake: bind<[string], void>("Hydration.DeleteIntake", (id: string) => [id]),
   deleteMeeting: bind<[string], void>("Hydration.DeleteMeeting", (id: string) => [id]),
+  deleteMemo: bind<[string], void>("Hydration.DeleteMemo", (id: string) => [id]),
   getDashboard: bind<[], Dashboard>("Hydration.GetDashboard", () => []),
   logDrink: bind<[string, string, number], IntakeLog>("Hydration.LogDrink", (id: string, kind: string, amountML: number) => [id, kind, amountML]),
+  /** ResetWindowPosition clears the saved position so the panel re-anchors to the tray icon. */
+  resetWindowPosition: bind<[], void>("Hydration.ResetWindowPosition", () => []),
   saveMeeting: bind<[Meeting], void>("Hydration.SaveMeeting", (meeting: Meeting) => [meeting]),
+  saveMemo: bind<[Memo], Memo>("Hydration.SaveMemo", (memo: Memo) => [memo]),
   saveSettings: bind<[Settings], void>("Hydration.SaveSettings", (prefs: Settings) => [prefs]),
+  /** SaveWindowPosition persists the panel's last user-chosen screen coordinates. */
+  saveWindowPosition: bind<[number, number], void>("Hydration.SaveWindowPosition", (x: number, y: number) => [x, y]),
   setCupLevel: bind<[number], void>("Hydration.SetCupLevel", (ml: number) => [ml]),
   /** SetDoNotDisturb sets timed DND (>0 minutes), rest-of-today DND (-1), or resumes (0). */
   setDoNotDisturb: bind<[number], void>("Hydration.SetDoNotDisturb", (minutes: number) => [minutes]),
+  /** SetGlobalShortcut binds the OS hotkey first, then persists it if registration succeeds. */
+  setGlobalShortcut: bind<[string], void>("Hydration.SetGlobalShortcut", (shortcut: string) => [shortcut]),
   /** SetLanguage commits the header selection independently of the settings form. */
   setLanguage: bind<[string], void>("Hydration.SetLanguage", (lang: string) => [lang]),
+  /** SetRememberPosition toggles remembering the panel's last dragged position across sessions. */
+  setRememberPosition: bind<[boolean], void>("Hydration.SetRememberPosition", (enabled: boolean) => [enabled]),
+  /** SuspendGlobalShortcut pauses or restores the active global hotkey while recording a new one. */
+  suspendGlobalShortcut: bind<[boolean], void>("Hydration.SuspendGlobalShortcut", (suspended: boolean) => [suspended]),
+  toggleMemo: bind<[string], void>("Hydration.ToggleMemo", (id: string) => [id]),
   togglePause: bind<[], void>("Hydration.TogglePause", () => []),
 } as const;
 
@@ -106,4 +138,6 @@ export const events = {
   sipChanged: event<boolean>("sipChanged"),
   /** Both the system notification and the reminder flyout open the drink controls. */
   sipShowToday: event<boolean>("sipShowToday"),
+  /** Clicking a memo notification opens the Memo tab. */
+  sipShowMemos: event<boolean>("sipShowMemos"),
 } as const;

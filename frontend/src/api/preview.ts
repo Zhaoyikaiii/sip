@@ -1,4 +1,4 @@
-import type { DailySummary, Dashboard, IntakeLog, Meeting, Settings } from './generated'
+import type { DailySummary, Dashboard, IntakeLog, Meeting, Memo, Settings } from './generated'
 import { dayOffset, localDay } from '../lib/format'
 import { validate } from '../lib/validation'
 import { isLocale } from '../i18n/types'
@@ -44,6 +44,8 @@ export const preview = {
     }
     return {
       meetings: d.meetings,
+      memos: d.memos ?? [],
+      windowPos: { saved: false, x: 0, y: 0 },
       cup: { remainingML: Math.min(d.settings.cupSizeML, Math.max(0, d.remainingML)) },
       settings: d.settings,
       week,
@@ -122,6 +124,51 @@ export const preview = {
     })
   },
 
+  async saveMemo(memo: Memo): Promise<Memo> {
+    const d = read()
+    const text = memo.text.trim()
+    if (!text) throw new Error('Invalid memo')
+    const now = Date.now()
+    const existing = (d.memos ?? []).find((m) => m.id === memo.id)
+    const saved: Memo = existing
+      ? {
+          ...existing,
+          text,
+          remindAt: memo.remindAt,
+          done: memo.done,
+          reminded: memo.remindAt === 0 || memo.remindAt > now ? false : existing.reminded,
+        }
+      : {
+          id: memo.id,
+          text,
+          remindAt: memo.remindAt,
+          done: false,
+          reminded: false,
+          createdAt: now,
+        }
+    const memos = [...(d.memos ?? []).filter((m) => m.id !== memo.id), saved].sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1
+      if (!a.done) {
+        if ((a.remindAt > 0) !== (b.remindAt > 0)) return a.remindAt > 0 ? -1 : 1
+        if (a.remindAt > 0 && a.remindAt !== b.remindAt) return a.remindAt - b.remindAt
+      }
+      return b.createdAt - a.createdAt
+    })
+    write({ ...d, memos })
+    return saved
+  },
+
+  async toggleMemo(id: string) {
+    const d = read()
+    const memos = (d.memos ?? []).map((m) => (m.id === id ? { ...m, done: !m.done } : m))
+    write({ ...d, memos })
+  },
+
+  async deleteMemo(id: string) {
+    const d = read()
+    write({ ...d, memos: (d.memos ?? []).filter((m) => m.id !== id) })
+  },
+
   async deleteIntake(id: string) {
     const d = read()
     const row = d.records.find((r) => r.id === id)
@@ -158,6 +205,22 @@ export const preview = {
     const d = read()
     write({ ...d, settings: { ...d.settings, language } })
   },
+
+  async setGlobalShortcut(shortcut: string) {
+    const d = read()
+    write({ ...d, settings: { ...d.settings, globalShortcut: shortcut.trim() } })
+  },
+
+  async suspendGlobalShortcut(_suspended: boolean) {},
+
+  async setRememberPosition(enabled: boolean) {
+    const d = read()
+    write({ ...d, settings: { ...d.settings, rememberPosition: enabled } })
+  },
+
+  async saveWindowPosition(_x: number, _y: number) {},
+
+  async resetWindowPosition() {},
 
   async togglePause() {
     const d = read()

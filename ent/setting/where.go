@@ -128,6 +128,31 @@ func PreMeetingMinutes(v int) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldPreMeetingMinutes, v))
 }
 
+// GlobalShortcut applies equality check predicate on the "global_shortcut" field. It's identical to GlobalShortcutEQ.
+func GlobalShortcut(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldGlobalShortcut, v))
+}
+
+// RememberPosition applies equality check predicate on the "remember_position" field. It's identical to RememberPositionEQ.
+func RememberPosition(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldRememberPosition, v))
+}
+
+// HasWindowPos applies equality check predicate on the "has_window_pos" field. It's identical to HasWindowPosEQ.
+func HasWindowPos(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldHasWindowPos, v))
+}
+
+// WindowX applies equality check predicate on the "window_x" field. It's identical to WindowXEQ.
+func WindowX(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldWindowX, v))
+}
+
+// WindowY applies equality check predicate on the "window_y" field. It's identical to WindowYEQ.
+func WindowY(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldWindowY, v))
+}
+
 // PausedOn applies equality check predicate on the "paused_on" field. It's identical to PausedOnEQ.
 func PausedOn(v string) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldPausedOn, v))
@@ -776,6 +801,171 @@ func PreMeetingMinutesLT(v int) predicate.Setting {
 // PreMeetingMinutesLTE applies the LTE predicate on the "pre_meeting_minutes" field.
 func PreMeetingMinutesLTE(v int) predicate.Setting {
 	return predicate.Setting(sql.FieldLTE(FieldPreMeetingMinutes, v))
+}
+
+// GlobalShortcutEQ applies the EQ predicate on the "global_shortcut" field.
+func GlobalShortcutEQ(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutNEQ applies the NEQ predicate on the "global_shortcut" field.
+func GlobalShortcutNEQ(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutIn applies the In predicate on the "global_shortcut" field.
+func GlobalShortcutIn(vs ...string) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldGlobalShortcut, vs...))
+}
+
+// GlobalShortcutNotIn applies the NotIn predicate on the "global_shortcut" field.
+func GlobalShortcutNotIn(vs ...string) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldGlobalShortcut, vs...))
+}
+
+// GlobalShortcutGT applies the GT predicate on the "global_shortcut" field.
+func GlobalShortcutGT(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutGTE applies the GTE predicate on the "global_shortcut" field.
+func GlobalShortcutGTE(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutLT applies the LT predicate on the "global_shortcut" field.
+func GlobalShortcutLT(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutLTE applies the LTE predicate on the "global_shortcut" field.
+func GlobalShortcutLTE(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutContains applies the Contains predicate on the "global_shortcut" field.
+func GlobalShortcutContains(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldContains(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutHasPrefix applies the HasPrefix predicate on the "global_shortcut" field.
+func GlobalShortcutHasPrefix(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldHasPrefix(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutHasSuffix applies the HasSuffix predicate on the "global_shortcut" field.
+func GlobalShortcutHasSuffix(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldHasSuffix(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutEqualFold applies the EqualFold predicate on the "global_shortcut" field.
+func GlobalShortcutEqualFold(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldEqualFold(FieldGlobalShortcut, v))
+}
+
+// GlobalShortcutContainsFold applies the ContainsFold predicate on the "global_shortcut" field.
+func GlobalShortcutContainsFold(v string) predicate.Setting {
+	return predicate.Setting(sql.FieldContainsFold(FieldGlobalShortcut, v))
+}
+
+// RememberPositionEQ applies the EQ predicate on the "remember_position" field.
+func RememberPositionEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldRememberPosition, v))
+}
+
+// RememberPositionNEQ applies the NEQ predicate on the "remember_position" field.
+func RememberPositionNEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldRememberPosition, v))
+}
+
+// HasWindowPosEQ applies the EQ predicate on the "has_window_pos" field.
+func HasWindowPosEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldHasWindowPos, v))
+}
+
+// HasWindowPosNEQ applies the NEQ predicate on the "has_window_pos" field.
+func HasWindowPosNEQ(v bool) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldHasWindowPos, v))
+}
+
+// WindowXEQ applies the EQ predicate on the "window_x" field.
+func WindowXEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldWindowX, v))
+}
+
+// WindowXNEQ applies the NEQ predicate on the "window_x" field.
+func WindowXNEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldWindowX, v))
+}
+
+// WindowXIn applies the In predicate on the "window_x" field.
+func WindowXIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldWindowX, vs...))
+}
+
+// WindowXNotIn applies the NotIn predicate on the "window_x" field.
+func WindowXNotIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldWindowX, vs...))
+}
+
+// WindowXGT applies the GT predicate on the "window_x" field.
+func WindowXGT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldWindowX, v))
+}
+
+// WindowXGTE applies the GTE predicate on the "window_x" field.
+func WindowXGTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldWindowX, v))
+}
+
+// WindowXLT applies the LT predicate on the "window_x" field.
+func WindowXLT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldWindowX, v))
+}
+
+// WindowXLTE applies the LTE predicate on the "window_x" field.
+func WindowXLTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldWindowX, v))
+}
+
+// WindowYEQ applies the EQ predicate on the "window_y" field.
+func WindowYEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldWindowY, v))
+}
+
+// WindowYNEQ applies the NEQ predicate on the "window_y" field.
+func WindowYNEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldWindowY, v))
+}
+
+// WindowYIn applies the In predicate on the "window_y" field.
+func WindowYIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldWindowY, vs...))
+}
+
+// WindowYNotIn applies the NotIn predicate on the "window_y" field.
+func WindowYNotIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldWindowY, vs...))
+}
+
+// WindowYGT applies the GT predicate on the "window_y" field.
+func WindowYGT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldWindowY, v))
+}
+
+// WindowYGTE applies the GTE predicate on the "window_y" field.
+func WindowYGTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldWindowY, v))
+}
+
+// WindowYLT applies the LT predicate on the "window_y" field.
+func WindowYLT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldWindowY, v))
+}
+
+// WindowYLTE applies the LTE predicate on the "window_y" field.
+func WindowYLTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldWindowY, v))
 }
 
 // PausedOnEQ applies the EQ predicate on the "paused_on" field.

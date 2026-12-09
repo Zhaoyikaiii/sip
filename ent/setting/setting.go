@@ -45,6 +45,16 @@ const (
 	FieldQuietWhenGoalMet = "quiet_when_goal_met"
 	// FieldPreMeetingMinutes holds the string denoting the pre_meeting_minutes field in the database.
 	FieldPreMeetingMinutes = "pre_meeting_minutes"
+	// FieldGlobalShortcut holds the string denoting the global_shortcut field in the database.
+	FieldGlobalShortcut = "global_shortcut"
+	// FieldRememberPosition holds the string denoting the remember_position field in the database.
+	FieldRememberPosition = "remember_position"
+	// FieldHasWindowPos holds the string denoting the has_window_pos field in the database.
+	FieldHasWindowPos = "has_window_pos"
+	// FieldWindowX holds the string denoting the window_x field in the database.
+	FieldWindowX = "window_x"
+	// FieldWindowY holds the string denoting the window_y field in the database.
+	FieldWindowY = "window_y"
 	// FieldPausedOn holds the string denoting the paused_on field in the database.
 	FieldPausedOn = "paused_on"
 	// FieldDndUntilMs holds the string denoting the dnd_until_ms field in the database.
@@ -82,6 +92,11 @@ var Columns = []string{
 	FieldPopupOnRemind,
 	FieldQuietWhenGoalMet,
 	FieldPreMeetingMinutes,
+	FieldGlobalShortcut,
+	FieldRememberPosition,
+	FieldHasWindowPos,
+	FieldWindowX,
+	FieldWindowY,
 	FieldPausedOn,
 	FieldDndUntilMs,
 	FieldBaselineMs,
@@ -120,6 +135,18 @@ var (
 	DefaultQuietWhenGoalMet bool
 	// DefaultPreMeetingMinutes holds the default value on creation for the "pre_meeting_minutes" field.
 	DefaultPreMeetingMinutes int
+	// DefaultGlobalShortcut holds the default value on creation for the "global_shortcut" field.
+	DefaultGlobalShortcut string
+	// GlobalShortcutValidator is a validator for the "global_shortcut" field. It is called by the builders before save.
+	GlobalShortcutValidator func(string) error
+	// DefaultRememberPosition holds the default value on creation for the "remember_position" field.
+	DefaultRememberPosition bool
+	// DefaultHasWindowPos holds the default value on creation for the "has_window_pos" field.
+	DefaultHasWindowPos bool
+	// DefaultWindowX holds the default value on creation for the "window_x" field.
+	DefaultWindowX int
+	// DefaultWindowY holds the default value on creation for the "window_y" field.
+	DefaultWindowY int
 	// DefaultPausedOn holds the default value on creation for the "paused_on" field.
 	DefaultPausedOn string
 	// DefaultDndUntilMs holds the default value on creation for the "dnd_until_ms" field.
@@ -244,6 +271,31 @@ func ByQuietWhenGoalMet(opts ...sql.OrderTermOption) OrderOption {
 // ByPreMeetingMinutes orders the results by the pre_meeting_minutes field.
 func ByPreMeetingMinutes(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPreMeetingMinutes, opts...).ToFunc()
+}
+
+// ByGlobalShortcut orders the results by the global_shortcut field.
+func ByGlobalShortcut(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldGlobalShortcut, opts...).ToFunc()
+}
+
+// ByRememberPosition orders the results by the remember_position field.
+func ByRememberPosition(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRememberPosition, opts...).ToFunc()
+}
+
+// ByHasWindowPos orders the results by the has_window_pos field.
+func ByHasWindowPos(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHasWindowPos, opts...).ToFunc()
+}
+
+// ByWindowX orders the results by the window_x field.
+func ByWindowX(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWindowX, opts...).ToFunc()
+}
+
+// ByWindowY orders the results by the window_y field.
+func ByWindowY(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWindowY, opts...).ToFunc()
 }
 
 // ByPausedOn orders the results by the paused_on field.

@@ -23,7 +23,7 @@ export function TabsTrigger({
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'inline-flex h-6 items-center justify-center rounded-[5px] px-2.5 text-[12px] font-medium text-muted-foreground transition-all select-none hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/35 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs',
+        'inline-flex h-6 items-center justify-center rounded-[5px] px-2 text-[12px] font-medium text-muted-foreground transition-all select-none hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/35 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs',
         className,
       )}
       {...props}

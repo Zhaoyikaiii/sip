@@ -295,6 +295,90 @@ func (_u *SettingUpdate) AddPreMeetingMinutes(v int) *SettingUpdate {
 	return _u
 }
 
+// SetGlobalShortcut sets the "global_shortcut" field.
+func (_u *SettingUpdate) SetGlobalShortcut(v string) *SettingUpdate {
+	_u.mutation.SetGlobalShortcut(v)
+	return _u
+}
+
+// SetNillableGlobalShortcut sets the "global_shortcut" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableGlobalShortcut(v *string) *SettingUpdate {
+	if v != nil {
+		_u.SetGlobalShortcut(*v)
+	}
+	return _u
+}
+
+// SetRememberPosition sets the "remember_position" field.
+func (_u *SettingUpdate) SetRememberPosition(v bool) *SettingUpdate {
+	_u.mutation.SetRememberPosition(v)
+	return _u
+}
+
+// SetNillableRememberPosition sets the "remember_position" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableRememberPosition(v *bool) *SettingUpdate {
+	if v != nil {
+		_u.SetRememberPosition(*v)
+	}
+	return _u
+}
+
+// SetHasWindowPos sets the "has_window_pos" field.
+func (_u *SettingUpdate) SetHasWindowPos(v bool) *SettingUpdate {
+	_u.mutation.SetHasWindowPos(v)
+	return _u
+}
+
+// SetNillableHasWindowPos sets the "has_window_pos" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableHasWindowPos(v *bool) *SettingUpdate {
+	if v != nil {
+		_u.SetHasWindowPos(*v)
+	}
+	return _u
+}
+
+// SetWindowX sets the "window_x" field.
+func (_u *SettingUpdate) SetWindowX(v int) *SettingUpdate {
+	_u.mutation.ResetWindowX()
+	_u.mutation.SetWindowX(v)
+	return _u
+}
+
+// SetNillableWindowX sets the "window_x" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableWindowX(v *int) *SettingUpdate {
+	if v != nil {
+		_u.SetWindowX(*v)
+	}
+	return _u
+}
+
+// AddWindowX adds value to the "window_x" field.
+func (_u *SettingUpdate) AddWindowX(v int) *SettingUpdate {
+	_u.mutation.AddWindowX(v)
+	return _u
+}
+
+// SetWindowY sets the "window_y" field.
+func (_u *SettingUpdate) SetWindowY(v int) *SettingUpdate {
+	_u.mutation.ResetWindowY()
+	_u.mutation.SetWindowY(v)
+	return _u
+}
+
+// SetNillableWindowY sets the "window_y" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableWindowY(v *int) *SettingUpdate {
+	if v != nil {
+		_u.SetWindowY(*v)
+	}
+	return _u
+}
+
+// AddWindowY adds value to the "window_y" field.
+func (_u *SettingUpdate) AddWindowY(v int) *SettingUpdate {
+	_u.mutation.AddWindowY(v)
+	return _u
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_u *SettingUpdate) SetPausedOn(v string) *SettingUpdate {
 	_u.mutation.SetPausedOn(v)
@@ -486,6 +570,11 @@ func (_u *SettingUpdate) check() error {
 			return &ValidationError{Name: "interval_minutes", err: fmt.Errorf(`ent: validator failed for field "Setting.interval_minutes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.GlobalShortcut(); ok {
+		if err := setting.GlobalShortcutValidator(v); err != nil {
+			return &ValidationError{Name: "global_shortcut", err: fmt.Errorf(`ent: validator failed for field "Setting.global_shortcut": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -566,6 +655,27 @@ func (_u *SettingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedPreMeetingMinutes(); ok {
 		_spec.AddField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.GlobalShortcut(); ok {
+		_spec.SetField(setting.FieldGlobalShortcut, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RememberPosition(); ok {
+		_spec.SetField(setting.FieldRememberPosition, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.HasWindowPos(); ok {
+		_spec.SetField(setting.FieldHasWindowPos, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.WindowX(); ok {
+		_spec.SetField(setting.FieldWindowX, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWindowX(); ok {
+		_spec.AddField(setting.FieldWindowX, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.WindowY(); ok {
+		_spec.SetField(setting.FieldWindowY, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWindowY(); ok {
+		_spec.AddField(setting.FieldWindowY, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)
@@ -894,6 +1004,90 @@ func (_u *SettingUpdateOne) AddPreMeetingMinutes(v int) *SettingUpdateOne {
 	return _u
 }
 
+// SetGlobalShortcut sets the "global_shortcut" field.
+func (_u *SettingUpdateOne) SetGlobalShortcut(v string) *SettingUpdateOne {
+	_u.mutation.SetGlobalShortcut(v)
+	return _u
+}
+
+// SetNillableGlobalShortcut sets the "global_shortcut" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableGlobalShortcut(v *string) *SettingUpdateOne {
+	if v != nil {
+		_u.SetGlobalShortcut(*v)
+	}
+	return _u
+}
+
+// SetRememberPosition sets the "remember_position" field.
+func (_u *SettingUpdateOne) SetRememberPosition(v bool) *SettingUpdateOne {
+	_u.mutation.SetRememberPosition(v)
+	return _u
+}
+
+// SetNillableRememberPosition sets the "remember_position" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableRememberPosition(v *bool) *SettingUpdateOne {
+	if v != nil {
+		_u.SetRememberPosition(*v)
+	}
+	return _u
+}
+
+// SetHasWindowPos sets the "has_window_pos" field.
+func (_u *SettingUpdateOne) SetHasWindowPos(v bool) *SettingUpdateOne {
+	_u.mutation.SetHasWindowPos(v)
+	return _u
+}
+
+// SetNillableHasWindowPos sets the "has_window_pos" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableHasWindowPos(v *bool) *SettingUpdateOne {
+	if v != nil {
+		_u.SetHasWindowPos(*v)
+	}
+	return _u
+}
+
+// SetWindowX sets the "window_x" field.
+func (_u *SettingUpdateOne) SetWindowX(v int) *SettingUpdateOne {
+	_u.mutation.ResetWindowX()
+	_u.mutation.SetWindowX(v)
+	return _u
+}
+
+// SetNillableWindowX sets the "window_x" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableWindowX(v *int) *SettingUpdateOne {
+	if v != nil {
+		_u.SetWindowX(*v)
+	}
+	return _u
+}
+
+// AddWindowX adds value to the "window_x" field.
+func (_u *SettingUpdateOne) AddWindowX(v int) *SettingUpdateOne {
+	_u.mutation.AddWindowX(v)
+	return _u
+}
+
+// SetWindowY sets the "window_y" field.
+func (_u *SettingUpdateOne) SetWindowY(v int) *SettingUpdateOne {
+	_u.mutation.ResetWindowY()
+	_u.mutation.SetWindowY(v)
+	return _u
+}
+
+// SetNillableWindowY sets the "window_y" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableWindowY(v *int) *SettingUpdateOne {
+	if v != nil {
+		_u.SetWindowY(*v)
+	}
+	return _u
+}
+
+// AddWindowY adds value to the "window_y" field.
+func (_u *SettingUpdateOne) AddWindowY(v int) *SettingUpdateOne {
+	_u.mutation.AddWindowY(v)
+	return _u
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_u *SettingUpdateOne) SetPausedOn(v string) *SettingUpdateOne {
 	_u.mutation.SetPausedOn(v)
@@ -1098,6 +1292,11 @@ func (_u *SettingUpdateOne) check() error {
 			return &ValidationError{Name: "interval_minutes", err: fmt.Errorf(`ent: validator failed for field "Setting.interval_minutes": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.GlobalShortcut(); ok {
+		if err := setting.GlobalShortcutValidator(v); err != nil {
+			return &ValidationError{Name: "global_shortcut", err: fmt.Errorf(`ent: validator failed for field "Setting.global_shortcut": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -1195,6 +1394,27 @@ func (_u *SettingUpdateOne) sqlSave(ctx context.Context) (_node *Setting, err er
 	}
 	if value, ok := _u.mutation.AddedPreMeetingMinutes(); ok {
 		_spec.AddField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.GlobalShortcut(); ok {
+		_spec.SetField(setting.FieldGlobalShortcut, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RememberPosition(); ok {
+		_spec.SetField(setting.FieldRememberPosition, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.HasWindowPos(); ok {
+		_spec.SetField(setting.FieldHasWindowPos, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.WindowX(); ok {
+		_spec.SetField(setting.FieldWindowX, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWindowX(); ok {
+		_spec.AddField(setting.FieldWindowX, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.WindowY(); ok {
+		_spec.SetField(setting.FieldWindowY, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWindowY(); ok {
+		_spec.AddField(setting.FieldWindowY, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)

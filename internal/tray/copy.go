@@ -16,6 +16,7 @@ type trayCopy struct {
 	reminderTitleMet, reminderBodyMet                      string
 	preMeeting, meeting, preTitle                          string
 	preBody, preBodyTitled                                 string
+	memoTitle                                              string
 	cupSingular, cupPlural                                 string
 	failureTitle, failureBody                              string
 }
@@ -26,6 +27,7 @@ var english = trayCopy{
 	preTitle:      "Meeting coming up",
 	preBody:       "Meeting at %s — grab a sip of water before it starts.",
 	preBodyTitled: "%s at %s — grab a sip of water before it starts.",
+	memoTitle:     "Memo reminder",
 	open:          "Open Sip",
 	quickSip:      "Take a sip (+%d ml)",
 	quickCup:      "Log a cup (+%d ml)",
@@ -62,6 +64,7 @@ var chinese = trayCopy{
 	preTitle:      "即将开会",
 	preBody:       "%s 有会议，趁现在喝口水吧。",
 	preBodyTitled: "%s 有「%s」，趁现在喝口水吧。",
+	memoTitle:     "备忘提醒",
 	open:          "打开 Sip",
 	quickSip:      "喝一口 (+%d ml)",
 	quickCup:      "记一整杯 (+%d ml)",
@@ -170,4 +173,11 @@ func (c *trayCopy) reminder(a service.ReminderAlert) (title, body string) {
 		unit = c.cupSingular
 	}
 	return c.reminderTitle, fmt.Sprintf(c.reminderBodyRemaining, a.RemainingML, a.RemainingCups, unit)
+}
+
+func (c *trayCopy) memoReminder(text string, remindAt int64) (title, body string) {
+	if remindAt > 0 {
+		return c.memoTitle, fmt.Sprintf("%s · %s", formatClock(remindAt), text)
+	}
+	return c.memoTitle, text
 }

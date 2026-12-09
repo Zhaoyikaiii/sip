@@ -13,7 +13,7 @@ export function HydrationHero({ data }: { data: Dashboard }) {
   const fillPercent = Math.min(100, Math.max(0, today.percent))
 
   return (
-    <section className="px-3.5 py-3" aria-label={t('intake')}>
+    <section className="px-3.5 py-2.5" aria-label={t('intake')}>
       <div className="flex items-baseline justify-between gap-3">
         <div className="flex items-baseline gap-1.5">
           <strong className="text-[30px] font-semibold leading-none tracking-[-0.04em] text-foreground">

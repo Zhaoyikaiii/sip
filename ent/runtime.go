@@ -4,6 +4,7 @@ package ent
 
 import (
 	"sip/ent/intakelog"
+	"sip/ent/memo"
 	"sip/ent/schema"
 	"sip/ent/setting"
 )
@@ -31,6 +32,56 @@ func init() {
 	// intakelog.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	intakelog.IDValidator = func() func(string) error {
 		validators := intakelogDescID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(id string) error {
+			for _, fn := range fns {
+				if err := fn(id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	memoFields := schema.Memo{}.Fields()
+	_ = memoFields
+	// memoDescText is the schema descriptor for text field.
+	memoDescText := memoFields[1].Descriptor()
+	// memo.TextValidator is a validator for the "text" field. It is called by the builders before save.
+	memo.TextValidator = func() func(string) error {
+		validators := memoDescText.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(text string) error {
+			for _, fn := range fns {
+				if err := fn(text); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// memoDescRemindAtMs is the schema descriptor for remind_at_ms field.
+	memoDescRemindAtMs := memoFields[2].Descriptor()
+	// memo.DefaultRemindAtMs holds the default value on creation for the remind_at_ms field.
+	memo.DefaultRemindAtMs = memoDescRemindAtMs.Default.(int64)
+	// memoDescDone is the schema descriptor for done field.
+	memoDescDone := memoFields[3].Descriptor()
+	// memo.DefaultDone holds the default value on creation for the done field.
+	memo.DefaultDone = memoDescDone.Default.(bool)
+	// memoDescReminded is the schema descriptor for reminded field.
+	memoDescReminded := memoFields[4].Descriptor()
+	// memo.DefaultReminded holds the default value on creation for the reminded field.
+	memo.DefaultReminded = memoDescReminded.Default.(bool)
+	// memoDescID is the schema descriptor for id field.
+	memoDescID := memoFields[0].Descriptor()
+	// memo.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	memo.IDValidator = func() func(string) error {
+		validators := memoDescID.Validators
 		fns := [...]func(string) error{
 			validators[0].(func(string) error),
 			validators[1].(func(string) error),
@@ -94,20 +145,42 @@ func init() {
 	settingDescPreMeetingMinutes := settingFields[16].Descriptor()
 	// setting.DefaultPreMeetingMinutes holds the default value on creation for the pre_meeting_minutes field.
 	setting.DefaultPreMeetingMinutes = settingDescPreMeetingMinutes.Default.(int)
+	// settingDescGlobalShortcut is the schema descriptor for global_shortcut field.
+	settingDescGlobalShortcut := settingFields[17].Descriptor()
+	// setting.DefaultGlobalShortcut holds the default value on creation for the global_shortcut field.
+	setting.DefaultGlobalShortcut = settingDescGlobalShortcut.Default.(string)
+	// setting.GlobalShortcutValidator is a validator for the "global_shortcut" field. It is called by the builders before save.
+	setting.GlobalShortcutValidator = settingDescGlobalShortcut.Validators[0].(func(string) error)
+	// settingDescRememberPosition is the schema descriptor for remember_position field.
+	settingDescRememberPosition := settingFields[18].Descriptor()
+	// setting.DefaultRememberPosition holds the default value on creation for the remember_position field.
+	setting.DefaultRememberPosition = settingDescRememberPosition.Default.(bool)
+	// settingDescHasWindowPos is the schema descriptor for has_window_pos field.
+	settingDescHasWindowPos := settingFields[19].Descriptor()
+	// setting.DefaultHasWindowPos holds the default value on creation for the has_window_pos field.
+	setting.DefaultHasWindowPos = settingDescHasWindowPos.Default.(bool)
+	// settingDescWindowX is the schema descriptor for window_x field.
+	settingDescWindowX := settingFields[20].Descriptor()
+	// setting.DefaultWindowX holds the default value on creation for the window_x field.
+	setting.DefaultWindowX = settingDescWindowX.Default.(int)
+	// settingDescWindowY is the schema descriptor for window_y field.
+	settingDescWindowY := settingFields[21].Descriptor()
+	// setting.DefaultWindowY holds the default value on creation for the window_y field.
+	setting.DefaultWindowY = settingDescWindowY.Default.(int)
 	// settingDescPausedOn is the schema descriptor for paused_on field.
-	settingDescPausedOn := settingFields[17].Descriptor()
+	settingDescPausedOn := settingFields[22].Descriptor()
 	// setting.DefaultPausedOn holds the default value on creation for the paused_on field.
 	setting.DefaultPausedOn = settingDescPausedOn.Default.(string)
 	// settingDescDndUntilMs is the schema descriptor for dnd_until_ms field.
-	settingDescDndUntilMs := settingFields[18].Descriptor()
+	settingDescDndUntilMs := settingFields[23].Descriptor()
 	// setting.DefaultDndUntilMs holds the default value on creation for the dnd_until_ms field.
 	setting.DefaultDndUntilMs = settingDescDndUntilMs.Default.(int64)
 	// settingDescRemainingMl is the schema descriptor for remaining_ml field.
-	settingDescRemainingMl := settingFields[20].Descriptor()
+	settingDescRemainingMl := settingFields[25].Descriptor()
 	// setting.DefaultRemainingMl holds the default value on creation for the remaining_ml field.
 	setting.DefaultRemainingMl = settingDescRemainingMl.Default.(int)
 	// settingDescMeetingResumeMs is the schema descriptor for meeting_resume_ms field.
-	settingDescMeetingResumeMs := settingFields[21].Descriptor()
+	settingDescMeetingResumeMs := settingFields[26].Descriptor()
 	// setting.DefaultMeetingResumeMs holds the default value on creation for the meeting_resume_ms field.
 	setting.DefaultMeetingResumeMs = settingDescMeetingResumeMs.Default.(int64)
 	// settingDescID is the schema descriptor for id field.

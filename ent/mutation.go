@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sip/ent/intakelog"
+	"sip/ent/memo"
 	"sip/ent/predicate"
 	"sip/ent/schema"
 	"sip/ent/setting"
@@ -26,6 +27,7 @@ const (
 
 	// Node types.
 	TypeIntakeLog = "IntakeLog"
+	TypeMemo      = "Memo"
 	TypeSetting   = "Setting"
 )
 
@@ -592,6 +594,623 @@ func (m *IntakeLogMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown IntakeLog edge %s", name)
 }
 
+// MemoMutation represents an operation that mutates the Memo nodes in the graph.
+type MemoMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *string
+	text             *string
+	remind_at_ms     *int64
+	addremind_at_ms  *int64
+	_done            *bool
+	reminded         *bool
+	created_at_ms    *int64
+	addcreated_at_ms *int64
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*Memo, error)
+	predicates       []predicate.Memo
+}
+
+var _ ent.Mutation = (*MemoMutation)(nil)
+
+// memoOption allows management of the mutation configuration using functional options.
+type memoOption func(*MemoMutation)
+
+// newMemoMutation creates new mutation for the Memo entity.
+func newMemoMutation(c config, op Op, opts ...memoOption) *MemoMutation {
+	m := &MemoMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeMemo,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withMemoID sets the ID field of the mutation.
+func withMemoID(id string) memoOption {
+	return func(m *MemoMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Memo
+		)
+		m.oldValue = func(ctx context.Context) (*Memo, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Memo.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withMemo sets the old Memo of the mutation.
+func withMemo(node *Memo) memoOption {
+	return func(m *MemoMutation) {
+		m.oldValue = func(context.Context) (*Memo, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m MemoMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m MemoMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Memo entities.
+func (m *MemoMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *MemoMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *MemoMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Memo.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetText sets the "text" field.
+func (m *MemoMutation) SetText(s string) {
+	m.text = &s
+}
+
+// Text returns the value of the "text" field in the mutation.
+func (m *MemoMutation) Text() (r string, exists bool) {
+	v := m.text
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldText returns the old "text" field's value of the Memo entity.
+// If the Memo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MemoMutation) OldText(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldText is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldText requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldText: %w", err)
+	}
+	return oldValue.Text, nil
+}
+
+// ResetText resets all changes to the "text" field.
+func (m *MemoMutation) ResetText() {
+	m.text = nil
+}
+
+// SetRemindAtMs sets the "remind_at_ms" field.
+func (m *MemoMutation) SetRemindAtMs(i int64) {
+	m.remind_at_ms = &i
+	m.addremind_at_ms = nil
+}
+
+// RemindAtMs returns the value of the "remind_at_ms" field in the mutation.
+func (m *MemoMutation) RemindAtMs() (r int64, exists bool) {
+	v := m.remind_at_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemindAtMs returns the old "remind_at_ms" field's value of the Memo entity.
+// If the Memo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MemoMutation) OldRemindAtMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemindAtMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemindAtMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemindAtMs: %w", err)
+	}
+	return oldValue.RemindAtMs, nil
+}
+
+// AddRemindAtMs adds i to the "remind_at_ms" field.
+func (m *MemoMutation) AddRemindAtMs(i int64) {
+	if m.addremind_at_ms != nil {
+		*m.addremind_at_ms += i
+	} else {
+		m.addremind_at_ms = &i
+	}
+}
+
+// AddedRemindAtMs returns the value that was added to the "remind_at_ms" field in this mutation.
+func (m *MemoMutation) AddedRemindAtMs() (r int64, exists bool) {
+	v := m.addremind_at_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRemindAtMs resets all changes to the "remind_at_ms" field.
+func (m *MemoMutation) ResetRemindAtMs() {
+	m.remind_at_ms = nil
+	m.addremind_at_ms = nil
+}
+
+// SetDone sets the "done" field.
+func (m *MemoMutation) SetDone(b bool) {
+	m._done = &b
+}
+
+// Done returns the value of the "done" field in the mutation.
+func (m *MemoMutation) Done() (r bool, exists bool) {
+	v := m._done
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDone returns the old "done" field's value of the Memo entity.
+// If the Memo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MemoMutation) OldDone(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDone: %w", err)
+	}
+	return oldValue.Done, nil
+}
+
+// ResetDone resets all changes to the "done" field.
+func (m *MemoMutation) ResetDone() {
+	m._done = nil
+}
+
+// SetReminded sets the "reminded" field.
+func (m *MemoMutation) SetReminded(b bool) {
+	m.reminded = &b
+}
+
+// Reminded returns the value of the "reminded" field in the mutation.
+func (m *MemoMutation) Reminded() (r bool, exists bool) {
+	v := m.reminded
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReminded returns the old "reminded" field's value of the Memo entity.
+// If the Memo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MemoMutation) OldReminded(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReminded is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReminded requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReminded: %w", err)
+	}
+	return oldValue.Reminded, nil
+}
+
+// ResetReminded resets all changes to the "reminded" field.
+func (m *MemoMutation) ResetReminded() {
+	m.reminded = nil
+}
+
+// SetCreatedAtMs sets the "created_at_ms" field.
+func (m *MemoMutation) SetCreatedAtMs(i int64) {
+	m.created_at_ms = &i
+	m.addcreated_at_ms = nil
+}
+
+// CreatedAtMs returns the value of the "created_at_ms" field in the mutation.
+func (m *MemoMutation) CreatedAtMs() (r int64, exists bool) {
+	v := m.created_at_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAtMs returns the old "created_at_ms" field's value of the Memo entity.
+// If the Memo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *MemoMutation) OldCreatedAtMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAtMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAtMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAtMs: %w", err)
+	}
+	return oldValue.CreatedAtMs, nil
+}
+
+// AddCreatedAtMs adds i to the "created_at_ms" field.
+func (m *MemoMutation) AddCreatedAtMs(i int64) {
+	if m.addcreated_at_ms != nil {
+		*m.addcreated_at_ms += i
+	} else {
+		m.addcreated_at_ms = &i
+	}
+}
+
+// AddedCreatedAtMs returns the value that was added to the "created_at_ms" field in this mutation.
+func (m *MemoMutation) AddedCreatedAtMs() (r int64, exists bool) {
+	v := m.addcreated_at_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCreatedAtMs resets all changes to the "created_at_ms" field.
+func (m *MemoMutation) ResetCreatedAtMs() {
+	m.created_at_ms = nil
+	m.addcreated_at_ms = nil
+}
+
+// Where appends a list predicates to the MemoMutation builder.
+func (m *MemoMutation) Where(ps ...predicate.Memo) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the MemoMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *MemoMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Memo, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *MemoMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *MemoMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Memo).
+func (m *MemoMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *MemoMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.text != nil {
+		fields = append(fields, memo.FieldText)
+	}
+	if m.remind_at_ms != nil {
+		fields = append(fields, memo.FieldRemindAtMs)
+	}
+	if m._done != nil {
+		fields = append(fields, memo.FieldDone)
+	}
+	if m.reminded != nil {
+		fields = append(fields, memo.FieldReminded)
+	}
+	if m.created_at_ms != nil {
+		fields = append(fields, memo.FieldCreatedAtMs)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *MemoMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case memo.FieldText:
+		return m.Text()
+	case memo.FieldRemindAtMs:
+		return m.RemindAtMs()
+	case memo.FieldDone:
+		return m.Done()
+	case memo.FieldReminded:
+		return m.Reminded()
+	case memo.FieldCreatedAtMs:
+		return m.CreatedAtMs()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *MemoMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case memo.FieldText:
+		return m.OldText(ctx)
+	case memo.FieldRemindAtMs:
+		return m.OldRemindAtMs(ctx)
+	case memo.FieldDone:
+		return m.OldDone(ctx)
+	case memo.FieldReminded:
+		return m.OldReminded(ctx)
+	case memo.FieldCreatedAtMs:
+		return m.OldCreatedAtMs(ctx)
+	}
+	return nil, fmt.Errorf("unknown Memo field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MemoMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case memo.FieldText:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetText(v)
+		return nil
+	case memo.FieldRemindAtMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemindAtMs(v)
+		return nil
+	case memo.FieldDone:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDone(v)
+		return nil
+	case memo.FieldReminded:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReminded(v)
+		return nil
+	case memo.FieldCreatedAtMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAtMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Memo field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *MemoMutation) AddedFields() []string {
+	var fields []string
+	if m.addremind_at_ms != nil {
+		fields = append(fields, memo.FieldRemindAtMs)
+	}
+	if m.addcreated_at_ms != nil {
+		fields = append(fields, memo.FieldCreatedAtMs)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *MemoMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case memo.FieldRemindAtMs:
+		return m.AddedRemindAtMs()
+	case memo.FieldCreatedAtMs:
+		return m.AddedCreatedAtMs()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *MemoMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case memo.FieldRemindAtMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRemindAtMs(v)
+		return nil
+	case memo.FieldCreatedAtMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCreatedAtMs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Memo numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *MemoMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *MemoMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *MemoMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown Memo nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *MemoMutation) ResetField(name string) error {
+	switch name {
+	case memo.FieldText:
+		m.ResetText()
+		return nil
+	case memo.FieldRemindAtMs:
+		m.ResetRemindAtMs()
+		return nil
+	case memo.FieldDone:
+		m.ResetDone()
+		return nil
+	case memo.FieldReminded:
+		m.ResetReminded()
+		return nil
+	case memo.FieldCreatedAtMs:
+		m.ResetCreatedAtMs()
+		return nil
+	}
+	return fmt.Errorf("unknown Memo field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *MemoMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *MemoMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *MemoMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *MemoMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *MemoMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *MemoMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *MemoMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown Memo unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *MemoMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown Memo edge %s", name)
+}
+
 // SettingMutation represents an operation that mutates the Setting nodes in the graph.
 type SettingMutation struct {
 	config
@@ -620,6 +1239,13 @@ type SettingMutation struct {
 	quiet_when_goal_met    *bool
 	pre_meeting_minutes    *int
 	addpre_meeting_minutes *int
+	global_shortcut        *string
+	remember_position      *bool
+	has_window_pos         *bool
+	window_x               *int
+	addwindow_x            *int
+	window_y               *int
+	addwindow_y            *int
 	paused_on              *string
 	dnd_until_ms           *int64
 	adddnd_until_ms        *int64
@@ -1438,6 +2064,226 @@ func (m *SettingMutation) ResetPreMeetingMinutes() {
 	m.addpre_meeting_minutes = nil
 }
 
+// SetGlobalShortcut sets the "global_shortcut" field.
+func (m *SettingMutation) SetGlobalShortcut(s string) {
+	m.global_shortcut = &s
+}
+
+// GlobalShortcut returns the value of the "global_shortcut" field in the mutation.
+func (m *SettingMutation) GlobalShortcut() (r string, exists bool) {
+	v := m.global_shortcut
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGlobalShortcut returns the old "global_shortcut" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldGlobalShortcut(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGlobalShortcut is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGlobalShortcut requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGlobalShortcut: %w", err)
+	}
+	return oldValue.GlobalShortcut, nil
+}
+
+// ResetGlobalShortcut resets all changes to the "global_shortcut" field.
+func (m *SettingMutation) ResetGlobalShortcut() {
+	m.global_shortcut = nil
+}
+
+// SetRememberPosition sets the "remember_position" field.
+func (m *SettingMutation) SetRememberPosition(b bool) {
+	m.remember_position = &b
+}
+
+// RememberPosition returns the value of the "remember_position" field in the mutation.
+func (m *SettingMutation) RememberPosition() (r bool, exists bool) {
+	v := m.remember_position
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRememberPosition returns the old "remember_position" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldRememberPosition(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRememberPosition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRememberPosition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRememberPosition: %w", err)
+	}
+	return oldValue.RememberPosition, nil
+}
+
+// ResetRememberPosition resets all changes to the "remember_position" field.
+func (m *SettingMutation) ResetRememberPosition() {
+	m.remember_position = nil
+}
+
+// SetHasWindowPos sets the "has_window_pos" field.
+func (m *SettingMutation) SetHasWindowPos(b bool) {
+	m.has_window_pos = &b
+}
+
+// HasWindowPos returns the value of the "has_window_pos" field in the mutation.
+func (m *SettingMutation) HasWindowPos() (r bool, exists bool) {
+	v := m.has_window_pos
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHasWindowPos returns the old "has_window_pos" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldHasWindowPos(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHasWindowPos is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHasWindowPos requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHasWindowPos: %w", err)
+	}
+	return oldValue.HasWindowPos, nil
+}
+
+// ResetHasWindowPos resets all changes to the "has_window_pos" field.
+func (m *SettingMutation) ResetHasWindowPos() {
+	m.has_window_pos = nil
+}
+
+// SetWindowX sets the "window_x" field.
+func (m *SettingMutation) SetWindowX(i int) {
+	m.window_x = &i
+	m.addwindow_x = nil
+}
+
+// WindowX returns the value of the "window_x" field in the mutation.
+func (m *SettingMutation) WindowX() (r int, exists bool) {
+	v := m.window_x
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowX returns the old "window_x" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldWindowX(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowX is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowX requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowX: %w", err)
+	}
+	return oldValue.WindowX, nil
+}
+
+// AddWindowX adds i to the "window_x" field.
+func (m *SettingMutation) AddWindowX(i int) {
+	if m.addwindow_x != nil {
+		*m.addwindow_x += i
+	} else {
+		m.addwindow_x = &i
+	}
+}
+
+// AddedWindowX returns the value that was added to the "window_x" field in this mutation.
+func (m *SettingMutation) AddedWindowX() (r int, exists bool) {
+	v := m.addwindow_x
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWindowX resets all changes to the "window_x" field.
+func (m *SettingMutation) ResetWindowX() {
+	m.window_x = nil
+	m.addwindow_x = nil
+}
+
+// SetWindowY sets the "window_y" field.
+func (m *SettingMutation) SetWindowY(i int) {
+	m.window_y = &i
+	m.addwindow_y = nil
+}
+
+// WindowY returns the value of the "window_y" field in the mutation.
+func (m *SettingMutation) WindowY() (r int, exists bool) {
+	v := m.window_y
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindowY returns the old "window_y" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldWindowY(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindowY is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindowY requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindowY: %w", err)
+	}
+	return oldValue.WindowY, nil
+}
+
+// AddWindowY adds i to the "window_y" field.
+func (m *SettingMutation) AddWindowY(i int) {
+	if m.addwindow_y != nil {
+		*m.addwindow_y += i
+	} else {
+		m.addwindow_y = &i
+	}
+}
+
+// AddedWindowY returns the value that was added to the "window_y" field in this mutation.
+func (m *SettingMutation) AddedWindowY() (r int, exists bool) {
+	v := m.addwindow_y
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetWindowY resets all changes to the "window_y" field.
+func (m *SettingMutation) ResetWindowY() {
+	m.window_y = nil
+	m.addwindow_y = nil
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (m *SettingMutation) SetPausedOn(s string) {
 	m.paused_on = &s
@@ -1833,7 +2679,7 @@ func (m *SettingMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SettingMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 28)
 	if m.language != nil {
 		fields = append(fields, setting.FieldLanguage)
 	}
@@ -1881,6 +2727,21 @@ func (m *SettingMutation) Fields() []string {
 	}
 	if m.pre_meeting_minutes != nil {
 		fields = append(fields, setting.FieldPreMeetingMinutes)
+	}
+	if m.global_shortcut != nil {
+		fields = append(fields, setting.FieldGlobalShortcut)
+	}
+	if m.remember_position != nil {
+		fields = append(fields, setting.FieldRememberPosition)
+	}
+	if m.has_window_pos != nil {
+		fields = append(fields, setting.FieldHasWindowPos)
+	}
+	if m.window_x != nil {
+		fields = append(fields, setting.FieldWindowX)
+	}
+	if m.window_y != nil {
+		fields = append(fields, setting.FieldWindowY)
 	}
 	if m.paused_on != nil {
 		fields = append(fields, setting.FieldPausedOn)
@@ -1943,6 +2804,16 @@ func (m *SettingMutation) Field(name string) (ent.Value, bool) {
 		return m.QuietWhenGoalMet()
 	case setting.FieldPreMeetingMinutes:
 		return m.PreMeetingMinutes()
+	case setting.FieldGlobalShortcut:
+		return m.GlobalShortcut()
+	case setting.FieldRememberPosition:
+		return m.RememberPosition()
+	case setting.FieldHasWindowPos:
+		return m.HasWindowPos()
+	case setting.FieldWindowX:
+		return m.WindowX()
+	case setting.FieldWindowY:
+		return m.WindowY()
 	case setting.FieldPausedOn:
 		return m.PausedOn()
 	case setting.FieldDndUntilMs:
@@ -1998,6 +2869,16 @@ func (m *SettingMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldQuietWhenGoalMet(ctx)
 	case setting.FieldPreMeetingMinutes:
 		return m.OldPreMeetingMinutes(ctx)
+	case setting.FieldGlobalShortcut:
+		return m.OldGlobalShortcut(ctx)
+	case setting.FieldRememberPosition:
+		return m.OldRememberPosition(ctx)
+	case setting.FieldHasWindowPos:
+		return m.OldHasWindowPos(ctx)
+	case setting.FieldWindowX:
+		return m.OldWindowX(ctx)
+	case setting.FieldWindowY:
+		return m.OldWindowY(ctx)
 	case setting.FieldPausedOn:
 		return m.OldPausedOn(ctx)
 	case setting.FieldDndUntilMs:
@@ -2133,6 +3014,41 @@ func (m *SettingMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetPreMeetingMinutes(v)
 		return nil
+	case setting.FieldGlobalShortcut:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGlobalShortcut(v)
+		return nil
+	case setting.FieldRememberPosition:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRememberPosition(v)
+		return nil
+	case setting.FieldHasWindowPos:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHasWindowPos(v)
+		return nil
+	case setting.FieldWindowX:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowX(v)
+		return nil
+	case setting.FieldWindowY:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindowY(v)
+		return nil
 	case setting.FieldPausedOn:
 		v, ok := value.(string)
 		if !ok {
@@ -2208,6 +3124,12 @@ func (m *SettingMutation) AddedFields() []string {
 	if m.addpre_meeting_minutes != nil {
 		fields = append(fields, setting.FieldPreMeetingMinutes)
 	}
+	if m.addwindow_x != nil {
+		fields = append(fields, setting.FieldWindowX)
+	}
+	if m.addwindow_y != nil {
+		fields = append(fields, setting.FieldWindowY)
+	}
 	if m.adddnd_until_ms != nil {
 		fields = append(fields, setting.FieldDndUntilMs)
 	}
@@ -2240,6 +3162,10 @@ func (m *SettingMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedIntervalMinutes()
 	case setting.FieldPreMeetingMinutes:
 		return m.AddedPreMeetingMinutes()
+	case setting.FieldWindowX:
+		return m.AddedWindowX()
+	case setting.FieldWindowY:
+		return m.AddedWindowY()
 	case setting.FieldDndUntilMs:
 		return m.AddedDndUntilMs()
 	case setting.FieldBaselineMs:
@@ -2298,6 +3224,20 @@ func (m *SettingMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddPreMeetingMinutes(v)
+		return nil
+	case setting.FieldWindowX:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWindowX(v)
+		return nil
+	case setting.FieldWindowY:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddWindowY(v)
 		return nil
 	case setting.FieldDndUntilMs:
 		v, ok := value.(int64)
@@ -2410,6 +3350,21 @@ func (m *SettingMutation) ResetField(name string) error {
 		return nil
 	case setting.FieldPreMeetingMinutes:
 		m.ResetPreMeetingMinutes()
+		return nil
+	case setting.FieldGlobalShortcut:
+		m.ResetGlobalShortcut()
+		return nil
+	case setting.FieldRememberPosition:
+		m.ResetRememberPosition()
+		return nil
+	case setting.FieldHasWindowPos:
+		m.ResetHasWindowPos()
+		return nil
+	case setting.FieldWindowX:
+		m.ResetWindowX()
+		return nil
+	case setting.FieldWindowY:
+		m.ResetWindowY()
 		return nil
 	case setting.FieldPausedOn:
 		m.ResetPausedOn()

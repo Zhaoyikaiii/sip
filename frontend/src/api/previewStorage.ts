@@ -1,4 +1,4 @@
-import type { IntakeLog, Meeting, Settings } from './generated'
+import type { IntakeLog, Meeting, Memo, Settings } from './generated'
 import { dayOffset } from '../lib/format'
 import { validate } from '../lib/validation'
 
@@ -20,10 +20,13 @@ const defaults: Settings = {
   popupOnRemind: false,
   quietWhenGoalMet: true,
   preMeetingMinutes: 15,
+  globalShortcut: 'Alt+Shift+S',
+  rememberPosition: false,
 }
 
 export interface Preview {
   meetings: Meeting[]
+  memos: Memo[]
   resumeAfter: number
   remainingML: number
   settings: Settings
@@ -60,6 +63,7 @@ function seed(): Preview {
     settings: { ...defaults },
     records,
     meetings: [],
+    memos: [],
     remainingML: defaults.cupSizeML,
     resumeAfter: 0,
     goals: { '0001-01-01': 2000 },
@@ -90,6 +94,8 @@ export function read(): Preview {
         Array.isArray(parsed.records) &&
         parsed.goals
       ) {
+        parsed.memos ??= []
+        parsed.settings.rememberPosition ??= false
         memory = parsed
         return parsed
       }

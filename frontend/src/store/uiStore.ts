@@ -2,9 +2,10 @@ import { create } from 'zustand'
 import type { Settings } from '../api/generated'
 import type { Locale } from '../i18n/types'
 
-export type Tab = 'today' | 'history' | 'settings'
+export type Tab = 'today' | 'history' | 'memos' | 'settings'
+export type SettingsGroupId = 'cup' | 'hours' | 'reminders' | 'meetings' | 'shortcuts'
 export type Theme = 'system' | 'light' | 'dark'
-export type SettingsDraft = Partial<Omit<Settings, 'language'>>
+export type SettingsDraft = Partial<Omit<Settings, 'language' | 'globalShortcut' | 'rememberPosition'>>
 
 type ToastContent =
   | { key: 'logged'; amount: number; undo: string }
@@ -20,21 +21,37 @@ type ToastContent =
         | 'dndFailed'
         | 'meetingStarted'
         | 'meetingEnded'
+        | 'cupRefilled'
+        | 'memoAdded'
     }
+
+export interface SipCombo {
+  count: number
+  totalML: number
+  serial: number
+}
 
 interface UI {
   tab: Tab
+  settingsGroup: SettingsGroupId | null
+  memoFocusSerial: number
   theme: Theme
   locale: Locale
   toast: (ToastContent & { serial: number }) | null
+  sipCombo: SipCombo | null
   draft: SettingsDraft
   select: (tab: Tab) => void
+  openMemoQuickAdd: () => void
+  setSettingsGroup: (group: SettingsGroupId | null) => void
+  openSettingsGroup: (group: SettingsGroupId) => void
   setTheme: (theme: Theme) => void
   setLocale: (locale: Locale) => void
   patchDraft: (changes: SettingsDraft) => void
   clearDraft: () => void
   notify: (content: ToastContent) => void
   dismiss: () => void
+  bumpSipCombo: (sips: number, amountML: number) => void
+  clearSipCombo: () => void
 }
 
 function savedTheme(): Theme {
@@ -54,14 +71,22 @@ export function applyTheme(theme: Theme, dark: boolean) {
 }
 
 let serial = 0
+let comboSerial = 0
 let timeout: ReturnType<typeof setTimeout>
+let comboTimeout: ReturnType<typeof setTimeout>
 export const useUI = create<UI>((set) => ({
   tab: 'today',
+  settingsGroup: null,
+  memoFocusSerial: 0,
   theme: savedTheme(),
   locale: 'en',
   toast: null,
+  sipCombo: null,
   draft: {},
-  select: (tab) => set({ tab }),
+  select: (tab) => set((state) => ({ tab, settingsGroup: tab === 'settings' ? state.settingsGroup : null })),
+  openMemoQuickAdd: () => set((state) => ({ tab: 'memos', settingsGroup: null, memoFocusSerial: state.memoFocusSerial + 1 })),
+  setSettingsGroup: (settingsGroup) => set({ settingsGroup }),
+  openSettingsGroup: (settingsGroup) => set({ tab: 'settings', settingsGroup }),
   setTheme: (theme) => {
     try {
       localStorage.setItem('sip.appearance', theme)
@@ -81,5 +106,20 @@ export const useUI = create<UI>((set) => ({
   dismiss: () => {
     clearTimeout(timeout)
     set({ toast: null })
+  },
+  bumpSipCombo: (sips, amountML) => {
+    clearTimeout(comboTimeout)
+    set((state) => ({
+      sipCombo: {
+        count: (state.sipCombo?.count ?? 0) + sips,
+        totalML: (state.sipCombo?.totalML ?? 0) + amountML,
+        serial: ++comboSerial,
+      },
+    }))
+    comboTimeout = setTimeout(() => set({ sipCombo: null }), 2200)
+  },
+  clearSipCombo: () => {
+    clearTimeout(comboTimeout)
+    set({ sipCombo: null })
   },
 }))

@@ -1,10 +1,11 @@
 import { useI18n } from '../../i18n/useI18n'
+import { formatTabShortcut } from '../../lib/shortcuts'
 import { useUI, type Tab } from '../../store/uiStore'
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs'
 import { AppearanceMenu } from './AppearanceMenu'
 import { LanguageToggle } from './LanguageToggle'
 
-const pages: readonly Tab[] = ['today', 'history', 'settings']
+const pages: readonly Tab[] = ['today', 'history', 'memos', 'settings']
 
 export function Header({ savedLanguage }: { savedLanguage?: string }) {
   const { t } = useI18n()
@@ -12,28 +13,33 @@ export function Header({ savedLanguage }: { savedLanguage?: string }) {
   const select = useUI((s) => s.select)
 
   return (
-    <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+    <header className="app-drag flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border px-3 select-none">
       <button
         type="button"
         aria-label={t('home')}
         onClick={() => select('today')}
-        className="inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="app-no-drag inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-foreground transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
         <img src="/sip.svg" alt="" className="h-5 w-5 rounded-[5px]" />
         <span className="text-[13px] font-semibold tracking-tight">Sip</span>
       </button>
 
-      <Tabs value={tab} onValueChange={(v) => select(v as Tab)}>
+      <Tabs value={tab} onValueChange={(v) => select(v as Tab)} className="app-no-drag">
         <TabsList aria-label={t('navigation')}>
-          {pages.map((id) => (
-            <TabsTrigger key={id} value={id} id={'tab-' + id}>
+          {pages.map((id, i) => (
+            <TabsTrigger
+              key={id}
+              value={id}
+              id={'tab-' + id}
+              title={`${t(id)} (${formatTabShortcut(i + 1)})`}
+            >
               {t(id)}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
-      <div className="flex items-center gap-0.5">
+      <div className="app-no-drag flex items-center gap-0.5">
         <LanguageToggle saved={savedLanguage} />
         <AppearanceMenu />
       </div>

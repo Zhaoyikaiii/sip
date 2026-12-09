@@ -31,6 +31,50 @@ func TestPanelPositionAcrossDisplays(t *testing.T) {
 	}
 }
 
+func TestRememberPositionMultiMonitorAndFallback(t *testing.T) {
+	primary := mygo.Display{
+		ID:       1,
+		Primary:  true,
+		Bounds:   mygo.Rectangle{X: 0, Y: 0, Width: 1920, Height: 1080},
+		WorkArea: mygo.Rectangle{X: 0, Y: 0, Width: 1920, Height: 1040},
+	}
+	leftMonitor := mygo.Display{
+		ID:       2,
+		Bounds:   mygo.Rectangle{X: -1920, Y: 0, Width: 1920, Height: 1080},
+		WorkArea: mygo.Rectangle{X: -1920, Y: 0, Width: 1920, Height: 1040},
+	}
+	icon := mygo.Rectangle{X: 1750, Y: 1050, Width: 24, Height: 24}
+	const w, h = 388, 528
+	fallback := panelOrigin(icon, primary.WorkArea, w, h, true)
+
+	// 1. Disabled -> always uses tray fallback even if position is saved.
+	got, used := resolvePanelOrigin(db.WindowPos{Saved: true, X: 200, Y: 200}, false, []mygo.Display{primary}, icon, primary, w, h, true)
+	if used || got != fallback {
+		t.Fatalf("disabled remember: got %+v used=%v, want %+v", got, used, fallback)
+	}
+
+	// 2. Saved position on secondary left monitor (negative X) restores faithfully.
+	savedLeft := db.WindowPos{Saved: true, X: -900, Y: 180}
+	got, used = resolvePanelOrigin(savedLeft, true, []mygo.Display{primary, leftMonitor}, icon, primary, w, h, true)
+	if !used || got != (mygo.Point{X: -900, Y: 180}) {
+		t.Fatalf("left monitor restore: got %+v used=%v", got, used)
+	}
+
+	// 3. Secondary monitor unplugged -> gracefully falls back to tray on primary monitor.
+	got, used = resolvePanelOrigin(savedLeft, true, []mygo.Display{primary}, icon, primary, w, h, true)
+	if used || got != fallback {
+		t.Fatalf("unplugged monitor fallback: got %+v used=%v, want %+v", got, used, fallback)
+	}
+
+	// 4. Partially clipped by taskbar/resolution shrink -> clamped cleanly into work area.
+	clipped := db.WindowPos{Saved: true, X: 1700, Y: 600}
+	got, used = resolvePanelOrigin(clipped, true, []mygo.Display{primary}, icon, primary, w, h, true)
+	wantClamped := mygo.Point{X: 1920 - w, Y: 1040 - h}
+	if !used || got != wantClamped {
+		t.Fatalf("clamped restore: got %+v used=%v, want %+v", got, used, wantClamped)
+	}
+}
+
 func TestPreMeetingNotificationCopy(t *testing.T) {
 	start := time.Date(2026, 12, 9, 14, 0, 0, 0, time.Local).UnixMilli()
 	for _, tc := range []struct{ lang, title, meeting, wantTitle, wantBody string }{

@@ -12,8 +12,8 @@ export function WeekStrip({ data }: { data: Dashboard }) {
   const select = useUI((s) => s.select)
 
   return (
-    <section className="px-3.5 py-3">
-      <div className="mb-2.5 flex items-center justify-between">
+    <section className="px-3.5 py-2.5">
+      <div className="mb-2 flex items-center justify-between">
         <div className="flex items-baseline gap-2">
           <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
             {t('lastWeek')}

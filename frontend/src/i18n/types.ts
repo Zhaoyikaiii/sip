@@ -27,7 +27,6 @@ export type ValidationKey =
 export type TextKey =
   | ValidationKey
   | 'oneSip'
-  | 'twoSips'
   | 'smallSip'
   | 'customDrink'
   | 'quickLog'
@@ -60,6 +59,27 @@ export type TextKey =
   | 'nextMeeting'
   | 'quickMeeting30'
   | 'quickMeeting60'
+  | 'shortcutSection'
+  | 'togglePanelShortcut'
+  | 'togglePanelShortcutHint'
+  | 'recordShortcut'
+  | 'pressShortcut'
+  | 'clearShortcut'
+  | 'shortcutNeedModifier'
+  | 'shortcutConflict'
+  | 'hintSwitchTab'
+  | 'hintScroll'
+  | 'groupCupGoal'
+  | 'groupWorkHours'
+  | 'groupReminders'
+  | 'groupMeetings'
+  | 'groupShortcuts'
+  | 'shortcutUnset'
+  | 'rememberPosition'
+  | 'rememberPositionHint'
+  | 'positionRemembered'
+  | 'positionFollowTray'
+  | 'resetPosition'
   | 'meetings'
   | 'start'
   | 'end'
@@ -68,13 +88,30 @@ export type TextKey =
   | 'cancelMeeting'
   | 'level'
   | 'refill'
+  | 'cupRefilled'
   | 'invalidEnd'
   | 'title'
   | 'home'
   | 'navigation'
   | 'today'
   | 'history'
+  | 'memos'
   | 'settings'
+  | 'memoPlaceholder'
+  | 'memoAdded'
+  | 'memoRemind15'
+  | 'memoRemind30'
+  | 'memoRemind60'
+  | 'memoRemindCustom'
+  | 'memoRemindNone'
+  | 'memoEmptyTitle'
+  | 'memoEmptyHint'
+  | 'memoTomorrow'
+  | 'memoDoneSection'
+  | 'memoKeyHint'
+  | 'memoNoAlarm'
+  | 'memoReminded'
+  | 'memoQuickEntry'
   | 'todayHeading'
   | 'historyHeading'
   | 'settingsHeading'
@@ -169,6 +206,9 @@ export interface Dictionary {
     approxCups(count: number): string
     minutes(count: number): string
     hours(count: number): string
+    everyMinutes(minutes: number): string
+    daysPerWeek(count: number): string
+    upcomingMeetings(count: number): string
     reminderIn(minutes: number): string
     dndFor(minutes: number): string
     meetingEndsAt(time: string): string

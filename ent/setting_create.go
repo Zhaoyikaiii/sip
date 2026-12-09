@@ -148,6 +148,76 @@ func (_c *SettingCreate) SetNillablePreMeetingMinutes(v *int) *SettingCreate {
 	return _c
 }
 
+// SetGlobalShortcut sets the "global_shortcut" field.
+func (_c *SettingCreate) SetGlobalShortcut(v string) *SettingCreate {
+	_c.mutation.SetGlobalShortcut(v)
+	return _c
+}
+
+// SetNillableGlobalShortcut sets the "global_shortcut" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableGlobalShortcut(v *string) *SettingCreate {
+	if v != nil {
+		_c.SetGlobalShortcut(*v)
+	}
+	return _c
+}
+
+// SetRememberPosition sets the "remember_position" field.
+func (_c *SettingCreate) SetRememberPosition(v bool) *SettingCreate {
+	_c.mutation.SetRememberPosition(v)
+	return _c
+}
+
+// SetNillableRememberPosition sets the "remember_position" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableRememberPosition(v *bool) *SettingCreate {
+	if v != nil {
+		_c.SetRememberPosition(*v)
+	}
+	return _c
+}
+
+// SetHasWindowPos sets the "has_window_pos" field.
+func (_c *SettingCreate) SetHasWindowPos(v bool) *SettingCreate {
+	_c.mutation.SetHasWindowPos(v)
+	return _c
+}
+
+// SetNillableHasWindowPos sets the "has_window_pos" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableHasWindowPos(v *bool) *SettingCreate {
+	if v != nil {
+		_c.SetHasWindowPos(*v)
+	}
+	return _c
+}
+
+// SetWindowX sets the "window_x" field.
+func (_c *SettingCreate) SetWindowX(v int) *SettingCreate {
+	_c.mutation.SetWindowX(v)
+	return _c
+}
+
+// SetNillableWindowX sets the "window_x" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableWindowX(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetWindowX(*v)
+	}
+	return _c
+}
+
+// SetWindowY sets the "window_y" field.
+func (_c *SettingCreate) SetWindowY(v int) *SettingCreate {
+	_c.mutation.SetWindowY(v)
+	return _c
+}
+
+// SetNillableWindowY sets the "window_y" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableWindowY(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetWindowY(*v)
+	}
+	return _c
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_c *SettingCreate) SetPausedOn(v string) *SettingCreate {
 	_c.mutation.SetPausedOn(v)
@@ -279,6 +349,26 @@ func (_c *SettingCreate) defaults() {
 		v := setting.DefaultPreMeetingMinutes
 		_c.mutation.SetPreMeetingMinutes(v)
 	}
+	if _, ok := _c.mutation.GlobalShortcut(); !ok {
+		v := setting.DefaultGlobalShortcut
+		_c.mutation.SetGlobalShortcut(v)
+	}
+	if _, ok := _c.mutation.RememberPosition(); !ok {
+		v := setting.DefaultRememberPosition
+		_c.mutation.SetRememberPosition(v)
+	}
+	if _, ok := _c.mutation.HasWindowPos(); !ok {
+		v := setting.DefaultHasWindowPos
+		_c.mutation.SetHasWindowPos(v)
+	}
+	if _, ok := _c.mutation.WindowX(); !ok {
+		v := setting.DefaultWindowX
+		_c.mutation.SetWindowX(v)
+	}
+	if _, ok := _c.mutation.WindowY(); !ok {
+		v := setting.DefaultWindowY
+		_c.mutation.SetWindowY(v)
+	}
 	if _, ok := _c.mutation.PausedOn(); !ok {
 		v := setting.DefaultPausedOn
 		_c.mutation.SetPausedOn(v)
@@ -381,6 +471,26 @@ func (_c *SettingCreate) check() error {
 	}
 	if _, ok := _c.mutation.PreMeetingMinutes(); !ok {
 		return &ValidationError{Name: "pre_meeting_minutes", err: errors.New(`ent: missing required field "Setting.pre_meeting_minutes"`)}
+	}
+	if _, ok := _c.mutation.GlobalShortcut(); !ok {
+		return &ValidationError{Name: "global_shortcut", err: errors.New(`ent: missing required field "Setting.global_shortcut"`)}
+	}
+	if v, ok := _c.mutation.GlobalShortcut(); ok {
+		if err := setting.GlobalShortcutValidator(v); err != nil {
+			return &ValidationError{Name: "global_shortcut", err: fmt.Errorf(`ent: validator failed for field "Setting.global_shortcut": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.RememberPosition(); !ok {
+		return &ValidationError{Name: "remember_position", err: errors.New(`ent: missing required field "Setting.remember_position"`)}
+	}
+	if _, ok := _c.mutation.HasWindowPos(); !ok {
+		return &ValidationError{Name: "has_window_pos", err: errors.New(`ent: missing required field "Setting.has_window_pos"`)}
+	}
+	if _, ok := _c.mutation.WindowX(); !ok {
+		return &ValidationError{Name: "window_x", err: errors.New(`ent: missing required field "Setting.window_x"`)}
+	}
+	if _, ok := _c.mutation.WindowY(); !ok {
+		return &ValidationError{Name: "window_y", err: errors.New(`ent: missing required field "Setting.window_y"`)}
 	}
 	if _, ok := _c.mutation.PausedOn(); !ok {
 		return &ValidationError{Name: "paused_on", err: errors.New(`ent: missing required field "Setting.paused_on"`)}
@@ -500,6 +610,26 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.PreMeetingMinutes(); ok {
 		_spec.SetField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
 		_node.PreMeetingMinutes = value
+	}
+	if value, ok := _c.mutation.GlobalShortcut(); ok {
+		_spec.SetField(setting.FieldGlobalShortcut, field.TypeString, value)
+		_node.GlobalShortcut = value
+	}
+	if value, ok := _c.mutation.RememberPosition(); ok {
+		_spec.SetField(setting.FieldRememberPosition, field.TypeBool, value)
+		_node.RememberPosition = value
+	}
+	if value, ok := _c.mutation.HasWindowPos(); ok {
+		_spec.SetField(setting.FieldHasWindowPos, field.TypeBool, value)
+		_node.HasWindowPos = value
+	}
+	if value, ok := _c.mutation.WindowX(); ok {
+		_spec.SetField(setting.FieldWindowX, field.TypeInt, value)
+		_node.WindowX = value
+	}
+	if value, ok := _c.mutation.WindowY(); ok {
+		_spec.SetField(setting.FieldWindowY, field.TypeInt, value)
+		_node.WindowY = value
 	}
 	if value, ok := _c.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)

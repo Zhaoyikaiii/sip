@@ -26,6 +26,8 @@ type Settings struct {
 	PopupOnRemind     bool   `json:"popupOnRemind"`
 	QuietWhenGoalMet  bool   `json:"quietWhenGoalMet"`
 	PreMeetingMinutes int    `json:"preMeetingMinutes"` // 0, 15, or 30
+	GlobalShortcut    string `json:"globalShortcut"`
+	RememberPosition  bool   `json:"rememberPosition"`
 }
 
 func Defaults() Settings {
@@ -34,8 +36,81 @@ func Defaults() Settings {
 		WorkStart: "09:30", WorkEnd: "18:30", WorkdaysMask: 31,
 		LunchEnabled: true, LunchStart: "12:00", LunchEnd: "13:30",
 		ReminderEnabled: true, IntervalMinutes: 40, QuietWhenGoalMet: true,
-		PreMeetingMinutes: 15,
+		PreMeetingMinutes: 15, GlobalShortcut: "Alt+Shift+S",
 	}
+}
+
+func ValidateShortcut(acc string) error {
+	acc = strings.TrimSpace(acc)
+	if acc == "" {
+		return nil
+	}
+	if len(acc) > 64 {
+		return errors.New("shortcut is too long")
+	}
+	parts := strings.Split(acc, "+")
+	seen := map[string]bool{}
+	modCount := 0
+	for i, raw := range parts {
+		p := strings.TrimSpace(raw)
+		if p == "" {
+			return errors.New("invalid shortcut")
+		}
+		last := i == len(parts)-1
+		lower := strings.ToLower(p)
+		if !last {
+			var norm string
+			switch lower {
+			case "cmdorctrl", "commandorcontrol":
+				norm = "cmdorctrl"
+			case "cmd", "command", "super", "meta", "win":
+				norm = "super"
+			case "ctrl", "control":
+				norm = "ctrl"
+			case "alt", "option":
+				norm = "alt"
+			case "shift":
+				norm = "shift"
+			default:
+				return errors.New("invalid shortcut modifier")
+			}
+			if seen[norm] {
+				return errors.New("duplicate shortcut modifier")
+			}
+			seen[norm] = true
+			modCount++
+			continue
+		}
+		isFuncKey := false
+		if len(lower) >= 2 && lower[0] == 'f' {
+			n := 0
+			for _, ch := range lower[1:] {
+				if ch < '0' || ch > '9' {
+					n = -1
+					break
+				}
+				n = n*10 + int(ch-'0')
+			}
+			if n >= 1 && n <= 24 {
+				isFuncKey = true
+			}
+		}
+		if !isFuncKey {
+			if modCount == 0 {
+				return errors.New("shortcut needs a modifier key")
+			}
+			validNamed := map[string]bool{
+				"space": true, "tab": true, "enter": true, "return": true,
+				"backspace": true, "delete": true, "insert": true,
+				"up": true, "down": true, "left": true, "right": true,
+				"home": true, "end": true, "pageup": true, "pagedown": true,
+			}
+			if len([]rune(p)) != 1 && !validNamed[lower] {
+				return errors.New("invalid shortcut key")
+			}
+		}
+	}
+	return nil
 }
 
 func validateLanguage(language string) error {
@@ -71,6 +146,9 @@ func (s Settings) Validate() error {
 	if s.PreMeetingMinutes != 0 && s.PreMeetingMinutes != 15 && s.PreMeetingMinutes != 30 {
 		return errors.New("pre-meeting lead must be 0, 15, or 30 minutes")
 	}
+	if err := ValidateShortcut(s.GlobalShortcut); err != nil {
+		return err
+	}
 	for _, clock := range []string{s.WorkStart, s.WorkEnd, s.LunchStart, s.LunchEnd} {
 		t, err := time.Parse("15:04", clock)
 		if err != nil || t.Format("15:04") != clock {
@@ -84,6 +162,15 @@ func (s Settings) Validate() error {
 }
 
 type Meeting = schema.Meeting
+
+type Memo struct {
+	ID        string `json:"id"`
+	Text      string `json:"text"`
+	RemindAt  int64  `json:"remindAt"` // Unix ms; 0 means no scheduled reminder
+	Done      bool   `json:"done"`
+	Reminded  bool   `json:"reminded"`
+	CreatedAt int64  `json:"createdAt"`
+}
 
 type IntakeLog struct {
 	ID       string `json:"id"`
@@ -119,11 +206,19 @@ type CupLevel struct {
 	RemainingML int `json:"remainingML"`
 }
 
+type WindowPos struct {
+	Saved bool `json:"saved"`
+	X     int  `json:"x"`
+	Y     int  `json:"y"`
+}
+
 type Snapshot struct {
-	Cup      CupLevel
-	Settings Settings
-	Today    TodayStats
-	Week     []DailySummary
-	Records  []IntakeLog
-	Timing   Timing
+	Cup       CupLevel
+	WindowPos WindowPos
+	Settings  Settings
+	Today     TodayStats
+	Week      []DailySummary
+	Records   []IntakeLog
+	Memos     []Memo
+	Timing    Timing
 }

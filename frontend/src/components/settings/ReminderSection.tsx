@@ -8,11 +8,7 @@ export function ReminderSection({ values, patch }: SectionProps) {
   const { t, message } = useI18n()
 
   return (
-    <section className="px-3.5 py-3">
-      <div className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-        {t('reminders')}
-      </div>
-
+    <section className="px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12.5px] text-foreground">{t('enableReminders')}</span>
         <Switch
