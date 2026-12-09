@@ -22,6 +22,8 @@ const defaults: Settings = {
 interface Preview {
   meetings: Meeting[]
   lastAlert: number
+  resumeAfter: number
+  hasLevel: boolean
   remainingML: number
   deductions: Record<string, number>
   settings: Settings
@@ -57,7 +59,13 @@ function seed(): Preview {
   })
   return {
     settings: { ...defaults },
-    records, meetings: [], remainingML: -1, deductions: {}, lastAlert: 0,
+    records,
+    meetings: [],
+    remainingML: -1,
+    deductions: {},
+    hasLevel: false,
+    resumeAfter: 0,
+    lastAlert: 0,
     goals: { '0001-01-01': 2000 },
     pausedOn: '',
     dndUntil: 0,
@@ -92,6 +100,12 @@ export function read(): Preview {
         parsed.lastAlert ??= 0
         parsed.remainingML ??= -1
         parsed.deductions ??= {}
+        parsed.hasLevel ??= parsed.remainingML >= 0
+        parsed.resumeAfter ??= 0
+        for (const record of parsed.records) {
+          record.sips ??= 0
+          record.customCups ??= 0
+        }
         memory = parsed
         return parsed
       }

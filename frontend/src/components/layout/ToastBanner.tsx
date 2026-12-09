@@ -20,7 +20,7 @@ export function ToastBanner({ remove }: { remove: (id: string) => void }) {
 
   const text =
     toast.key === 'logged'
-      ? toast.sips ? t(toast.sips === 1 ? 'oneSip' : 'twoSips') : message.logged(format.ml(toast.amount))
+      ? message.logged(toast.sips ? message.sips(toast.sips) : format.ml(toast.amount))
       : toast.key === 'testPreview'
         ? toast.goalMet
           ? t('goalMet')

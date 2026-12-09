@@ -36,7 +36,7 @@ export function TodayTimeline({
                 {format.clock(r.at)}
               </time>
               <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
-                {r.sips ? t(r.sips === 1 ? 'oneSip' : 'twoSips') : cupName(r.cupName)}
+                {r.sips ? message.sips(r.sips) : cupName(r.cupName)}
                 {r.half && ` · ${t('halfCup')}`}
               </span>
               <span className="text-[12px] font-semibold text-foreground">

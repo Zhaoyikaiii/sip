@@ -38,7 +38,7 @@
 
 - **System Tray Flyout (macOS & Windows)**: Compact `388 × 528` frameless flyout living in the macOS menu bar or Windows notification area. Left-click toggles the panel; right-click opens quick actions (`Log a cup`, `Pause/Resume today's reminders`, `Quit`).
 - **One-Tap & Keyboard-First Logging**:
-  - `Enter` — **Done** (log a full cup and reset the reminder countdown)
+  - `Enter` — Log one sip. The panel also offers two sips, a measured amount, a half cup, and a full cup. Click a reminder to open the same controls.
   - `H` — Log a half cup
   - `D` — Toggle **Do Not Disturb** (1 hour / Resume) or pick `30 min` / `1 hour` / `2 hours` / `Rest of today`
   - `⌘Z` / `Ctrl+Z` — Undo the latest drink (plus a 5-second undo toast)
@@ -48,6 +48,8 @@
   - Native OS notifications dynamically report **how much water is still left today** (e.g., `950 ml left today (3 cups)`).
   - Flexible reminder intervals (`30 / 40 / 45 / 60 min` presets or custom `5–240 min`), workday & lunch quiet windows, **Quiet after daily goal**, and one-click **Test alert**.
   - Persistent timed **Do Not Disturb** (`30 min`, `1 hour`, `2 hours`, or `Rest of today`) from both the main panel and tray right-click menu.
+- **Cup level** · Set the capacity in Settings, then fill or measure the cup in Today. Logging 100 mL from a full 500 mL leaves 400 mL (80%). Unmeasured sips have a separate count and mark the remaining volume as an upper bound. Refilling or correcting the level leaves intake totals intact.
+- **Meeting reminder preferences** · Add, edit, or cancel local meeting windows. Choose a lead of 0, 30, or 60 minutes, with silence or at most one existing sip reminder before the meeting. Meetings silence notifications and automatic popups. Manual logging remains available and reminders resume at the next ordinary slot.
 - **7-Day History & Today's Timeline**: Compact 7-day intake bar chart with effective-dated daily goals and a single-line timeline with per-entry deletion.
 - **i18n (English Default + Simplified Chinese)**: Instant switch between `EN` and `中文` in the header, synced across the UI, tray menu, hover tooltip, and native OS notifications.
 - **Zero-CGO Local Persistence**: Uses [Ent](https://entgo.io/) + pure-Go [`modernc.org/sqlite`](https://pkg.go.dev/modernc.org/sqlite) stored at `os.UserConfigDir()/sip/sip.db` (WAL mode, automatic schema migration).

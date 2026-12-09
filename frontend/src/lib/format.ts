@@ -26,7 +26,7 @@ function forLocale(locale: Locale) {
   })
   return {
     number,
-    ml: (amount: number) => number(amount) + ' ml',
+    ml: (amount: number) => number(amount) + ' mL',
     percent: (value: number) => percent(value / 100),
     date: date({ month: 'long', day: 'numeric' }),
     shortDate: date({ month: 'numeric', day: 'numeric' }),

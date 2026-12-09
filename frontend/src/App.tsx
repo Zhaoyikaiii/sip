@@ -40,6 +40,7 @@ export default function App() {
       const typing =
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
         target?.isContentEditable
       if (typing) return
 

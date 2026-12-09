@@ -79,7 +79,7 @@ export function useHydration() {
     },
     onError: (error) => {
       console.error(error)
-      notify({ key: 'testAlertFailed' })
+      notify({ key: String(error).includes('meeting_quiet') ? 'testMeetingQuiet' : 'testAlertFailed' })
     },
   })
 

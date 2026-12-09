@@ -29,6 +29,12 @@ export type TextKey =
   | 'twoSips'
   | 'smallDrinks'
   | 'meetingQuiet'
+  | 'preMeeting'
+  | 'meetingHint'
+  | 'preMute'
+  | 'testMeetingQuiet'
+  | 'levelBound'
+  | 'sipVolumeUnknown'
   | 'meetings'
   | 'start'
   | 'end'
@@ -143,6 +149,7 @@ export interface Dictionary {
   presets: Record<CupName, string>
   messages: {
     cups(count: number): string
+    sips(count: number): string
     entries(count: number): string
     approxCups(count: number): string
     minutes(count: number): string

@@ -10,6 +10,7 @@ export interface CupLevel {
 }
 
 export interface DailySummary {
+  sips: number;
   date: string;
   goalML: number;
   totalML: number;
@@ -43,6 +44,7 @@ export interface Meeting {
   end: number;
   lead: number;
   keepOne: boolean;
+  sipSent?: boolean;
 }
 
 export interface Settings {
@@ -71,6 +73,7 @@ export interface Status {
 }
 
 export interface TodayStats {
+  sips: number;
   date: string;
   totalML: number;
   cups: number;

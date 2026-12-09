@@ -74,6 +74,11 @@ export function HydrationHero({ data }: { data: Dashboard }) {
           {cupName(s.cupName)} · {format.ml(s.cupSizeML)}
         </span>
       </div>
+      {today.sips > 0 && (
+        <p className="mt-1.5 text-[11.5px] text-muted-foreground">
+          <b className="font-medium text-foreground">{message.sips(today.sips)}</b> · {t('sipVolumeUnknown')}
+        </p>
+      )}
     </section>
   )
 }

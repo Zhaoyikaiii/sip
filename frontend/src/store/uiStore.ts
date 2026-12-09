@@ -20,6 +20,7 @@ type ToastContent =
         | 'dndResumed'
         | 'dndFailed'
         | 'testAlertSent'
+        | 'testMeetingQuiet'
         | 'testAlertFailed'
     }
 
