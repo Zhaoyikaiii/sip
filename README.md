@@ -36,24 +36,30 @@
 
 ## Features
 
-- **System Tray Flyout (macOS & Windows)**: Compact `388 × 528` frameless flyout living in the macOS menu bar or Windows notification area. Left-click toggles the panel; right-click opens quick actions (`Take a sip`, `Log a cup`, `Do Not Disturb`, `Quit`).
-- **One-Tap & Keyboard-First Logging**:
-  - `A` — Take a sip (configurable sip size, default `50 ml`; tap repeatedly for a live `×1`, `×2`, `×3` combo); also supports custom mL, half cup, and full cup
+- **System Tray Flyout & Multi-Monitor Window Memory (macOS & Windows)**:
+  - Compact `388 × 528` frameless flyout living in the macOS menu bar or Windows notification area. Left-click toggles the panel; right-click opens quick actions (`Take a sip`, `Log a cup`, `Do Not Disturb`, `Quit`).
+  - **Custom Global Shortcut**: Summon or hide Sip from any app (default `Alt+Shift+S` / `⌥⇧S`, customizable via keycap recorder in Settings with automatic OS conflict detection).
+  - **Remember Window Position (Optional)**: Drag the header to place Sip on any screen — supports multi-monitor setups (including negative coordinates) and automatically falls back to the tray when an external display disconnects.
+- **Keyboard-First Hydration & Combo Logging**:
+  - `A` — Take a sip (configurable sip size, default `50 ml`; tap repeatedly for a live `×1`, `×2`, `×3` combo animation)
   - `C` — Log a full cup
   - `H` — Log a half cup
   - `R` — Refill the cup
   - `D` — Toggle **Do Not Disturb** (1 hour / Resume) or start a quick meeting (`30 min` / `1 hour`)
-  - `T` — Jump straight to **Memo / Todo** quick capture (zero-mouse: type, `Tab`/`←→` to pick reminder time, `Enter` to save)
+  - `T` — Jump straight to **Memo / Todo** quick capture
   - `⌘Z` / `Ctrl+Z` — Undo the latest drink (plus a 5-second undo toast)
-  - `1`–`4` or `Alt+1`–`4` — Switch between **Today**, **Log**, **Memo**, and **Settings**
+  - `1`–`4` or `⌥1`–`4` / `Alt+1`–`4` — Switch between **Today**, **Log**, **Memo**, and **Settings**
   - `↑` / `↓` / `PageUp` / `PageDown` — Scroll the current view
-  - `Alt+Shift+S` — Global shortcut to toggle Sip from anywhere (customizable in Settings)
-  - `⌘S` / `Ctrl+S` — Save changes in Settings
+  - `⌘S` / `Ctrl+S` — Save changes in Settings (all shortcut hints automatically adapt to macOS symbols vs Windows labels)
+- **Zero-Mouse Memo & Todo Reminders**:
+  - Press your global shortcut → `T` → type a memo → `Tab` / `←→` to pick a reminder (`15m`, `30m`, `1h`, exact time with automatic tomorrow rollover, or no alert) → `Enter` to save — zero mouse needed.
+  - Browse memos with `↑`/`↓`, press `Space` to complete, and `Delete` to remove. Scheduled memo notifications fire independently of hydration schedules and jump straight to the Memo tab when clicked.
 - **Smart Workday Alerts, Cup Level & Meeting Mode**:
   - Native OS notifications dynamically report **how much water is still left today** (e.g., `950 ml left today (3 cups)`).
   - Flexible reminder intervals (`30 / 40 / 45 / 60 min` presets or custom `5–240 min`), workday & lunch quiet windows, and **Quiet after daily goal**.
-  - **Automatic Cup Level**: Starts full at your cup capacity, smoothly drains with every sip or cup logged, prompts for a one-tap refill when empty, and restores water on undo.
+  - **Automatic Cup Level**: Starts full at your cup capacity, smoothly drains with every sip or cup logged, prompts for a one-tap refill (`R`) when empty, and restores water on undo.
   - **Meeting Mode**: Start a quick meeting from Today or schedule upcoming meetings in Settings. Configure a global pre-meeting nudge (`Off` / `15 min` / `30 min`) for one gentle reminder before meetings; meetings stay completely silent with no popups and resume afterward.
+- **Grouped Accordion Settings**: Clean 5-group collapsible Settings menu (**Cup & Goal**, **Work Hours**, **Reminders**, **Meetings**, **Window & Shortcuts**) with live at-a-glance summaries.
 - **7-Day History & Today's Timeline**: Compact 7-day intake bar chart with effective-dated daily goals and a single-line timeline with per-entry deletion.
 - **i18n (English Default + Simplified Chinese)**: Instant switch between `EN` and `中文` in the header, synced across the UI, tray menu, hover tooltip, and native OS notifications.
 - **Zero-CGO Local Persistence**: Uses [Ent](https://entgo.io/) + pure-Go [`modernc.org/sqlite`](https://pkg.go.dev/modernc.org/sqlite) stored at `os.UserConfigDir()/sip/sip.db` (WAL mode, automatic schema migration).
@@ -123,7 +129,7 @@ make help       # List all available targets
 make setup      # Install MyGo CLI and Go/frontend dependencies
 make dev        # Run desktop tray app in dev mode (CGO_ENABLED=0 mygo dev)
 make web        # Run standalone browser preview with sample data
-make run        # Build and open macOS Sip.app
+make run        # Build and launch Sip directly (macOS Sip.app / Windows Sip.exe)
 make test       # Run Go race tests and go vet
 npm --prefix frontend test  # Check preview cup accounting and meeting scheduling
 make generate   # Regenerate Ent client and MyGo TypeScript bindings
@@ -137,13 +143,13 @@ make clean      # Remove build artifacts and frontend dist
 
 | Path | Responsibility |
 | --- | --- |
-| `ent/schema/`, `ent/` | Ent schemas (`Setting`, `IntakeLog`) and generated strongly-typed client |
-| `internal/db/` | SQLite + Ent bootstrap, settings & intake repositories, 7-day local-day snapshots |
-| `internal/reminder/` | Pure workday/lunch/interval evaluation and sleep-resilient 15s ticker |
-| `internal/service/` | `mygo.Bind` IPC service, serialized writes, and reminder coordination |
-| `internal/tray/` | Cross-platform tray icon, flyout lifecycle, localized menus & notifications |
+| `ent/schema/`, `ent/` | Ent schemas (`Setting`, `IntakeLog`, `Memo`, `Meeting`) and generated strongly-typed client |
+| `internal/db/` | SQLite + Ent bootstrap, settings, intake, cup, meeting & memo repositories, 7-day snapshots |
+| `internal/reminder/` | Pure workday/lunch/meeting/interval evaluation and sleep-resilient 15s ticker |
+| `internal/service/` | `mygo.Bind` IPC service, serialized writes, shortcut binding, and reminder coordination |
+| `internal/tray/` | Cross-platform tray icon, multi-monitor flyout positioning, global shortcuts & notifications |
 | `frontend/src/components/ui/` | `shadcn/ui` primitives (Radix Tabs, Switch, DropdownMenu, Separator, Button, Input, Kbd) |
-| `frontend/src/components/` | Modular `layout/`, `today/`, `history/`, and `settings/` views |
+| `frontend/src/components/` | Modular `layout/`, `today/`, `history/`, `memo/`, and grouped `settings/` views |
 | `frontend/src/hooks/`, `store/` | TanStack Query optimistic mutations and Zustand UI state |
-| `frontend/src/i18n/`, `lib/` | Typed `en` / `zh-CN` dictionaries, formatters, validation, and optimistic projections |
+| `frontend/src/i18n/`, `lib/` | Typed `en` / `zh-CN` dictionaries, platform-aware shortcuts, formatters, validation, and optimistic projections |
 | `assets/` | Embedded Raycast-inspired icons (`go generate ./assets` rebuilds PNG assets via Python 3) |
