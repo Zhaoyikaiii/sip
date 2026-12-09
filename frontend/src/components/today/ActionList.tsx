@@ -7,6 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu'
+import { Button } from '../ui/button'
 import { Kbd } from '../ui/kbd'
 
 export function ActionList({
@@ -16,7 +17,7 @@ export function ActionList({
   setDND,
 }: {
   data: Dashboard
-  drink: (half: boolean) => void
+  drink: (half: boolean, sips?: number, amount?: number) => void
   remove: (id: string) => void
   setDND: (minutes: number) => void
 }) {
@@ -36,6 +37,11 @@ export function ActionList({
         {t('today')}
       </div>
       <div className="flex flex-col gap-0.5">
+        <p className="px-2 text-xs text-muted-foreground">{t('smallDrinks')}</p>
+        <div className="flex gap-2 px-2 py-1">
+          <Button onClick={() => drink(false, 1)}>{t('oneSip')} <Kbd>⏎</Kbd></Button>
+          <Button variant="secondary" onClick={() => drink(false, 2)}>{t('twoSips')}</Button>
+        </div>
         <button
           type="button"
           onClick={() => drink(false)}
@@ -50,7 +56,6 @@ export function ActionList({
           <span className="text-[11.5px] font-medium text-muted-foreground">
             +{format.ml(s.cupSizeML)}
           </span>
-          <Kbd>⏎</Kbd>
         </button>
 
         <button
@@ -129,7 +134,7 @@ export function ActionList({
             <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground group-hover:text-foreground">
               {t('undo')}{' '}
               <span className="text-[11px] opacity-75">
-                · {format.clock(latest.at)} (+{format.ml(latest.amountML)})
+                · {format.clock(latest.at)} ({latest.sips ? t(latest.sips === 1 ? 'oneSip' : 'twoSips') : '+' + format.ml(latest.amountML)})
               </span>
             </span>
             <div className="flex items-center gap-0.5">

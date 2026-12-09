@@ -18,8 +18,26 @@ func init() {
 	intakelogDescCupName := intakelogFields[2].Descriptor()
 	// intakelog.CupNameValidator is a validator for the "cup_name" field. It is called by the builders before save.
 	intakelog.CupNameValidator = intakelogDescCupName.Validators[0].(func(string) error)
+	// intakelogDescCupRevision is the schema descriptor for cup_revision field.
+	intakelogDescCupRevision := intakelogFields[3].Descriptor()
+	// intakelog.DefaultCupRevision holds the default value on creation for the cup_revision field.
+	intakelog.DefaultCupRevision = intakelogDescCupRevision.Default.(int)
+	// intakelogDescDeductedMl is the schema descriptor for deducted_ml field.
+	intakelogDescDeductedMl := intakelogFields[4].Descriptor()
+	// intakelog.DefaultDeductedMl holds the default value on creation for the deducted_ml field.
+	intakelog.DefaultDeductedMl = intakelogDescDeductedMl.Default.(int)
+	// intakelogDescCustomCups is the schema descriptor for custom_cups field.
+	intakelogDescCustomCups := intakelogFields[5].Descriptor()
+	// intakelog.DefaultCustomCups holds the default value on creation for the custom_cups field.
+	intakelog.DefaultCustomCups = intakelogDescCustomCups.Default.(float64)
+	// intakelogDescSips is the schema descriptor for sips field.
+	intakelogDescSips := intakelogFields[6].Descriptor()
+	// intakelog.DefaultSips holds the default value on creation for the sips field.
+	intakelog.DefaultSips = intakelogDescSips.Default.(int)
+	// intakelog.SipsValidator is a validator for the "sips" field. It is called by the builders before save.
+	intakelog.SipsValidator = intakelogDescSips.Validators[0].(func(int) error)
 	// intakelogDescAmountMl is the schema descriptor for amount_ml field.
-	intakelogDescAmountMl := intakelogFields[3].Descriptor()
+	intakelogDescAmountMl := intakelogFields[7].Descriptor()
 	// intakelog.AmountMlValidator is a validator for the "amount_ml" field. It is called by the builders before save.
 	intakelog.AmountMlValidator = intakelogDescAmountMl.Validators[0].(func(int) error)
 	// intakelogDescID is the schema descriptor for id field.
@@ -88,6 +106,18 @@ func init() {
 	settingDescDndUntilMs := settingFields[16].Descriptor()
 	// setting.DefaultDndUntilMs holds the default value on creation for the dnd_until_ms field.
 	setting.DefaultDndUntilMs = settingDescDndUntilMs.Default.(int64)
+	// settingDescRemainingMl is the schema descriptor for remaining_ml field.
+	settingDescRemainingMl := settingFields[18].Descriptor()
+	// setting.DefaultRemainingMl holds the default value on creation for the remaining_ml field.
+	setting.DefaultRemainingMl = settingDescRemainingMl.Default.(int)
+	// settingDescCupRevision is the schema descriptor for cup_revision field.
+	settingDescCupRevision := settingFields[19].Descriptor()
+	// setting.DefaultCupRevision holds the default value on creation for the cup_revision field.
+	setting.DefaultCupRevision = settingDescCupRevision.Default.(int)
+	// settingDescLastAlertMs is the schema descriptor for last_alert_ms field.
+	settingDescLastAlertMs := settingFields[20].Descriptor()
+	// setting.DefaultLastAlertMs holds the default value on creation for the last_alert_ms field.
+	setting.DefaultLastAlertMs = settingDescLastAlertMs.Default.(int64)
 	// settingDescID is the schema descriptor for id field.
 	settingDescID := settingFields[0].Descriptor()
 	// setting.IDValidator is a validator for the "id" field. It is called by the builders before save.

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sip/ent/schema"
 	"sip/ent/setting"
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -153,6 +154,54 @@ func (_c *SettingCreate) SetBaselineMs(v int64) *SettingCreate {
 	return _c
 }
 
+// SetRemainingMl sets the "remaining_ml" field.
+func (_c *SettingCreate) SetRemainingMl(v int) *SettingCreate {
+	_c.mutation.SetRemainingMl(v)
+	return _c
+}
+
+// SetNillableRemainingMl sets the "remaining_ml" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableRemainingMl(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetRemainingMl(*v)
+	}
+	return _c
+}
+
+// SetCupRevision sets the "cup_revision" field.
+func (_c *SettingCreate) SetCupRevision(v int) *SettingCreate {
+	_c.mutation.SetCupRevision(v)
+	return _c
+}
+
+// SetNillableCupRevision sets the "cup_revision" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableCupRevision(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetCupRevision(*v)
+	}
+	return _c
+}
+
+// SetLastAlertMs sets the "last_alert_ms" field.
+func (_c *SettingCreate) SetLastAlertMs(v int64) *SettingCreate {
+	_c.mutation.SetLastAlertMs(v)
+	return _c
+}
+
+// SetNillableLastAlertMs sets the "last_alert_ms" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableLastAlertMs(v *int64) *SettingCreate {
+	if v != nil {
+		_c.SetLastAlertMs(*v)
+	}
+	return _c
+}
+
+// SetMeetings sets the "meetings" field.
+func (_c *SettingCreate) SetMeetings(v []schema.Meeting) *SettingCreate {
+	_c.mutation.SetMeetings(v)
+	return _c
+}
+
 // SetGoalHistory sets the "goal_history" field.
 func (_c *SettingCreate) SetGoalHistory(v map[string]int) *SettingCreate {
 	_c.mutation.SetGoalHistory(v)
@@ -215,6 +264,18 @@ func (_c *SettingCreate) defaults() {
 	if _, ok := _c.mutation.DndUntilMs(); !ok {
 		v := setting.DefaultDndUntilMs
 		_c.mutation.SetDndUntilMs(v)
+	}
+	if _, ok := _c.mutation.RemainingMl(); !ok {
+		v := setting.DefaultRemainingMl
+		_c.mutation.SetRemainingMl(v)
+	}
+	if _, ok := _c.mutation.CupRevision(); !ok {
+		v := setting.DefaultCupRevision
+		_c.mutation.SetCupRevision(v)
+	}
+	if _, ok := _c.mutation.LastAlertMs(); !ok {
+		v := setting.DefaultLastAlertMs
+		_c.mutation.SetLastAlertMs(v)
 	}
 }
 
@@ -300,6 +361,15 @@ func (_c *SettingCreate) check() error {
 	}
 	if _, ok := _c.mutation.BaselineMs(); !ok {
 		return &ValidationError{Name: "baseline_ms", err: errors.New(`ent: missing required field "Setting.baseline_ms"`)}
+	}
+	if _, ok := _c.mutation.RemainingMl(); !ok {
+		return &ValidationError{Name: "remaining_ml", err: errors.New(`ent: missing required field "Setting.remaining_ml"`)}
+	}
+	if _, ok := _c.mutation.CupRevision(); !ok {
+		return &ValidationError{Name: "cup_revision", err: errors.New(`ent: missing required field "Setting.cup_revision"`)}
+	}
+	if _, ok := _c.mutation.LastAlertMs(); !ok {
+		return &ValidationError{Name: "last_alert_ms", err: errors.New(`ent: missing required field "Setting.last_alert_ms"`)}
 	}
 	if _, ok := _c.mutation.GoalHistory(); !ok {
 		return &ValidationError{Name: "goal_history", err: errors.New(`ent: missing required field "Setting.goal_history"`)}
@@ -408,6 +478,22 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.BaselineMs(); ok {
 		_spec.SetField(setting.FieldBaselineMs, field.TypeInt64, value)
 		_node.BaselineMs = value
+	}
+	if value, ok := _c.mutation.RemainingMl(); ok {
+		_spec.SetField(setting.FieldRemainingMl, field.TypeInt, value)
+		_node.RemainingMl = value
+	}
+	if value, ok := _c.mutation.CupRevision(); ok {
+		_spec.SetField(setting.FieldCupRevision, field.TypeInt, value)
+		_node.CupRevision = value
+	}
+	if value, ok := _c.mutation.LastAlertMs(); ok {
+		_spec.SetField(setting.FieldLastAlertMs, field.TypeInt64, value)
+		_node.LastAlertMs = value
+	}
+	if value, ok := _c.mutation.Meetings(); ok {
+		_spec.SetField(setting.FieldMeetings, field.TypeJSON, value)
+		_node.Meetings = value
 	}
 	if value, ok := _c.mutation.GoalHistory(); ok {
 		_spec.SetField(setting.FieldGoalHistory, field.TypeJSON, value)

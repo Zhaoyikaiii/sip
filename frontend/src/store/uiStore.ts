@@ -7,7 +7,7 @@ export type Theme = 'system' | 'light' | 'dark'
 export type SettingsDraft = Partial<Omit<Settings, 'language'>>
 
 type ToastContent =
-  | { key: 'logged'; amount: number; undo: string }
+  | { key: 'logged'; amount: number; sips: number; undo: string }
   | { key: 'testPreview'; remainingML: number; remainingCups: number; goalMet: boolean }
   | {
       key:

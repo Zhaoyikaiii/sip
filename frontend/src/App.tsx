@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { MotionConfig, motion } from 'motion/react'
 import { native } from './api/client'
+import { events } from './api/generated'
 import { HistoryView } from './components/history/HistoryView'
 import { FooterBar } from './components/layout/FooterBar'
 import { Header } from './components/layout/Header'
 import { LoadState } from './components/layout/LoadState'
 import { PageHeading } from './components/layout/PageHeading'
 import { ToastBanner } from './components/layout/ToastBanner'
+import { MeetingSection } from './components/settings/MeetingSection'
 import { SettingsView } from './components/settings/SettingsView'
 import { TodayView } from './components/today/TodayView'
 import { useHydration } from './hooks/useHydration'
@@ -22,6 +24,14 @@ export default function App() {
   useEffect(() => {
     scrollArea.current?.scrollTo(0, 0)
   }, [tab])
+
+  useEffect(() => {
+    if (!native) return
+    return events.sipShowToday.on(() => {
+      select('today')
+      scrollArea.current?.scrollTo(0, 0)
+    })
+  }, [select])
 
   // Raycast-style keyboard shortcuts when not typing in form fields.
   useEffect(() => {
@@ -46,7 +56,7 @@ export default function App() {
         } else if (tab === 'today' && data) {
           if (e.key === 'Enter' && target?.tagName !== 'BUTTON') {
             e.preventDefault()
-            drink(false)
+            drink(false, 1)
           } else if (e.key.toLowerCase() === 'h') {
             e.preventDefault()
             drink(true)
@@ -97,11 +107,14 @@ export default function App() {
               )}
               {tab === 'history' && <HistoryView data={data} remove={remove} />}
               {tab === 'settings' && (
+                <>
                 <SettingsView
                   saved={data.settings}
                   onTestAlert={testAlert}
                   testingAlert={testingAlert}
                 />
+                <MeetingSection meetings={data.meetings} />
+                </>
               )}
             </motion.div>
           ) : (
@@ -110,7 +123,7 @@ export default function App() {
         </main>
 
         {tab !== 'settings' && (
-          <FooterBar tab={tab} data={data} onDone={() => drink(false)} />
+          <FooterBar tab={tab} data={data} onDone={() => drink(false, 1)} />
         )}
         <ToastBanner remove={remove} />
       </div>

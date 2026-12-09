@@ -56,7 +56,7 @@ func TestLocalizedTrayCopyAndRemainingWaterAlert(t *testing.T) {
 			"Log a cup (+350 ml)",
 			"Turn off Do Not Disturb",
 			"Time for water",
-			"950 ml left today (3 cups) · Take a 350 ml sip.",
+			"950 ml left today (3 cups) · Take one or two sips.",
 			"Do Not Disturb (45 min left)",
 		},
 		{
@@ -65,7 +65,7 @@ func TestLocalizedTrayCopyAndRemainingWaterAlert(t *testing.T) {
 			"记一杯 (+350 ml)",
 			"关闭勿扰",
 			"该喝水了",
-			"今天还差 950 ml（约 3 杯），喝一杯 350 ml 吧。",
+			"今天还差 950 ml（约 3 杯），喝一两口吧。",
 			"勿扰中（剩余 45 分钟）",
 		},
 	} {

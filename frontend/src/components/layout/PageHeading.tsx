@@ -12,6 +12,7 @@ function useStatusLabel(status?: Status) {
       return status.minutes ? message.reminderIn(status.minutes) : t('reminderDue')
     case 'dnd':
       return message.dndFor(Math.max(1, status.dndMinutes))
+    case 'meeting': return t('meetingQuiet')
     case 'lunch':
       return t('lunchBreak')
     case 'paused':

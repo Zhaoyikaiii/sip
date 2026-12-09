@@ -2,22 +2,23 @@ package db
 
 import (
 	"errors"
+	"sip/ent/schema"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
 
 type Settings struct {
-	Language        string `json:"language"`
-	CupName         string `json:"cupName"`
-	CupSizeML       int    `json:"cupSizeML"`
-	DailyGoalML     int    `json:"dailyGoalML"`
-	WorkStart       string `json:"workStart"`
-	WorkEnd         string `json:"workEnd"`
-	WorkdaysMask    int    `json:"workdaysMask"` // bit zero is Monday
-	LunchEnabled    bool   `json:"lunchEnabled"`
-	LunchStart      string `json:"lunchStart"`
-	LunchEnd        string `json:"lunchEnd"`
+	Language         string `json:"language"`
+	CupName          string `json:"cupName"`
+	CupSizeML        int    `json:"cupSizeML"`
+	DailyGoalML      int    `json:"dailyGoalML"`
+	WorkStart        string `json:"workStart"`
+	WorkEnd          string `json:"workEnd"`
+	WorkdaysMask     int    `json:"workdaysMask"` // bit zero is Monday
+	LunchEnabled     bool   `json:"lunchEnabled"`
+	LunchStart       string `json:"lunchStart"`
+	LunchEnd         string `json:"lunchEnd"`
 	ReminderEnabled  bool   `json:"reminderEnabled"`
 	IntervalMinutes  int    `json:"intervalMinutes"`
 	PopupOnRemind    bool   `json:"popupOnRemind"`
@@ -70,12 +71,16 @@ func (s Settings) Validate() error {
 	return nil
 }
 
+type Meeting = schema.Meeting
+
 type IntakeLog struct {
-	ID       string `json:"id"`
-	At       int64  `json:"at"` // Unix milliseconds
-	CupName  string `json:"cupName"`
-	AmountML int    `json:"amountML"`
-	Half     bool   `json:"half"`
+	CustomCups float64 `json:"customCups"`
+	Sips       int     `json:"sips"`
+	ID         string  `json:"id"`
+	At         int64   `json:"at"` // Unix milliseconds
+	CupName    string  `json:"cupName"`
+	AmountML   int     `json:"amountML"`
+	Half       bool    `json:"half"`
 }
 
 type DailySummary struct {
@@ -93,12 +98,20 @@ type TodayStats struct {
 }
 
 type Timing struct {
+	Meetings     []Meeting
+	LastAlert    int64
 	PausedOn     string
 	DNDUntil     time.Time
 	LastActivity time.Time
 }
 
+type CupLevel struct {
+	RemainingML int  `json:"remainingML"`
+	Unconfirmed bool `json:"unconfirmed"`
+}
+
 type Snapshot struct {
+	Cup      CupLevel
 	Settings Settings
 	Today    TodayStats
 	Week     []DailySummary

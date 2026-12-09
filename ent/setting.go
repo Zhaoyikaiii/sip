@@ -5,6 +5,7 @@ package ent
 import (
 	"encoding/json"
 	"fmt"
+	"sip/ent/schema"
 	"sip/ent/setting"
 	"strings"
 
@@ -51,6 +52,14 @@ type Setting struct {
 	DndUntilMs int64 `json:"dnd_until_ms,omitempty"`
 	// BaselineMs holds the value of the "baseline_ms" field.
 	BaselineMs int64 `json:"baseline_ms,omitempty"`
+	// RemainingMl holds the value of the "remaining_ml" field.
+	RemainingMl int `json:"remaining_ml,omitempty"`
+	// CupRevision holds the value of the "cup_revision" field.
+	CupRevision int `json:"cup_revision,omitempty"`
+	// LastAlertMs holds the value of the "last_alert_ms" field.
+	LastAlertMs int64 `json:"last_alert_ms,omitempty"`
+	// Meetings holds the value of the "meetings" field.
+	Meetings []schema.Meeting `json:"meetings,omitempty"`
 	// GoalHistory holds the value of the "goal_history" field.
 	GoalHistory  map[string]int `json:"goal_history,omitempty"`
 	selectValues sql.SelectValues
@@ -61,11 +70,11 @@ func (*Setting) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case setting.FieldGoalHistory:
+		case setting.FieldMeetings, setting.FieldGoalHistory:
 			values[i] = new([]byte)
 		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind, setting.FieldQuietWhenGoalMet:
 			values[i] = new(sql.NullBool)
-		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldDndUntilMs, setting.FieldBaselineMs:
+		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldCupRevision, setting.FieldLastAlertMs:
 			values[i] = new(sql.NullInt64)
 		case setting.FieldLanguage, setting.FieldCupName, setting.FieldWorkStart, setting.FieldWorkEnd, setting.FieldLunchStart, setting.FieldLunchEnd, setting.FieldPausedOn:
 			values[i] = new(sql.NullString)
@@ -192,6 +201,32 @@ func (_m *Setting) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.BaselineMs = value.Int64
 			}
+		case setting.FieldRemainingMl:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field remaining_ml", values[i])
+			} else if value.Valid {
+				_m.RemainingMl = int(value.Int64)
+			}
+		case setting.FieldCupRevision:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field cup_revision", values[i])
+			} else if value.Valid {
+				_m.CupRevision = int(value.Int64)
+			}
+		case setting.FieldLastAlertMs:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field last_alert_ms", values[i])
+			} else if value.Valid {
+				_m.LastAlertMs = value.Int64
+			}
+		case setting.FieldMeetings:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field meetings", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Meetings); err != nil {
+					return fmt.Errorf("unmarshal field meetings: %w", err)
+				}
+			}
 		case setting.FieldGoalHistory:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field goal_history", values[i])
@@ -286,6 +321,18 @@ func (_m *Setting) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("baseline_ms=")
 	builder.WriteString(fmt.Sprintf("%v", _m.BaselineMs))
+	builder.WriteString(", ")
+	builder.WriteString("remaining_ml=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RemainingMl))
+	builder.WriteString(", ")
+	builder.WriteString("cup_revision=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CupRevision))
+	builder.WriteString(", ")
+	builder.WriteString("last_alert_ms=")
+	builder.WriteString(fmt.Sprintf("%v", _m.LastAlertMs))
+	builder.WriteString(", ")
+	builder.WriteString("meetings=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Meetings))
 	builder.WriteString(", ")
 	builder.WriteString("goal_history=")
 	builder.WriteString(fmt.Sprintf("%v", _m.GoalHistory))

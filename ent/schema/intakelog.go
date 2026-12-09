@@ -15,7 +15,11 @@ func (IntakeLog) Fields() []ent.Field {
 		field.String("id").NotEmpty().MaxLen(80).Immutable(),
 		field.Int64("at_ms").Immutable(),
 		field.String("cup_name").NotEmpty().Immutable(),
-		field.Int("amount_ml").Positive().Immutable(),
+		field.Int("cup_revision").Default(0).Immutable(),
+		field.Int("deducted_ml").Default(0).Immutable(),
+		field.Float("custom_cups").Default(0).Immutable(),
+		field.Int("sips").Range(0, 2).Default(0).Immutable(),
+		field.Int("amount_ml").NonNegative().Immutable(),
 		field.Bool("half").Immutable(),
 	}
 }

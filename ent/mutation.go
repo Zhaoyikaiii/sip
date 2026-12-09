@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"sip/ent/intakelog"
 	"sip/ent/predicate"
+	"sip/ent/schema"
 	"sip/ent/setting"
 	"sync"
 
@@ -31,19 +32,27 @@ const (
 // IntakeLogMutation represents an operation that mutates the IntakeLog nodes in the graph.
 type IntakeLogMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	at_ms         *int64
-	addat_ms      *int64
-	cup_name      *string
-	amount_ml     *int
-	addamount_ml  *int
-	half          *bool
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*IntakeLog, error)
-	predicates    []predicate.IntakeLog
+	op              Op
+	typ             string
+	id              *string
+	at_ms           *int64
+	addat_ms        *int64
+	cup_name        *string
+	cup_revision    *int
+	addcup_revision *int
+	deducted_ml     *int
+	adddeducted_ml  *int
+	custom_cups     *float64
+	addcustom_cups  *float64
+	sips            *int
+	addsips         *int
+	amount_ml       *int
+	addamount_ml    *int
+	half            *bool
+	clearedFields   map[string]struct{}
+	done            bool
+	oldValue        func(context.Context) (*IntakeLog, error)
+	predicates      []predicate.IntakeLog
 }
 
 var _ ent.Mutation = (*IntakeLogMutation)(nil)
@@ -242,6 +251,230 @@ func (m *IntakeLogMutation) ResetCupName() {
 	m.cup_name = nil
 }
 
+// SetCupRevision sets the "cup_revision" field.
+func (m *IntakeLogMutation) SetCupRevision(i int) {
+	m.cup_revision = &i
+	m.addcup_revision = nil
+}
+
+// CupRevision returns the value of the "cup_revision" field in the mutation.
+func (m *IntakeLogMutation) CupRevision() (r int, exists bool) {
+	v := m.cup_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCupRevision returns the old "cup_revision" field's value of the IntakeLog entity.
+// If the IntakeLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IntakeLogMutation) OldCupRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCupRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCupRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCupRevision: %w", err)
+	}
+	return oldValue.CupRevision, nil
+}
+
+// AddCupRevision adds i to the "cup_revision" field.
+func (m *IntakeLogMutation) AddCupRevision(i int) {
+	if m.addcup_revision != nil {
+		*m.addcup_revision += i
+	} else {
+		m.addcup_revision = &i
+	}
+}
+
+// AddedCupRevision returns the value that was added to the "cup_revision" field in this mutation.
+func (m *IntakeLogMutation) AddedCupRevision() (r int, exists bool) {
+	v := m.addcup_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCupRevision resets all changes to the "cup_revision" field.
+func (m *IntakeLogMutation) ResetCupRevision() {
+	m.cup_revision = nil
+	m.addcup_revision = nil
+}
+
+// SetDeductedMl sets the "deducted_ml" field.
+func (m *IntakeLogMutation) SetDeductedMl(i int) {
+	m.deducted_ml = &i
+	m.adddeducted_ml = nil
+}
+
+// DeductedMl returns the value of the "deducted_ml" field in the mutation.
+func (m *IntakeLogMutation) DeductedMl() (r int, exists bool) {
+	v := m.deducted_ml
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeductedMl returns the old "deducted_ml" field's value of the IntakeLog entity.
+// If the IntakeLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IntakeLogMutation) OldDeductedMl(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeductedMl is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeductedMl requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeductedMl: %w", err)
+	}
+	return oldValue.DeductedMl, nil
+}
+
+// AddDeductedMl adds i to the "deducted_ml" field.
+func (m *IntakeLogMutation) AddDeductedMl(i int) {
+	if m.adddeducted_ml != nil {
+		*m.adddeducted_ml += i
+	} else {
+		m.adddeducted_ml = &i
+	}
+}
+
+// AddedDeductedMl returns the value that was added to the "deducted_ml" field in this mutation.
+func (m *IntakeLogMutation) AddedDeductedMl() (r int, exists bool) {
+	v := m.adddeducted_ml
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDeductedMl resets all changes to the "deducted_ml" field.
+func (m *IntakeLogMutation) ResetDeductedMl() {
+	m.deducted_ml = nil
+	m.adddeducted_ml = nil
+}
+
+// SetCustomCups sets the "custom_cups" field.
+func (m *IntakeLogMutation) SetCustomCups(f float64) {
+	m.custom_cups = &f
+	m.addcustom_cups = nil
+}
+
+// CustomCups returns the value of the "custom_cups" field in the mutation.
+func (m *IntakeLogMutation) CustomCups() (r float64, exists bool) {
+	v := m.custom_cups
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCustomCups returns the old "custom_cups" field's value of the IntakeLog entity.
+// If the IntakeLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IntakeLogMutation) OldCustomCups(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCustomCups is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCustomCups requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCustomCups: %w", err)
+	}
+	return oldValue.CustomCups, nil
+}
+
+// AddCustomCups adds f to the "custom_cups" field.
+func (m *IntakeLogMutation) AddCustomCups(f float64) {
+	if m.addcustom_cups != nil {
+		*m.addcustom_cups += f
+	} else {
+		m.addcustom_cups = &f
+	}
+}
+
+// AddedCustomCups returns the value that was added to the "custom_cups" field in this mutation.
+func (m *IntakeLogMutation) AddedCustomCups() (r float64, exists bool) {
+	v := m.addcustom_cups
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCustomCups resets all changes to the "custom_cups" field.
+func (m *IntakeLogMutation) ResetCustomCups() {
+	m.custom_cups = nil
+	m.addcustom_cups = nil
+}
+
+// SetSips sets the "sips" field.
+func (m *IntakeLogMutation) SetSips(i int) {
+	m.sips = &i
+	m.addsips = nil
+}
+
+// Sips returns the value of the "sips" field in the mutation.
+func (m *IntakeLogMutation) Sips() (r int, exists bool) {
+	v := m.sips
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSips returns the old "sips" field's value of the IntakeLog entity.
+// If the IntakeLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IntakeLogMutation) OldSips(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSips is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSips requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSips: %w", err)
+	}
+	return oldValue.Sips, nil
+}
+
+// AddSips adds i to the "sips" field.
+func (m *IntakeLogMutation) AddSips(i int) {
+	if m.addsips != nil {
+		*m.addsips += i
+	} else {
+		m.addsips = &i
+	}
+}
+
+// AddedSips returns the value that was added to the "sips" field in this mutation.
+func (m *IntakeLogMutation) AddedSips() (r int, exists bool) {
+	v := m.addsips
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSips resets all changes to the "sips" field.
+func (m *IntakeLogMutation) ResetSips() {
+	m.sips = nil
+	m.addsips = nil
+}
+
 // SetAmountMl sets the "amount_ml" field.
 func (m *IntakeLogMutation) SetAmountMl(i int) {
 	m.amount_ml = &i
@@ -368,12 +601,24 @@ func (m *IntakeLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *IntakeLogMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 8)
 	if m.at_ms != nil {
 		fields = append(fields, intakelog.FieldAtMs)
 	}
 	if m.cup_name != nil {
 		fields = append(fields, intakelog.FieldCupName)
+	}
+	if m.cup_revision != nil {
+		fields = append(fields, intakelog.FieldCupRevision)
+	}
+	if m.deducted_ml != nil {
+		fields = append(fields, intakelog.FieldDeductedMl)
+	}
+	if m.custom_cups != nil {
+		fields = append(fields, intakelog.FieldCustomCups)
+	}
+	if m.sips != nil {
+		fields = append(fields, intakelog.FieldSips)
 	}
 	if m.amount_ml != nil {
 		fields = append(fields, intakelog.FieldAmountMl)
@@ -393,6 +638,14 @@ func (m *IntakeLogMutation) Field(name string) (ent.Value, bool) {
 		return m.AtMs()
 	case intakelog.FieldCupName:
 		return m.CupName()
+	case intakelog.FieldCupRevision:
+		return m.CupRevision()
+	case intakelog.FieldDeductedMl:
+		return m.DeductedMl()
+	case intakelog.FieldCustomCups:
+		return m.CustomCups()
+	case intakelog.FieldSips:
+		return m.Sips()
 	case intakelog.FieldAmountMl:
 		return m.AmountMl()
 	case intakelog.FieldHalf:
@@ -410,6 +663,14 @@ func (m *IntakeLogMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldAtMs(ctx)
 	case intakelog.FieldCupName:
 		return m.OldCupName(ctx)
+	case intakelog.FieldCupRevision:
+		return m.OldCupRevision(ctx)
+	case intakelog.FieldDeductedMl:
+		return m.OldDeductedMl(ctx)
+	case intakelog.FieldCustomCups:
+		return m.OldCustomCups(ctx)
+	case intakelog.FieldSips:
+		return m.OldSips(ctx)
 	case intakelog.FieldAmountMl:
 		return m.OldAmountMl(ctx)
 	case intakelog.FieldHalf:
@@ -437,6 +698,34 @@ func (m *IntakeLogMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCupName(v)
 		return nil
+	case intakelog.FieldCupRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCupRevision(v)
+		return nil
+	case intakelog.FieldDeductedMl:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeductedMl(v)
+		return nil
+	case intakelog.FieldCustomCups:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCustomCups(v)
+		return nil
+	case intakelog.FieldSips:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSips(v)
+		return nil
 	case intakelog.FieldAmountMl:
 		v, ok := value.(int)
 		if !ok {
@@ -462,6 +751,18 @@ func (m *IntakeLogMutation) AddedFields() []string {
 	if m.addat_ms != nil {
 		fields = append(fields, intakelog.FieldAtMs)
 	}
+	if m.addcup_revision != nil {
+		fields = append(fields, intakelog.FieldCupRevision)
+	}
+	if m.adddeducted_ml != nil {
+		fields = append(fields, intakelog.FieldDeductedMl)
+	}
+	if m.addcustom_cups != nil {
+		fields = append(fields, intakelog.FieldCustomCups)
+	}
+	if m.addsips != nil {
+		fields = append(fields, intakelog.FieldSips)
+	}
 	if m.addamount_ml != nil {
 		fields = append(fields, intakelog.FieldAmountMl)
 	}
@@ -475,6 +776,14 @@ func (m *IntakeLogMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case intakelog.FieldAtMs:
 		return m.AddedAtMs()
+	case intakelog.FieldCupRevision:
+		return m.AddedCupRevision()
+	case intakelog.FieldDeductedMl:
+		return m.AddedDeductedMl()
+	case intakelog.FieldCustomCups:
+		return m.AddedCustomCups()
+	case intakelog.FieldSips:
+		return m.AddedSips()
 	case intakelog.FieldAmountMl:
 		return m.AddedAmountMl()
 	}
@@ -492,6 +801,34 @@ func (m *IntakeLogMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddAtMs(v)
+		return nil
+	case intakelog.FieldCupRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCupRevision(v)
+		return nil
+	case intakelog.FieldDeductedMl:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDeductedMl(v)
+		return nil
+	case intakelog.FieldCustomCups:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCustomCups(v)
+		return nil
+	case intakelog.FieldSips:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSips(v)
 		return nil
 	case intakelog.FieldAmountMl:
 		v, ok := value.(int)
@@ -532,6 +869,18 @@ func (m *IntakeLogMutation) ResetField(name string) error {
 		return nil
 	case intakelog.FieldCupName:
 		m.ResetCupName()
+		return nil
+	case intakelog.FieldCupRevision:
+		m.ResetCupRevision()
+		return nil
+	case intakelog.FieldDeductedMl:
+		m.ResetDeductedMl()
+		return nil
+	case intakelog.FieldCustomCups:
+		m.ResetCustomCups()
+		return nil
+	case intakelog.FieldSips:
+		m.ResetSips()
 		return nil
 	case intakelog.FieldAmountMl:
 		m.ResetAmountMl()
@@ -620,6 +969,14 @@ type SettingMutation struct {
 	adddnd_until_ms     *int64
 	baseline_ms         *int64
 	addbaseline_ms      *int64
+	remaining_ml        *int
+	addremaining_ml     *int
+	cup_revision        *int
+	addcup_revision     *int
+	last_alert_ms       *int64
+	addlast_alert_ms    *int64
+	meetings            *[]schema.Meeting
+	appendmeetings      []schema.Meeting
 	goal_history        *map[string]int
 	clearedFields       map[string]struct{}
 	done                bool
@@ -1463,6 +1820,239 @@ func (m *SettingMutation) ResetBaselineMs() {
 	m.addbaseline_ms = nil
 }
 
+// SetRemainingMl sets the "remaining_ml" field.
+func (m *SettingMutation) SetRemainingMl(i int) {
+	m.remaining_ml = &i
+	m.addremaining_ml = nil
+}
+
+// RemainingMl returns the value of the "remaining_ml" field in the mutation.
+func (m *SettingMutation) RemainingMl() (r int, exists bool) {
+	v := m.remaining_ml
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemainingMl returns the old "remaining_ml" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldRemainingMl(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemainingMl is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemainingMl requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemainingMl: %w", err)
+	}
+	return oldValue.RemainingMl, nil
+}
+
+// AddRemainingMl adds i to the "remaining_ml" field.
+func (m *SettingMutation) AddRemainingMl(i int) {
+	if m.addremaining_ml != nil {
+		*m.addremaining_ml += i
+	} else {
+		m.addremaining_ml = &i
+	}
+}
+
+// AddedRemainingMl returns the value that was added to the "remaining_ml" field in this mutation.
+func (m *SettingMutation) AddedRemainingMl() (r int, exists bool) {
+	v := m.addremaining_ml
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRemainingMl resets all changes to the "remaining_ml" field.
+func (m *SettingMutation) ResetRemainingMl() {
+	m.remaining_ml = nil
+	m.addremaining_ml = nil
+}
+
+// SetCupRevision sets the "cup_revision" field.
+func (m *SettingMutation) SetCupRevision(i int) {
+	m.cup_revision = &i
+	m.addcup_revision = nil
+}
+
+// CupRevision returns the value of the "cup_revision" field in the mutation.
+func (m *SettingMutation) CupRevision() (r int, exists bool) {
+	v := m.cup_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCupRevision returns the old "cup_revision" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldCupRevision(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCupRevision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCupRevision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCupRevision: %w", err)
+	}
+	return oldValue.CupRevision, nil
+}
+
+// AddCupRevision adds i to the "cup_revision" field.
+func (m *SettingMutation) AddCupRevision(i int) {
+	if m.addcup_revision != nil {
+		*m.addcup_revision += i
+	} else {
+		m.addcup_revision = &i
+	}
+}
+
+// AddedCupRevision returns the value that was added to the "cup_revision" field in this mutation.
+func (m *SettingMutation) AddedCupRevision() (r int, exists bool) {
+	v := m.addcup_revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCupRevision resets all changes to the "cup_revision" field.
+func (m *SettingMutation) ResetCupRevision() {
+	m.cup_revision = nil
+	m.addcup_revision = nil
+}
+
+// SetLastAlertMs sets the "last_alert_ms" field.
+func (m *SettingMutation) SetLastAlertMs(i int64) {
+	m.last_alert_ms = &i
+	m.addlast_alert_ms = nil
+}
+
+// LastAlertMs returns the value of the "last_alert_ms" field in the mutation.
+func (m *SettingMutation) LastAlertMs() (r int64, exists bool) {
+	v := m.last_alert_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastAlertMs returns the old "last_alert_ms" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldLastAlertMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastAlertMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastAlertMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastAlertMs: %w", err)
+	}
+	return oldValue.LastAlertMs, nil
+}
+
+// AddLastAlertMs adds i to the "last_alert_ms" field.
+func (m *SettingMutation) AddLastAlertMs(i int64) {
+	if m.addlast_alert_ms != nil {
+		*m.addlast_alert_ms += i
+	} else {
+		m.addlast_alert_ms = &i
+	}
+}
+
+// AddedLastAlertMs returns the value that was added to the "last_alert_ms" field in this mutation.
+func (m *SettingMutation) AddedLastAlertMs() (r int64, exists bool) {
+	v := m.addlast_alert_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLastAlertMs resets all changes to the "last_alert_ms" field.
+func (m *SettingMutation) ResetLastAlertMs() {
+	m.last_alert_ms = nil
+	m.addlast_alert_ms = nil
+}
+
+// SetMeetings sets the "meetings" field.
+func (m *SettingMutation) SetMeetings(s []schema.Meeting) {
+	m.meetings = &s
+	m.appendmeetings = nil
+}
+
+// Meetings returns the value of the "meetings" field in the mutation.
+func (m *SettingMutation) Meetings() (r []schema.Meeting, exists bool) {
+	v := m.meetings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMeetings returns the old "meetings" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldMeetings(ctx context.Context) (v []schema.Meeting, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMeetings is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMeetings requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMeetings: %w", err)
+	}
+	return oldValue.Meetings, nil
+}
+
+// AppendMeetings adds s to the "meetings" field.
+func (m *SettingMutation) AppendMeetings(s []schema.Meeting) {
+	m.appendmeetings = append(m.appendmeetings, s...)
+}
+
+// AppendedMeetings returns the list of values that were appended to the "meetings" field in this mutation.
+func (m *SettingMutation) AppendedMeetings() ([]schema.Meeting, bool) {
+	if len(m.appendmeetings) == 0 {
+		return nil, false
+	}
+	return m.appendmeetings, true
+}
+
+// ClearMeetings clears the value of the "meetings" field.
+func (m *SettingMutation) ClearMeetings() {
+	m.meetings = nil
+	m.appendmeetings = nil
+	m.clearedFields[setting.FieldMeetings] = struct{}{}
+}
+
+// MeetingsCleared returns if the "meetings" field was cleared in this mutation.
+func (m *SettingMutation) MeetingsCleared() bool {
+	_, ok := m.clearedFields[setting.FieldMeetings]
+	return ok
+}
+
+// ResetMeetings resets all changes to the "meetings" field.
+func (m *SettingMutation) ResetMeetings() {
+	m.meetings = nil
+	m.appendmeetings = nil
+	delete(m.clearedFields, setting.FieldMeetings)
+}
+
 // SetGoalHistory sets the "goal_history" field.
 func (m *SettingMutation) SetGoalHistory(value map[string]int) {
 	m.goal_history = &value
@@ -1533,7 +2123,7 @@ func (m *SettingMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SettingMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 22)
 	if m.language != nil {
 		fields = append(fields, setting.FieldLanguage)
 	}
@@ -1585,6 +2175,18 @@ func (m *SettingMutation) Fields() []string {
 	if m.baseline_ms != nil {
 		fields = append(fields, setting.FieldBaselineMs)
 	}
+	if m.remaining_ml != nil {
+		fields = append(fields, setting.FieldRemainingMl)
+	}
+	if m.cup_revision != nil {
+		fields = append(fields, setting.FieldCupRevision)
+	}
+	if m.last_alert_ms != nil {
+		fields = append(fields, setting.FieldLastAlertMs)
+	}
+	if m.meetings != nil {
+		fields = append(fields, setting.FieldMeetings)
+	}
 	if m.goal_history != nil {
 		fields = append(fields, setting.FieldGoalHistory)
 	}
@@ -1630,6 +2232,14 @@ func (m *SettingMutation) Field(name string) (ent.Value, bool) {
 		return m.DndUntilMs()
 	case setting.FieldBaselineMs:
 		return m.BaselineMs()
+	case setting.FieldRemainingMl:
+		return m.RemainingMl()
+	case setting.FieldCupRevision:
+		return m.CupRevision()
+	case setting.FieldLastAlertMs:
+		return m.LastAlertMs()
+	case setting.FieldMeetings:
+		return m.Meetings()
 	case setting.FieldGoalHistory:
 		return m.GoalHistory()
 	}
@@ -1675,6 +2285,14 @@ func (m *SettingMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldDndUntilMs(ctx)
 	case setting.FieldBaselineMs:
 		return m.OldBaselineMs(ctx)
+	case setting.FieldRemainingMl:
+		return m.OldRemainingMl(ctx)
+	case setting.FieldCupRevision:
+		return m.OldCupRevision(ctx)
+	case setting.FieldLastAlertMs:
+		return m.OldLastAlertMs(ctx)
+	case setting.FieldMeetings:
+		return m.OldMeetings(ctx)
 	case setting.FieldGoalHistory:
 		return m.OldGoalHistory(ctx)
 	}
@@ -1805,6 +2423,34 @@ func (m *SettingMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetBaselineMs(v)
 		return nil
+	case setting.FieldRemainingMl:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemainingMl(v)
+		return nil
+	case setting.FieldCupRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCupRevision(v)
+		return nil
+	case setting.FieldLastAlertMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastAlertMs(v)
+		return nil
+	case setting.FieldMeetings:
+		v, ok := value.([]schema.Meeting)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMeetings(v)
+		return nil
 	case setting.FieldGoalHistory:
 		v, ok := value.(map[string]int)
 		if !ok {
@@ -1838,6 +2484,15 @@ func (m *SettingMutation) AddedFields() []string {
 	if m.addbaseline_ms != nil {
 		fields = append(fields, setting.FieldBaselineMs)
 	}
+	if m.addremaining_ml != nil {
+		fields = append(fields, setting.FieldRemainingMl)
+	}
+	if m.addcup_revision != nil {
+		fields = append(fields, setting.FieldCupRevision)
+	}
+	if m.addlast_alert_ms != nil {
+		fields = append(fields, setting.FieldLastAlertMs)
+	}
 	return fields
 }
 
@@ -1858,6 +2513,12 @@ func (m *SettingMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedDndUntilMs()
 	case setting.FieldBaselineMs:
 		return m.AddedBaselineMs()
+	case setting.FieldRemainingMl:
+		return m.AddedRemainingMl()
+	case setting.FieldCupRevision:
+		return m.AddedCupRevision()
+	case setting.FieldLastAlertMs:
+		return m.AddedLastAlertMs()
 	}
 	return nil, false
 }
@@ -1909,6 +2570,27 @@ func (m *SettingMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddBaselineMs(v)
 		return nil
+	case setting.FieldRemainingMl:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRemainingMl(v)
+		return nil
+	case setting.FieldCupRevision:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCupRevision(v)
+		return nil
+	case setting.FieldLastAlertMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLastAlertMs(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Setting numeric field %s", name)
 }
@@ -1916,7 +2598,11 @@ func (m *SettingMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *SettingMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(setting.FieldMeetings) {
+		fields = append(fields, setting.FieldMeetings)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -1929,6 +2615,11 @@ func (m *SettingMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *SettingMutation) ClearField(name string) error {
+	switch name {
+	case setting.FieldMeetings:
+		m.ClearMeetings()
+		return nil
+	}
 	return fmt.Errorf("unknown Setting nullable field %s", name)
 }
 
@@ -1986,6 +2677,18 @@ func (m *SettingMutation) ResetField(name string) error {
 		return nil
 	case setting.FieldBaselineMs:
 		m.ResetBaselineMs()
+		return nil
+	case setting.FieldRemainingMl:
+		m.ResetRemainingMl()
+		return nil
+	case setting.FieldCupRevision:
+		m.ResetCupRevision()
+		return nil
+	case setting.FieldLastAlertMs:
+		m.ResetLastAlertMs()
+		return nil
+	case setting.FieldMeetings:
+		m.ResetMeetings()
 		return nil
 	case setting.FieldGoalHistory:
 		m.ResetGoalHistory()

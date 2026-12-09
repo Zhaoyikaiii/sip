@@ -1,4 +1,4 @@
-import type { IntakeLog, Settings } from './generated'
+import type { IntakeLog, Meeting, Settings } from './generated'
 import { dayOffset } from '../lib/format'
 import { validate } from '../lib/validation'
 
@@ -20,6 +20,10 @@ const defaults: Settings = {
   quietWhenGoalMet: true,
 }
 interface Preview {
+  meetings: Meeting[]
+  lastAlert: number
+  remainingML: number
+  deductions: Record<string, number>
   settings: Settings
   records: IntakeLog[]
   goals: Record<string, number>
@@ -47,13 +51,13 @@ function seed(): Preview {
         at: time,
         cupName: defaults.cupName,
         amountML: 350,
-        half: false,
+        half: false, sips: 0, customCups: 0,
       })
     }
   })
   return {
     settings: { ...defaults },
-    records,
+    records, meetings: [], remainingML: -1, deductions: {}, lastAlert: 0,
     goals: { '0001-01-01': 2000 },
     pausedOn: '',
     dndUntil: 0,
@@ -84,6 +88,10 @@ export function read(): Preview {
       ) {
         parsed.settings.quietWhenGoalMet ??= true
         parsed.dndUntil ??= 0
+        parsed.meetings ??= []
+        parsed.lastAlert ??= 0
+        parsed.remainingML ??= -1
+        parsed.deductions ??= {}
         memory = parsed
         return parsed
       }

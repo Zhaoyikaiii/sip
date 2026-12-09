@@ -19,7 +19,7 @@ export function project(data: Dashboard, edits: Edit[]): Dashboard {
   }
   const list = [...records.values()].sort((a, b) => b.at - a.at || b.id.localeCompare(a.id))
   const totalML = list.reduce((sum, r) => sum + r.amountML, 0)
-  const cups = list.reduce((sum, r) => sum + (r.half ? 0.5 : 1), 0)
+  const cups = list.reduce((sum, r) => sum + (r.sips ? 0 : r.customCups || (r.half ? 0.5 : 1)), 0)
   const today = {
     ...data.today,
     totalML,

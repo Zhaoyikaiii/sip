@@ -15,6 +15,14 @@ const (
 	FieldAtMs = "at_ms"
 	// FieldCupName holds the string denoting the cup_name field in the database.
 	FieldCupName = "cup_name"
+	// FieldCupRevision holds the string denoting the cup_revision field in the database.
+	FieldCupRevision = "cup_revision"
+	// FieldDeductedMl holds the string denoting the deducted_ml field in the database.
+	FieldDeductedMl = "deducted_ml"
+	// FieldCustomCups holds the string denoting the custom_cups field in the database.
+	FieldCustomCups = "custom_cups"
+	// FieldSips holds the string denoting the sips field in the database.
+	FieldSips = "sips"
 	// FieldAmountMl holds the string denoting the amount_ml field in the database.
 	FieldAmountMl = "amount_ml"
 	// FieldHalf holds the string denoting the half field in the database.
@@ -28,6 +36,10 @@ var Columns = []string{
 	FieldID,
 	FieldAtMs,
 	FieldCupName,
+	FieldCupRevision,
+	FieldDeductedMl,
+	FieldCustomCups,
+	FieldSips,
 	FieldAmountMl,
 	FieldHalf,
 }
@@ -45,6 +57,16 @@ func ValidColumn(column string) bool {
 var (
 	// CupNameValidator is a validator for the "cup_name" field. It is called by the builders before save.
 	CupNameValidator func(string) error
+	// DefaultCupRevision holds the default value on creation for the "cup_revision" field.
+	DefaultCupRevision int
+	// DefaultDeductedMl holds the default value on creation for the "deducted_ml" field.
+	DefaultDeductedMl int
+	// DefaultCustomCups holds the default value on creation for the "custom_cups" field.
+	DefaultCustomCups float64
+	// DefaultSips holds the default value on creation for the "sips" field.
+	DefaultSips int
+	// SipsValidator is a validator for the "sips" field. It is called by the builders before save.
+	SipsValidator func(int) error
 	// AmountMlValidator is a validator for the "amount_ml" field. It is called by the builders before save.
 	AmountMlValidator func(int) error
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -67,6 +89,26 @@ func ByAtMs(opts ...sql.OrderTermOption) OrderOption {
 // ByCupName orders the results by the cup_name field.
 func ByCupName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCupName, opts...).ToFunc()
+}
+
+// ByCupRevision orders the results by the cup_revision field.
+func ByCupRevision(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCupRevision, opts...).ToFunc()
+}
+
+// ByDeductedMl orders the results by the deducted_ml field.
+func ByDeductedMl(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDeductedMl, opts...).ToFunc()
+}
+
+// ByCustomCups orders the results by the custom_cups field.
+func ByCustomCups(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCustomCups, opts...).ToFunc()
+}
+
+// BySips orders the results by the sips field.
+func BySips(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSips, opts...).ToFunc()
 }
 
 // ByAmountMl orders the results by the amount_ml field.

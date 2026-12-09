@@ -11,6 +11,8 @@ import (
 )
 
 type Dashboard struct {
+	Cup         db.CupLevel       `json:"cup"`
+	Meetings    []db.Meeting      `json:"meetings"`
 	Settings    db.Settings       `json:"settings"`
 	Today       db.TodayStats     `json:"today"`
 	Week        []db.DailySummary `json:"week"`
@@ -85,6 +87,8 @@ func (s *Hydration) GetDashboard(ctx context.Context) (Dashboard, error) {
 	goalMet := data.Today.TotalML >= data.Settings.DailyGoalML
 	inDND := data.Timing.PausedOn == now.Format(time.DateOnly) || data.Timing.DNDUntil.After(now)
 	return Dashboard{
+		Cup:         data.Cup,
+		Meetings:    append([]db.Meeting{}, data.Timing.Meetings...),
 		Settings:    data.Settings,
 		Today:       data.Today,
 		Week:        data.Week,
@@ -112,6 +116,39 @@ func (s *Hydration) LogIntake(ctx context.Context, id string, half bool) (db.Int
 		e.signal()
 	}
 	return r, err
+}
+
+func (s *Hydration) SetCupLevel(ctx context.Context, ml int) error {
+	e := s.engine
+	return e.update(func() error { return e.store.SetCupLevel(ctx, ml) })
+}
+func (s *Hydration) LogAmount(ctx context.Context, id string, ml int) (db.IntakeLog, error) {
+	e := s.engine
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	r, err := e.store.LogAmount(ctx, id, ml, e.now())
+	if err == nil {
+		e.signal()
+	}
+	return r, err
+}
+func (s *Hydration) LogSips(ctx context.Context, id string, count int) (db.IntakeLog, error) {
+	e := s.engine
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	record, err := e.store.LogSips(ctx, id, count, e.now())
+	if err == nil {
+		e.signal()
+	}
+	return record, err
+}
+func (s *Hydration) SaveMeeting(ctx context.Context, meeting db.Meeting) error {
+	e := s.engine
+	return e.update(func() error { return e.store.ChangeMeeting(ctx, meeting, false, e.now()) })
+}
+func (s *Hydration) CancelMeeting(ctx context.Context, id string) error {
+	e := s.engine
+	return e.update(func() error { return e.store.ChangeMeeting(ctx, db.Meeting{ID: id}, true, e.now()) })
 }
 
 func (s *Hydration) DeleteIntake(ctx context.Context, id string) error {

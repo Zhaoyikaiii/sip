@@ -8,13 +8,13 @@ import (
 )
 
 type trayCopy struct {
-	open, quick, dndHour, pause, resume, quit string
-	today, next, soon, unscheduled            string
+	open, quick, dndHour, pause, resume, quit  string
+	today, next, soon, unscheduled             string
 	dnd, lunch, paused, goalMet, disabled, off string
-	reminderTitle, reminderBodyRemaining      string
-	reminderTitleMet, reminderBodyMet         string
-	cupSingular, cupPlural                    string
-	failureTitle, failureBody                 string
+	reminderTitle, reminderBodyRemaining       string
+	reminderTitleMet, reminderBodyMet          string
+	cupSingular, cupPlural                     string
+	failureTitle, failureBody                  string
 }
 
 var english = trayCopy{
@@ -37,9 +37,9 @@ var english = trayCopy{
 	off:         "Outside work hours",
 
 	reminderTitle:         "Time for water",
-	reminderBodyRemaining: "%d ml left today (%d %s) · Take a %d ml sip.",
+	reminderBodyRemaining: "%d ml left today (%d %s) · Take one or two sips.",
 	reminderTitleMet:      "Daily goal reached",
-	reminderBodyMet:       "You’ve had %d ml today · Take a %d ml sip if you’d like.",
+	reminderBodyMet:       "You’ve had %d ml today · Take one or two sips if you’d like.",
 	cupSingular:           "cup",
 	cupPlural:             "cups",
 
@@ -67,9 +67,9 @@ var chinese = trayCopy{
 	off:         "非工作时段",
 
 	reminderTitle:         "该喝水了",
-	reminderBodyRemaining: "今天还差 %d ml（约 %d %s），喝一杯 %d ml 吧。",
+	reminderBodyRemaining: "今天还差 %d ml（约 %d %s），喝一两口吧。",
 	reminderTitleMet:      "今日目标已达成",
-	reminderBodyMet:       "今天已喝 %d ml，有需要可以再喝一杯 %d ml。",
+	reminderBodyMet:       "今天已喝 %d ml，有需要可以喝一两口。",
 	cupSingular:           "杯",
 	cupPlural:             "杯",
 
@@ -96,6 +96,11 @@ func (c *trayCopy) status(s reminder.Status) string {
 		return fmt.Sprintf(c.next, s.Minutes)
 	case "dnd":
 		return fmt.Sprintf(c.dnd, max(1, s.DNDMinutes))
+	case "meeting":
+		if c == &chinese {
+			return "会议静音"
+		}
+		return "Meeting quiet time"
 	case "lunch":
 		return c.lunch
 	case "paused":
@@ -126,11 +131,11 @@ func (c *trayCopy) pauseLabel(paused bool) string {
 
 func (c *trayCopy) reminder(a service.ReminderAlert) (title, body string) {
 	if a.GoalMet || a.RemainingML <= 0 {
-		return c.reminderTitleMet, fmt.Sprintf(c.reminderBodyMet, a.TotalML, a.Settings.CupSizeML)
+		return c.reminderTitleMet, fmt.Sprintf(c.reminderBodyMet, a.TotalML)
 	}
 	unit := c.cupPlural
 	if a.RemainingCups == 1 {
 		unit = c.cupSingular
 	}
-	return c.reminderTitle, fmt.Sprintf(c.reminderBodyRemaining, a.RemainingML, a.RemainingCups, unit, a.Settings.CupSizeML)
+	return c.reminderTitle, fmt.Sprintf(c.reminderBodyRemaining, a.RemainingML, a.RemainingCups, unit)
 }

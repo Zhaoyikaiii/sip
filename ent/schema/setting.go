@@ -29,6 +29,10 @@ func (Setting) Fields() []ent.Field {
 		field.String("paused_on").Default(""),
 		field.Int64("dnd_until_ms").Default(0),
 		field.Int64("baseline_ms"),
+		field.Int("remaining_ml").Default(-1),
+		field.Int("cup_revision").Default(0),
+		field.Int64("last_alert_ms").Default(0),
+		field.JSON("meetings", []Meeting{}).Optional(),
 		field.JSON("goal_history", map[string]int{}),
 	}
 }

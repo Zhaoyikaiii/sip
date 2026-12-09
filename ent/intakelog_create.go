@@ -31,6 +31,62 @@ func (_c *IntakeLogCreate) SetCupName(v string) *IntakeLogCreate {
 	return _c
 }
 
+// SetCupRevision sets the "cup_revision" field.
+func (_c *IntakeLogCreate) SetCupRevision(v int) *IntakeLogCreate {
+	_c.mutation.SetCupRevision(v)
+	return _c
+}
+
+// SetNillableCupRevision sets the "cup_revision" field if the given value is not nil.
+func (_c *IntakeLogCreate) SetNillableCupRevision(v *int) *IntakeLogCreate {
+	if v != nil {
+		_c.SetCupRevision(*v)
+	}
+	return _c
+}
+
+// SetDeductedMl sets the "deducted_ml" field.
+func (_c *IntakeLogCreate) SetDeductedMl(v int) *IntakeLogCreate {
+	_c.mutation.SetDeductedMl(v)
+	return _c
+}
+
+// SetNillableDeductedMl sets the "deducted_ml" field if the given value is not nil.
+func (_c *IntakeLogCreate) SetNillableDeductedMl(v *int) *IntakeLogCreate {
+	if v != nil {
+		_c.SetDeductedMl(*v)
+	}
+	return _c
+}
+
+// SetCustomCups sets the "custom_cups" field.
+func (_c *IntakeLogCreate) SetCustomCups(v float64) *IntakeLogCreate {
+	_c.mutation.SetCustomCups(v)
+	return _c
+}
+
+// SetNillableCustomCups sets the "custom_cups" field if the given value is not nil.
+func (_c *IntakeLogCreate) SetNillableCustomCups(v *float64) *IntakeLogCreate {
+	if v != nil {
+		_c.SetCustomCups(*v)
+	}
+	return _c
+}
+
+// SetSips sets the "sips" field.
+func (_c *IntakeLogCreate) SetSips(v int) *IntakeLogCreate {
+	_c.mutation.SetSips(v)
+	return _c
+}
+
+// SetNillableSips sets the "sips" field if the given value is not nil.
+func (_c *IntakeLogCreate) SetNillableSips(v *int) *IntakeLogCreate {
+	if v != nil {
+		_c.SetSips(*v)
+	}
+	return _c
+}
+
 // SetAmountMl sets the "amount_ml" field.
 func (_c *IntakeLogCreate) SetAmountMl(v int) *IntakeLogCreate {
 	_c.mutation.SetAmountMl(v)
@@ -56,6 +112,7 @@ func (_c *IntakeLogCreate) Mutation() *IntakeLogMutation {
 
 // Save creates the IntakeLog in the database.
 func (_c *IntakeLogCreate) Save(ctx context.Context) (*IntakeLog, error) {
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -81,6 +138,26 @@ func (_c *IntakeLogCreate) ExecX(ctx context.Context) {
 	}
 }
 
+// defaults sets the default values of the builder before save.
+func (_c *IntakeLogCreate) defaults() {
+	if _, ok := _c.mutation.CupRevision(); !ok {
+		v := intakelog.DefaultCupRevision
+		_c.mutation.SetCupRevision(v)
+	}
+	if _, ok := _c.mutation.DeductedMl(); !ok {
+		v := intakelog.DefaultDeductedMl
+		_c.mutation.SetDeductedMl(v)
+	}
+	if _, ok := _c.mutation.CustomCups(); !ok {
+		v := intakelog.DefaultCustomCups
+		_c.mutation.SetCustomCups(v)
+	}
+	if _, ok := _c.mutation.Sips(); !ok {
+		v := intakelog.DefaultSips
+		_c.mutation.SetSips(v)
+	}
+}
+
 // check runs all checks and user-defined validators on the builder.
 func (_c *IntakeLogCreate) check() error {
 	if _, ok := _c.mutation.AtMs(); !ok {
@@ -92,6 +169,23 @@ func (_c *IntakeLogCreate) check() error {
 	if v, ok := _c.mutation.CupName(); ok {
 		if err := intakelog.CupNameValidator(v); err != nil {
 			return &ValidationError{Name: "cup_name", err: fmt.Errorf(`ent: validator failed for field "IntakeLog.cup_name": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CupRevision(); !ok {
+		return &ValidationError{Name: "cup_revision", err: errors.New(`ent: missing required field "IntakeLog.cup_revision"`)}
+	}
+	if _, ok := _c.mutation.DeductedMl(); !ok {
+		return &ValidationError{Name: "deducted_ml", err: errors.New(`ent: missing required field "IntakeLog.deducted_ml"`)}
+	}
+	if _, ok := _c.mutation.CustomCups(); !ok {
+		return &ValidationError{Name: "custom_cups", err: errors.New(`ent: missing required field "IntakeLog.custom_cups"`)}
+	}
+	if _, ok := _c.mutation.Sips(); !ok {
+		return &ValidationError{Name: "sips", err: errors.New(`ent: missing required field "IntakeLog.sips"`)}
+	}
+	if v, ok := _c.mutation.Sips(); ok {
+		if err := intakelog.SipsValidator(v); err != nil {
+			return &ValidationError{Name: "sips", err: fmt.Errorf(`ent: validator failed for field "IntakeLog.sips": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.AmountMl(); !ok {
@@ -153,6 +247,22 @@ func (_c *IntakeLogCreate) createSpec() (*IntakeLog, *sqlgraph.CreateSpec) {
 		_spec.SetField(intakelog.FieldCupName, field.TypeString, value)
 		_node.CupName = value
 	}
+	if value, ok := _c.mutation.CupRevision(); ok {
+		_spec.SetField(intakelog.FieldCupRevision, field.TypeInt, value)
+		_node.CupRevision = value
+	}
+	if value, ok := _c.mutation.DeductedMl(); ok {
+		_spec.SetField(intakelog.FieldDeductedMl, field.TypeInt, value)
+		_node.DeductedMl = value
+	}
+	if value, ok := _c.mutation.CustomCups(); ok {
+		_spec.SetField(intakelog.FieldCustomCups, field.TypeFloat64, value)
+		_node.CustomCups = value
+	}
+	if value, ok := _c.mutation.Sips(); ok {
+		_spec.SetField(intakelog.FieldSips, field.TypeInt, value)
+		_node.Sips = value
+	}
 	if value, ok := _c.mutation.AmountMl(); ok {
 		_spec.SetField(intakelog.FieldAmountMl, field.TypeInt, value)
 		_node.AmountMl = value
@@ -182,6 +292,7 @@ func (_c *IntakeLogCreateBulk) Save(ctx context.Context) ([]*IntakeLog, error) {
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
+			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*IntakeLogMutation)
 				if !ok {

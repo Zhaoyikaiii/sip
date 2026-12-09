@@ -51,6 +51,9 @@ func (s *Store) SaveSettings(ctx context.Context, v Settings, now time.Time) err
 		}
 		update := profile.Update()
 		setPreferences(update.Mutation(), v)
+		if profile.CupSizeMl != v.CupSizeML {
+			update.SetRemainingMl(min(profile.RemainingMl, v.CupSizeML)).AddCupRevision(1)
+		}
 		if profile.DailyGoalMl != v.DailyGoalML {
 			profile.GoalHistory[now.Format(time.DateOnly)] = v.DailyGoalML
 			update.SetGoalHistory(profile.GoalHistory)
@@ -82,7 +85,7 @@ func timingFrom(ctx context.Context, c *ent.Client, profile *ent.Setting, now ti
 	if profile.DndUntilMs > 0 {
 		dndUntil = time.UnixMilli(profile.DndUntilMs)
 	}
-	return Timing{PausedOn: profile.PausedOn, DNDUntil: dndUntil, LastActivity: time.UnixMilli(baseline)}, nil
+	return Timing{Meetings: profile.Meetings, LastAlert: profile.LastAlertMs, PausedOn: profile.PausedOn, DNDUntil: dndUntil, LastActivity: time.UnixMilli(baseline)}, nil
 }
 
 func (s *Store) Schedule(ctx context.Context, now time.Time) (Settings, Timing, error) {
@@ -101,7 +104,7 @@ func (s *Store) Schedule(ctx context.Context, now time.Time) (Settings, Timing, 
 }
 
 func (s *Store) MarkReminder(ctx context.Context, now time.Time) error {
-	return s.client.Setting.UpdateOneID(profileID).SetBaselineMs(now.UnixMilli()).Exec(ctx)
+	return s.client.Setting.UpdateOneID(profileID).SetBaselineMs(now.UnixMilli()).SetLastAlertMs(now.UnixMilli()).Exec(ctx)
 }
 
 func (s *Store) SetDND(ctx context.Context, until time.Time, now time.Time) error {

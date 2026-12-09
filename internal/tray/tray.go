@@ -15,6 +15,9 @@ import (
 // The event invalidates the authoritative dashboard, including tray-only actions.
 var changed = mygo.NewEvent[bool]("sipChanged")
 
+// Both the system notification and the reminder flyout open the drink controls.
+var showToday = mygo.NewEvent[bool]("sipShowToday")
+
 type Tray struct {
 	icon                              *mygo.Tray
 	panel                             *mygo.Window
@@ -87,7 +90,7 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 	})
 	mygo.App.OnNotificationClick(func(id string) {
 		if id == "sip.drink" {
-			t.Show()
+			t.showDrinkControls()
 		}
 	})
 	mygo.App.OnSecondInstance(func([]string, string) { t.Show() })
@@ -152,9 +155,20 @@ func (t *Tray) Refresh(d service.Dashboard) {
 	})
 }
 
+func (t *Tray) showDrinkControls() {
+	t.Show()
+	if err := showToday.Broadcast(true); err != nil {
+		log.Print(err)
+	}
+}
+
 func (t *Tray) Remind(ctx context.Context, alert service.ReminderAlert, allowPopup bool) {
 	if allowPopup && alert.Settings.PopupOnRemind && ctx.Err() == nil {
-		mygo.RunOnMain(t.Show)
+		mygo.RunOnMain(func() {
+			if ctx.Err() == nil {
+				t.showDrinkControls()
+			}
+		})
 	}
 	title, body := copyFor(alert.Settings.Language).reminder(alert)
 	n := mygo.NewNotification(mygo.NotificationOptions{ID: "sip.drink", Title: title, Body: body})

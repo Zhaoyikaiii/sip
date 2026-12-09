@@ -47,6 +47,14 @@ const (
 	FieldDndUntilMs = "dnd_until_ms"
 	// FieldBaselineMs holds the string denoting the baseline_ms field in the database.
 	FieldBaselineMs = "baseline_ms"
+	// FieldRemainingMl holds the string denoting the remaining_ml field in the database.
+	FieldRemainingMl = "remaining_ml"
+	// FieldCupRevision holds the string denoting the cup_revision field in the database.
+	FieldCupRevision = "cup_revision"
+	// FieldLastAlertMs holds the string denoting the last_alert_ms field in the database.
+	FieldLastAlertMs = "last_alert_ms"
+	// FieldMeetings holds the string denoting the meetings field in the database.
+	FieldMeetings = "meetings"
 	// FieldGoalHistory holds the string denoting the goal_history field in the database.
 	FieldGoalHistory = "goal_history"
 	// Table holds the table name of the setting in the database.
@@ -73,6 +81,10 @@ var Columns = []string{
 	FieldPausedOn,
 	FieldDndUntilMs,
 	FieldBaselineMs,
+	FieldRemainingMl,
+	FieldCupRevision,
+	FieldLastAlertMs,
+	FieldMeetings,
 	FieldGoalHistory,
 }
 
@@ -103,6 +115,12 @@ var (
 	DefaultPausedOn string
 	// DefaultDndUntilMs holds the default value on creation for the "dnd_until_ms" field.
 	DefaultDndUntilMs int64
+	// DefaultRemainingMl holds the default value on creation for the "remaining_ml" field.
+	DefaultRemainingMl int
+	// DefaultCupRevision holds the default value on creation for the "cup_revision" field.
+	DefaultCupRevision int
+	// DefaultLastAlertMs holds the default value on creation for the "last_alert_ms" field.
+	DefaultLastAlertMs int64
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(int) error
 )
@@ -224,4 +242,19 @@ func ByDndUntilMs(opts ...sql.OrderTermOption) OrderOption {
 // ByBaselineMs orders the results by the baseline_ms field.
 func ByBaselineMs(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBaselineMs, opts...).ToFunc()
+}
+
+// ByRemainingMl orders the results by the remaining_ml field.
+func ByRemainingMl(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRemainingMl, opts...).ToFunc()
+}
+
+// ByCupRevision orders the results by the cup_revision field.
+func ByCupRevision(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCupRevision, opts...).ToFunc()
+}
+
+// ByLastAlertMs orders the results by the last_alert_ms field.
+func ByLastAlertMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastAlertMs, opts...).ToFunc()
 }

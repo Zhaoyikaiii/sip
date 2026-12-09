@@ -11,15 +11,32 @@ import (
 )
 
 func logFrom(r *ent.IntakeLog) IntakeLog {
-	return IntakeLog{ID: r.ID, At: r.AtMs, CupName: r.CupName, AmountML: r.AmountMl, Half: r.Half}
+	return IntakeLog{ID: r.ID, At: r.AtMs, CupName: r.CupName, AmountML: r.AmountMl, Half: r.Half, Sips: r.Sips, CustomCups: r.CustomCups}
 }
 
 func insertLog(c *ent.Client, r IntakeLog) *ent.IntakeLogCreate {
 	return c.IntakeLog.Create().SetID(r.ID).SetAtMs(r.At).
-		SetCupName(r.CupName).SetAmountMl(r.AmountML).SetHalf(r.Half)
+		SetCupName(r.CupName).SetAmountMl(r.AmountML).SetHalf(r.Half).SetSips(r.Sips).SetCustomCups(r.CustomCups)
 }
 
 func (s *Store) Log(ctx context.Context, id string, half bool, now time.Time) (IntakeLog, error) {
+	return s.log(ctx, id, half, 0, 0, now)
+}
+
+func (s *Store) LogSips(ctx context.Context, id string, count int, now time.Time) (IntakeLog, error) {
+	if count != 1 && count != 2 {
+		return IntakeLog{}, errors.New("choose one or two sips")
+	}
+	return s.log(ctx, id, false, count, 0, now)
+}
+
+func (s *Store) LogAmount(ctx context.Context, id string, amount int, now time.Time) (IntakeLog, error) {
+	if amount < 1 || amount > 5000 {
+		return IntakeLog{}, errors.New("amount must be 1 to 5000 ml")
+	}
+	return s.log(ctx, id, false, 0, amount, now)
+}
+func (s *Store) log(ctx context.Context, id string, half bool, sips, custom int, now time.Time) (IntakeLog, error) {
 	var record IntakeLog
 	if strings.TrimSpace(id) == "" || len(id) > 80 {
 		return record, errors.New("invalid intake ID")
@@ -41,21 +58,57 @@ func (s *Store) Log(ctx context.Context, id string, half bool, now time.Time) (I
 		if half {
 			amount = (amount + 1) / 2
 		}
-		record = IntakeLog{ID: id, At: now.UnixMilli(), CupName: profile.CupName, AmountML: amount, Half: half}
-		return insertLog(c, record).Exec(ctx)
+		if sips > 0 {
+			amount = 0
+		}
+		record = IntakeLog{Sips: sips, ID: id, At: now.UnixMilli(), CupName: profile.CupName, AmountML: amount, Half: half}
+		if custom > 0 {
+			record.AmountML = custom
+			record.CustomCups = float64(custom) / float64(profile.CupSizeMl)
+		}
+		deducted := 0
+		if profile.RemainingMl >= 0 {
+			deducted = min(record.AmountML, profile.RemainingMl)
+			if err := profile.Update().SetRemainingMl(profile.RemainingMl - deducted).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return insertLog(c, record).SetCupRevision(profile.CupRevision).SetDeductedMl(deducted).Exec(ctx)
 	})
 	return record, err
 }
 
 func (s *Store) Delete(ctx context.Context, id string) error {
-	_, err := s.client.IntakeLog.Delete().Where(intakelog.IDEQ(id)).Exec(ctx)
-	return err
+	return s.transaction(ctx, func(c *ent.Client) error {
+		row, err := c.IntakeLog.Get(ctx, id)
+		if ent.IsNotFound(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		p, err := c.Setting.Get(ctx, profileID)
+		if err != nil {
+			return err
+		}
+		if row.DeductedMl > 0 && row.CupRevision == p.CupRevision {
+			if err := p.Update().SetRemainingMl(min(p.CupSizeMl, p.RemainingMl+row.DeductedMl)).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return c.IntakeLog.DeleteOneID(id).Exec(ctx)
+	})
 }
 
 func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 	var data Snapshot
 	err := s.transaction(ctx, func(c *ent.Client) error {
 		profile, err := c.Setting.Get(ctx, profileID)
+		if err != nil {
+			return err
+		}
+		data.Cup.RemainingML = profile.RemainingMl
+		data.Cup.Unconfirmed, err = c.IntakeLog.Query().Where(intakelog.CupRevisionEQ(profile.CupRevision), intakelog.SipsGT(0)).Exist(ctx)
 		if err != nil {
 			return err
 		}
@@ -88,9 +141,11 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 				continue
 			}
 			day.TotalML += row.AmountMl
-			if row.Half {
+			if row.CustomCups > 0 {
+				day.Cups += row.CustomCups
+			} else if row.Half {
 				day.Cups += 0.5
-			} else {
+			} else if row.Sips == 0 {
 				day.Cups++
 			}
 			if day == &data.Week[6] {

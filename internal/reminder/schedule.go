@@ -66,6 +66,23 @@ func workSpans(day time.Time, prefs db.Settings) (span, []span) {
 }
 
 func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) Status {
+	for _, meeting := range state.Meetings {
+		end := time.UnixMilli(meeting.End)
+		if !end.After(now) {
+			if end.After(state.LastActivity) {
+				state.LastActivity = end
+			}
+			continue
+		}
+		start := time.UnixMilli(meeting.Start)
+		window := start.Add(-time.Duration(meeting.Lead) * time.Minute)
+		if now.Before(window) {
+			continue
+		}
+		if !now.Before(start) || !meeting.KeepOne || state.LastAlert >= window.UnixMilli() {
+			return Status{Mode: "meeting"}
+		}
+	}
 	if !prefs.ReminderEnabled {
 		return Status{Mode: "disabled"}
 	}

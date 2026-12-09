@@ -36,7 +36,7 @@ export function FooterBar({
           onClick={onDone}
           className="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-foreground transition-colors hover:bg-accent"
         >
-          <span className="font-medium">{t('logCup')}</span>
+          <span className="font-medium">{t('oneSip')}</span>
           <Kbd>⏎</Kbd>
         </button>
       ) : (

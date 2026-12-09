@@ -133,6 +133,21 @@ func BaselineMs(v int64) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldBaselineMs, v))
 }
 
+// RemainingMl applies equality check predicate on the "remaining_ml" field. It's identical to RemainingMlEQ.
+func RemainingMl(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldRemainingMl, v))
+}
+
+// CupRevision applies equality check predicate on the "cup_revision" field. It's identical to CupRevisionEQ.
+func CupRevision(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldCupRevision, v))
+}
+
+// LastAlertMs applies equality check predicate on the "last_alert_ms" field. It's identical to LastAlertMsEQ.
+func LastAlertMs(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldLastAlertMs, v))
+}
+
 // LanguageEQ applies the EQ predicate on the "language" field.
 func LanguageEQ(v Language) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldLanguage, v))
@@ -821,6 +836,136 @@ func BaselineMsLT(v int64) predicate.Setting {
 // BaselineMsLTE applies the LTE predicate on the "baseline_ms" field.
 func BaselineMsLTE(v int64) predicate.Setting {
 	return predicate.Setting(sql.FieldLTE(FieldBaselineMs, v))
+}
+
+// RemainingMlEQ applies the EQ predicate on the "remaining_ml" field.
+func RemainingMlEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldRemainingMl, v))
+}
+
+// RemainingMlNEQ applies the NEQ predicate on the "remaining_ml" field.
+func RemainingMlNEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldRemainingMl, v))
+}
+
+// RemainingMlIn applies the In predicate on the "remaining_ml" field.
+func RemainingMlIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldRemainingMl, vs...))
+}
+
+// RemainingMlNotIn applies the NotIn predicate on the "remaining_ml" field.
+func RemainingMlNotIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldRemainingMl, vs...))
+}
+
+// RemainingMlGT applies the GT predicate on the "remaining_ml" field.
+func RemainingMlGT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldRemainingMl, v))
+}
+
+// RemainingMlGTE applies the GTE predicate on the "remaining_ml" field.
+func RemainingMlGTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldRemainingMl, v))
+}
+
+// RemainingMlLT applies the LT predicate on the "remaining_ml" field.
+func RemainingMlLT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldRemainingMl, v))
+}
+
+// RemainingMlLTE applies the LTE predicate on the "remaining_ml" field.
+func RemainingMlLTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldRemainingMl, v))
+}
+
+// CupRevisionEQ applies the EQ predicate on the "cup_revision" field.
+func CupRevisionEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldCupRevision, v))
+}
+
+// CupRevisionNEQ applies the NEQ predicate on the "cup_revision" field.
+func CupRevisionNEQ(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldCupRevision, v))
+}
+
+// CupRevisionIn applies the In predicate on the "cup_revision" field.
+func CupRevisionIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldCupRevision, vs...))
+}
+
+// CupRevisionNotIn applies the NotIn predicate on the "cup_revision" field.
+func CupRevisionNotIn(vs ...int) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldCupRevision, vs...))
+}
+
+// CupRevisionGT applies the GT predicate on the "cup_revision" field.
+func CupRevisionGT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldCupRevision, v))
+}
+
+// CupRevisionGTE applies the GTE predicate on the "cup_revision" field.
+func CupRevisionGTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldCupRevision, v))
+}
+
+// CupRevisionLT applies the LT predicate on the "cup_revision" field.
+func CupRevisionLT(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldCupRevision, v))
+}
+
+// CupRevisionLTE applies the LTE predicate on the "cup_revision" field.
+func CupRevisionLTE(v int) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldCupRevision, v))
+}
+
+// LastAlertMsEQ applies the EQ predicate on the "last_alert_ms" field.
+func LastAlertMsEQ(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldLastAlertMs, v))
+}
+
+// LastAlertMsNEQ applies the NEQ predicate on the "last_alert_ms" field.
+func LastAlertMsNEQ(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldLastAlertMs, v))
+}
+
+// LastAlertMsIn applies the In predicate on the "last_alert_ms" field.
+func LastAlertMsIn(vs ...int64) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldLastAlertMs, vs...))
+}
+
+// LastAlertMsNotIn applies the NotIn predicate on the "last_alert_ms" field.
+func LastAlertMsNotIn(vs ...int64) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldLastAlertMs, vs...))
+}
+
+// LastAlertMsGT applies the GT predicate on the "last_alert_ms" field.
+func LastAlertMsGT(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldLastAlertMs, v))
+}
+
+// LastAlertMsGTE applies the GTE predicate on the "last_alert_ms" field.
+func LastAlertMsGTE(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldLastAlertMs, v))
+}
+
+// LastAlertMsLT applies the LT predicate on the "last_alert_ms" field.
+func LastAlertMsLT(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldLastAlertMs, v))
+}
+
+// LastAlertMsLTE applies the LTE predicate on the "last_alert_ms" field.
+func LastAlertMsLTE(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldLastAlertMs, v))
+}
+
+// MeetingsIsNil applies the IsNil predicate on the "meetings" field.
+func MeetingsIsNil() predicate.Setting {
+	return predicate.Setting(sql.FieldIsNull(FieldMeetings))
+}
+
+// MeetingsNotNil applies the NotNil predicate on the "meetings" field.
+func MeetingsNotNil() predicate.Setting {
+	return predicate.Setting(sql.FieldNotNull(FieldMeetings))
 }
 
 // And groups predicates with the AND operator between them.

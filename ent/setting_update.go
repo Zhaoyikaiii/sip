@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"sip/ent/predicate"
+	"sip/ent/schema"
 	"sip/ent/setting"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 )
 
@@ -307,6 +309,87 @@ func (_u *SettingUpdate) AddBaselineMs(v int64) *SettingUpdate {
 	return _u
 }
 
+// SetRemainingMl sets the "remaining_ml" field.
+func (_u *SettingUpdate) SetRemainingMl(v int) *SettingUpdate {
+	_u.mutation.ResetRemainingMl()
+	_u.mutation.SetRemainingMl(v)
+	return _u
+}
+
+// SetNillableRemainingMl sets the "remaining_ml" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableRemainingMl(v *int) *SettingUpdate {
+	if v != nil {
+		_u.SetRemainingMl(*v)
+	}
+	return _u
+}
+
+// AddRemainingMl adds value to the "remaining_ml" field.
+func (_u *SettingUpdate) AddRemainingMl(v int) *SettingUpdate {
+	_u.mutation.AddRemainingMl(v)
+	return _u
+}
+
+// SetCupRevision sets the "cup_revision" field.
+func (_u *SettingUpdate) SetCupRevision(v int) *SettingUpdate {
+	_u.mutation.ResetCupRevision()
+	_u.mutation.SetCupRevision(v)
+	return _u
+}
+
+// SetNillableCupRevision sets the "cup_revision" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableCupRevision(v *int) *SettingUpdate {
+	if v != nil {
+		_u.SetCupRevision(*v)
+	}
+	return _u
+}
+
+// AddCupRevision adds value to the "cup_revision" field.
+func (_u *SettingUpdate) AddCupRevision(v int) *SettingUpdate {
+	_u.mutation.AddCupRevision(v)
+	return _u
+}
+
+// SetLastAlertMs sets the "last_alert_ms" field.
+func (_u *SettingUpdate) SetLastAlertMs(v int64) *SettingUpdate {
+	_u.mutation.ResetLastAlertMs()
+	_u.mutation.SetLastAlertMs(v)
+	return _u
+}
+
+// SetNillableLastAlertMs sets the "last_alert_ms" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableLastAlertMs(v *int64) *SettingUpdate {
+	if v != nil {
+		_u.SetLastAlertMs(*v)
+	}
+	return _u
+}
+
+// AddLastAlertMs adds value to the "last_alert_ms" field.
+func (_u *SettingUpdate) AddLastAlertMs(v int64) *SettingUpdate {
+	_u.mutation.AddLastAlertMs(v)
+	return _u
+}
+
+// SetMeetings sets the "meetings" field.
+func (_u *SettingUpdate) SetMeetings(v []schema.Meeting) *SettingUpdate {
+	_u.mutation.SetMeetings(v)
+	return _u
+}
+
+// AppendMeetings appends value to the "meetings" field.
+func (_u *SettingUpdate) AppendMeetings(v []schema.Meeting) *SettingUpdate {
+	_u.mutation.AppendMeetings(v)
+	return _u
+}
+
+// ClearMeetings clears the value of the "meetings" field.
+func (_u *SettingUpdate) ClearMeetings() *SettingUpdate {
+	_u.mutation.ClearMeetings()
+	return _u
+}
+
 // SetGoalHistory sets the "goal_history" field.
 func (_u *SettingUpdate) SetGoalHistory(v map[string]int) *SettingUpdate {
 	_u.mutation.SetGoalHistory(v)
@@ -460,6 +543,35 @@ func (_u *SettingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedBaselineMs(); ok {
 		_spec.AddField(setting.FieldBaselineMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.RemainingMl(); ok {
+		_spec.SetField(setting.FieldRemainingMl, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRemainingMl(); ok {
+		_spec.AddField(setting.FieldRemainingMl, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CupRevision(); ok {
+		_spec.SetField(setting.FieldCupRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCupRevision(); ok {
+		_spec.AddField(setting.FieldCupRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LastAlertMs(); ok {
+		_spec.SetField(setting.FieldLastAlertMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedLastAlertMs(); ok {
+		_spec.AddField(setting.FieldLastAlertMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.Meetings(); ok {
+		_spec.SetField(setting.FieldMeetings, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedMeetings(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, setting.FieldMeetings, value)
+		})
+	}
+	if _u.mutation.MeetingsCleared() {
+		_spec.ClearField(setting.FieldMeetings, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.GoalHistory(); ok {
 		_spec.SetField(setting.FieldGoalHistory, field.TypeJSON, value)
@@ -764,6 +876,87 @@ func (_u *SettingUpdateOne) AddBaselineMs(v int64) *SettingUpdateOne {
 	return _u
 }
 
+// SetRemainingMl sets the "remaining_ml" field.
+func (_u *SettingUpdateOne) SetRemainingMl(v int) *SettingUpdateOne {
+	_u.mutation.ResetRemainingMl()
+	_u.mutation.SetRemainingMl(v)
+	return _u
+}
+
+// SetNillableRemainingMl sets the "remaining_ml" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableRemainingMl(v *int) *SettingUpdateOne {
+	if v != nil {
+		_u.SetRemainingMl(*v)
+	}
+	return _u
+}
+
+// AddRemainingMl adds value to the "remaining_ml" field.
+func (_u *SettingUpdateOne) AddRemainingMl(v int) *SettingUpdateOne {
+	_u.mutation.AddRemainingMl(v)
+	return _u
+}
+
+// SetCupRevision sets the "cup_revision" field.
+func (_u *SettingUpdateOne) SetCupRevision(v int) *SettingUpdateOne {
+	_u.mutation.ResetCupRevision()
+	_u.mutation.SetCupRevision(v)
+	return _u
+}
+
+// SetNillableCupRevision sets the "cup_revision" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableCupRevision(v *int) *SettingUpdateOne {
+	if v != nil {
+		_u.SetCupRevision(*v)
+	}
+	return _u
+}
+
+// AddCupRevision adds value to the "cup_revision" field.
+func (_u *SettingUpdateOne) AddCupRevision(v int) *SettingUpdateOne {
+	_u.mutation.AddCupRevision(v)
+	return _u
+}
+
+// SetLastAlertMs sets the "last_alert_ms" field.
+func (_u *SettingUpdateOne) SetLastAlertMs(v int64) *SettingUpdateOne {
+	_u.mutation.ResetLastAlertMs()
+	_u.mutation.SetLastAlertMs(v)
+	return _u
+}
+
+// SetNillableLastAlertMs sets the "last_alert_ms" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableLastAlertMs(v *int64) *SettingUpdateOne {
+	if v != nil {
+		_u.SetLastAlertMs(*v)
+	}
+	return _u
+}
+
+// AddLastAlertMs adds value to the "last_alert_ms" field.
+func (_u *SettingUpdateOne) AddLastAlertMs(v int64) *SettingUpdateOne {
+	_u.mutation.AddLastAlertMs(v)
+	return _u
+}
+
+// SetMeetings sets the "meetings" field.
+func (_u *SettingUpdateOne) SetMeetings(v []schema.Meeting) *SettingUpdateOne {
+	_u.mutation.SetMeetings(v)
+	return _u
+}
+
+// AppendMeetings appends value to the "meetings" field.
+func (_u *SettingUpdateOne) AppendMeetings(v []schema.Meeting) *SettingUpdateOne {
+	_u.mutation.AppendMeetings(v)
+	return _u
+}
+
+// ClearMeetings clears the value of the "meetings" field.
+func (_u *SettingUpdateOne) ClearMeetings() *SettingUpdateOne {
+	_u.mutation.ClearMeetings()
+	return _u
+}
+
 // SetGoalHistory sets the "goal_history" field.
 func (_u *SettingUpdateOne) SetGoalHistory(v map[string]int) *SettingUpdateOne {
 	_u.mutation.SetGoalHistory(v)
@@ -947,6 +1140,35 @@ func (_u *SettingUpdateOne) sqlSave(ctx context.Context) (_node *Setting, err er
 	}
 	if value, ok := _u.mutation.AddedBaselineMs(); ok {
 		_spec.AddField(setting.FieldBaselineMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.RemainingMl(); ok {
+		_spec.SetField(setting.FieldRemainingMl, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRemainingMl(); ok {
+		_spec.AddField(setting.FieldRemainingMl, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CupRevision(); ok {
+		_spec.SetField(setting.FieldCupRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCupRevision(); ok {
+		_spec.AddField(setting.FieldCupRevision, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.LastAlertMs(); ok {
+		_spec.SetField(setting.FieldLastAlertMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedLastAlertMs(); ok {
+		_spec.AddField(setting.FieldLastAlertMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.Meetings(); ok {
+		_spec.SetField(setting.FieldMeetings, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedMeetings(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, setting.FieldMeetings, value)
+		})
+	}
+	if _u.mutation.MeetingsCleared() {
+		_spec.ClearField(setting.FieldMeetings, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.GoalHistory(); ok {
 		_spec.SetField(setting.FieldGoalHistory, field.TypeJSON, value)

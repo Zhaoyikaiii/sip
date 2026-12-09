@@ -20,6 +20,14 @@ type IntakeLog struct {
 	AtMs int64 `json:"at_ms,omitempty"`
 	// CupName holds the value of the "cup_name" field.
 	CupName string `json:"cup_name,omitempty"`
+	// CupRevision holds the value of the "cup_revision" field.
+	CupRevision int `json:"cup_revision,omitempty"`
+	// DeductedMl holds the value of the "deducted_ml" field.
+	DeductedMl int `json:"deducted_ml,omitempty"`
+	// CustomCups holds the value of the "custom_cups" field.
+	CustomCups float64 `json:"custom_cups,omitempty"`
+	// Sips holds the value of the "sips" field.
+	Sips int `json:"sips,omitempty"`
 	// AmountMl holds the value of the "amount_ml" field.
 	AmountMl int `json:"amount_ml,omitempty"`
 	// Half holds the value of the "half" field.
@@ -34,7 +42,9 @@ func (*IntakeLog) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case intakelog.FieldHalf:
 			values[i] = new(sql.NullBool)
-		case intakelog.FieldAtMs, intakelog.FieldAmountMl:
+		case intakelog.FieldCustomCups:
+			values[i] = new(sql.NullFloat64)
+		case intakelog.FieldAtMs, intakelog.FieldCupRevision, intakelog.FieldDeductedMl, intakelog.FieldSips, intakelog.FieldAmountMl:
 			values[i] = new(sql.NullInt64)
 		case intakelog.FieldID, intakelog.FieldCupName:
 			values[i] = new(sql.NullString)
@@ -70,6 +80,30 @@ func (_m *IntakeLog) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field cup_name", values[i])
 			} else if value.Valid {
 				_m.CupName = value.String
+			}
+		case intakelog.FieldCupRevision:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field cup_revision", values[i])
+			} else if value.Valid {
+				_m.CupRevision = int(value.Int64)
+			}
+		case intakelog.FieldDeductedMl:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field deducted_ml", values[i])
+			} else if value.Valid {
+				_m.DeductedMl = int(value.Int64)
+			}
+		case intakelog.FieldCustomCups:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field custom_cups", values[i])
+			} else if value.Valid {
+				_m.CustomCups = value.Float64
+			}
+		case intakelog.FieldSips:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field sips", values[i])
+			} else if value.Valid {
+				_m.Sips = int(value.Int64)
 			}
 		case intakelog.FieldAmountMl:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -124,6 +158,18 @@ func (_m *IntakeLog) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("cup_name=")
 	builder.WriteString(_m.CupName)
+	builder.WriteString(", ")
+	builder.WriteString("cup_revision=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CupRevision))
+	builder.WriteString(", ")
+	builder.WriteString("deducted_ml=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DeductedMl))
+	builder.WriteString(", ")
+	builder.WriteString("custom_cups=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CustomCups))
+	builder.WriteString(", ")
+	builder.WriteString("sips=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Sips))
 	builder.WriteString(", ")
 	builder.WriteString("amount_ml=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AmountMl))

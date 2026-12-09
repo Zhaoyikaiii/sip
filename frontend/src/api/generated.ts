@@ -4,6 +4,11 @@ import { bind, event } from "mygo-runtime";
 
 // ---- Types ----
 
+export interface CupLevel {
+  remainingML: number;
+  unconfirmed: boolean;
+}
+
 export interface DailySummary {
   date: string;
   goalML: number;
@@ -12,6 +17,8 @@ export interface DailySummary {
 }
 
 export interface Dashboard {
+  cup: CupLevel;
+  meetings: Meeting[];
   settings: Settings;
   today: TodayStats;
   week: DailySummary[];
@@ -21,11 +28,21 @@ export interface Dashboard {
 }
 
 export interface IntakeLog {
+  customCups: number;
+  sips: number;
   id: string;
   at: number;
   cupName: string;
   amountML: number;
   half: boolean;
+}
+
+export interface Meeting {
+  id: string;
+  start: number;
+  end: number;
+  lead: number;
+  keepOne: boolean;
 }
 
 export interface Settings {
@@ -64,12 +81,17 @@ export interface TodayStats {
 
 /** Hydration is the entire IPC surface. The same instance serves the tray. */
 export const Hydration = {
+  cancelMeeting: bind<[string], void>("Hydration.CancelMeeting", (id: string) => [id]),
   deleteIntake: bind<[string], void>("Hydration.DeleteIntake", (id: string) => [id]),
   getDashboard: bind<[], Dashboard>("Hydration.GetDashboard", () => []),
+  logAmount: bind<[string, number], IntakeLog>("Hydration.LogAmount", (id: string, ml: number) => [id, ml]),
   logIntake: bind<[string, boolean], IntakeLog>("Hydration.LogIntake", (id: string, half: boolean) => [id, half]),
+  logSips: bind<[string, number], IntakeLog>("Hydration.LogSips", (id: string, count: number) => [id, count]),
+  saveMeeting: bind<[Meeting], void>("Hydration.SaveMeeting", (meeting: Meeting) => [meeting]),
   saveSettings: bind<[Settings], void>("Hydration.SaveSettings", (prefs: Settings) => [prefs]),
   /** SendTestReminder dispatches an immediate native alert with today's live remaining water. */
   sendTestReminder: bind<[], void>("Hydration.SendTestReminder", () => []),
+  setCupLevel: bind<[number], void>("Hydration.SetCupLevel", (ml: number) => [ml]),
   /** SetDoNotDisturb sets timed DND (>0 minutes), rest-of-today DND (-1), or resumes (0). */
   setDoNotDisturb: bind<[number], void>("Hydration.SetDoNotDisturb", (minutes: number) => [minutes]),
   /** SetLanguage commits the header selection independently of the settings form. */
@@ -83,4 +105,6 @@ export const Hydration = {
 export const events = {
   /** The event invalidates the authoritative dashboard, including tray-only actions. */
   sipChanged: event<boolean>("sipChanged"),
+  /** Both the system notification and the reminder flyout open the drink controls. */
+  sipShowToday: event<boolean>("sipShowToday"),
 } as const;

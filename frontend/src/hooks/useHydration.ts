@@ -28,7 +28,9 @@ export function useHydration() {
     scope: { id: 'intake-writes' },
     mutationFn: (edit: Edit): Promise<IntakeLog | void> =>
       edit.kind === 'add'
-        ? api.logIntake(edit.record.id, edit.record.half)
+        ? edit.record.sips ? api.logSips(edit.record.id, edit.record.sips)
+          : edit.record.customCups ? api.logAmount(edit.record.id, edit.record.amountML)
+          : api.logIntake(edit.record.id, edit.record.half)
         : api.deleteIntake(edit.id),
     onSuccess: (result, edit) => {
       const committed: Edit = result ? { kind: 'add', record: result } : edit
@@ -36,7 +38,7 @@ export function useHydration() {
         dashboardKey,
         (current) => current && project(current, [committed]),
       )
-      if (result) notify({ key: 'logged', amount: result.amountML, undo: result.id })
+      if (result) notify({ key: 'logged', amount: result.amountML, sips: result.sips, undo: result.id })
     },
     onError: (error, edit) => {
       console.error(error)
@@ -87,7 +89,7 @@ export function useHydration() {
   })
   const data = query.data && project(query.data, pending)
 
-  const drink = (half: boolean) => {
+  const drink = (half: boolean, sips = 0, amount = 0) => {
     if (!data) return
     const s = data.settings
     mutation.mutate({
@@ -95,9 +97,9 @@ export function useHydration() {
       record: {
         id: intakeID(),
         at: Date.now(),
-        half,
+        half, sips, customCups: amount / s.cupSizeML,
         cupName: s.cupName,
-        amountML: half ? Math.ceil(s.cupSizeML / 2) : s.cupSizeML,
+        amountML: sips ? 0 : amount || (half ? Math.ceil(s.cupSizeML / 2) : s.cupSizeML),
       },
     })
   }
