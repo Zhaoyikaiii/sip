@@ -14,11 +14,22 @@ const profileID = 1
 
 func settingsFrom(row *ent.Setting) Settings {
 	return Settings{
-		Language: string(row.Language), CupName: row.CupName, CupSizeML: row.CupSizeMl, DailyGoalML: row.DailyGoalMl,
-		WorkStart: row.WorkStart, WorkEnd: row.WorkEnd, WorkdaysMask: row.WorkdaysMask,
-		LunchEnabled: row.LunchEnabled, LunchStart: row.LunchStart, LunchEnd: row.LunchEnd,
-		ReminderEnabled: row.ReminderEnabled, IntervalMinutes: row.IntervalMinutes,
-		PopupOnRemind: row.PopupOnRemind, QuietWhenGoalMet: row.QuietWhenGoalMet,
+		Language:          string(row.Language),
+		CupName:           row.CupName,
+		CupSizeML:         row.CupSizeMl,
+		SipSizeML:         row.SipSizeMl,
+		DailyGoalML:       row.DailyGoalMl,
+		WorkStart:         row.WorkStart,
+		WorkEnd:           row.WorkEnd,
+		WorkdaysMask:      row.WorkdaysMask,
+		LunchEnabled:      row.LunchEnabled,
+		LunchStart:        row.LunchStart,
+		LunchEnd:          row.LunchEnd,
+		ReminderEnabled:   row.ReminderEnabled,
+		IntervalMinutes:   row.IntervalMinutes,
+		PopupOnRemind:     row.PopupOnRemind,
+		QuietWhenGoalMet:  row.QuietWhenGoalMet,
+		PreMeetingMinutes: row.PreMeetingMinutes,
 	}
 }
 
@@ -26,6 +37,7 @@ func setPreferences(m *ent.SettingMutation, v Settings) {
 	m.SetLanguage(setting.Language(v.Language))
 	m.SetCupName(v.CupName)
 	m.SetCupSizeMl(v.CupSizeML)
+	m.SetSipSizeMl(v.SipSizeML)
 	m.SetDailyGoalMl(v.DailyGoalML)
 	m.SetWorkStart(v.WorkStart)
 	m.SetWorkEnd(v.WorkEnd)
@@ -37,6 +49,7 @@ func setPreferences(m *ent.SettingMutation, v Settings) {
 	m.SetIntervalMinutes(v.IntervalMinutes)
 	m.SetPopupOnRemind(v.PopupOnRemind)
 	m.SetQuietWhenGoalMet(v.QuietWhenGoalMet)
+	m.SetPreMeetingMinutes(v.PreMeetingMinutes)
 }
 
 func (s *Store) SaveSettings(ctx context.Context, v Settings, now time.Time) error {
@@ -51,7 +64,9 @@ func (s *Store) SaveSettings(ctx context.Context, v Settings, now time.Time) err
 		}
 		update := profile.Update()
 		setPreferences(update.Mutation(), v)
-		if profile.RemainingMl > v.CupSizeML {
+		if profile.RemainingMl < 0 || profile.RemainingMl >= profile.CupSizeMl {
+			update.SetRemainingMl(v.CupSizeML)
+		} else if profile.RemainingMl > v.CupSizeML {
 			update.SetRemainingMl(v.CupSizeML)
 		}
 		if profile.DailyGoalMl != v.DailyGoalML {
@@ -70,8 +85,6 @@ func (s *Store) SaveSettings(ctx context.Context, v Settings, now time.Time) err
 func timingFrom(ctx context.Context, c *ent.Client, profile *ent.Setting, now time.Time) (Timing, error) {
 	baseline := profile.BaselineMs
 	if baseline > now.UnixMilli() {
-		// After a wall-clock correction a future reminder must not eclipse a
-		// drink already recorded on the new timeline.
 		baseline = 0
 	}
 	last, err := c.IntakeLog.Query().Where(intakelog.AtMsLTE(now.UnixMilli())).
@@ -85,7 +98,13 @@ func timingFrom(ctx context.Context, c *ent.Client, profile *ent.Setting, now ti
 	if profile.DndUntilMs > 0 {
 		dndUntil = time.UnixMilli(profile.DndUntilMs)
 	}
-	return Timing{Meetings: profile.Meetings, ResumeAfter: profile.MeetingResumeMs, LastAlert: profile.LastAlertMs, PausedOn: profile.PausedOn, DNDUntil: dndUntil, LastActivity: time.UnixMilli(baseline)}, nil
+	return Timing{
+		Meetings:     profile.Meetings,
+		ResumeAfter:  profile.MeetingResumeMs,
+		PausedOn:     profile.PausedOn,
+		DNDUntil:     dndUntil,
+		LastActivity: time.UnixMilli(baseline),
+	}, nil
 }
 
 func (s *Store) Schedule(ctx context.Context, now time.Time) (Settings, Timing, error) {
@@ -103,19 +122,22 @@ func (s *Store) Schedule(ctx context.Context, now time.Time) (Settings, Timing, 
 	return prefs, timing, err
 }
 
-func (s *Store) MarkReminder(ctx context.Context, now time.Time) error {
+func (s *Store) MarkReminder(ctx context.Context, now time.Time, meetingID string) error {
 	return s.transaction(ctx, func(c *ent.Client) error {
 		p, err := c.Setting.Get(ctx, profileID)
 		if err != nil {
 			return err
 		}
 		at := now.UnixMilli()
-		update := p.Update().SetBaselineMs(at).SetLastAlertMs(at)
-		for i, m := range p.Meetings {
-			if m.KeepOne && at >= m.LeadStart() && at < m.Start {
-				p.Meetings[i].SipSent = true
-				update.SetMeetings(p.Meetings)
+		update := p.Update().SetBaselineMs(at)
+		if meetingID != "" {
+			meetings := append([]Meeting(nil), p.Meetings...)
+			for i := range meetings {
+				if meetings[i].ID == meetingID {
+					meetings[i].Reminded = true
+				}
 			}
+			update.SetMeetings(meetings)
 		}
 		return update.Exec(ctx)
 	})

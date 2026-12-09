@@ -20,9 +20,9 @@ func openTest(t *testing.T, path string, now time.Time) *Store {
 	return store
 }
 
-func mustLog(t *testing.T, store *Store, id string, half bool, at time.Time) IntakeLog {
+func mustLog(t *testing.T, store *Store, id, kind string, amount int, at time.Time) IntakeLog {
 	t.Helper()
-	row, err := store.Log(t.Context(), id, half, at)
+	row, err := store.LogDrink(t.Context(), id, kind, amount, at)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,17 +33,17 @@ func TestIntakeRetryUndoAndPersistence(t *testing.T) {
 	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "私人的杯子 #1", "sip.db")
 	s := openTest(t, path, testNow)
-	first := mustLog(t, s, "whole", false, testNow.Add(time.Minute))
+	first := mustLog(t, s, "whole", "cup", 0, testNow.Add(time.Minute))
 	prefs := Defaults()
 	prefs.CupName, prefs.CupSizeML = "  运动壶  ", 351
 	if err := s.SaveSettings(ctx, prefs, testNow); err != nil {
 		t.Fatal(err)
 	}
-	if got := mustLog(t, s, "whole", false, testNow.Add(2*time.Minute)); got != first || got.CupName != "Tumbler" {
+	if got := mustLog(t, s, "whole", "cup", 0, testNow.Add(2*time.Minute)); got != first || got.CupName != "Tumbler" {
 		t.Fatalf("retry changed cup: %+v", got)
 	}
-	half := mustLog(t, s, "half", true, testNow.Add(3*time.Minute))
-	if half.AmountML != 176 || half.CupName != "运动壶" {
+	half := mustLog(t, s, "half", "half", 0, testNow.Add(3*time.Minute))
+	if half.AmountML != 176 || half.CupName != "运动壶" || half.Kind != "half" {
 		t.Fatalf("half: %+v", half)
 	}
 	d, err := s.Snapshot(ctx, testNow.Add(4*time.Minute))
@@ -74,10 +74,10 @@ func TestLocalWeekGoalHistoryAndDST(t *testing.T) {
 	midnight := time.Date(2026, 3, 9, 0, 0, 0, 0, loc)
 	s := openTest(t, "file:dst?mode=memory&cache=shared", midnight.AddDate(0, 0, -8))
 	ctx := t.Context()
-	mustLog(t, s, "outside", false, midnight.AddDate(0, 0, -6).Add(-time.Millisecond))
-	mustLog(t, s, "oldest", false, midnight.AddDate(0, 0, -6))
-	mustLog(t, s, "before", true, midnight.Add(-time.Millisecond))
-	mustLog(t, s, "at", false, midnight)
+	mustLog(t, s, "outside", "cup", 0, midnight.AddDate(0, 0, -6).Add(-time.Millisecond))
+	mustLog(t, s, "oldest", "cup", 0, midnight.AddDate(0, 0, -6))
+	mustLog(t, s, "before", "half", 0, midnight.Add(-time.Millisecond))
+	mustLog(t, s, "at", "cup", 0, midnight)
 	v := Defaults()
 	v.DailyGoalML = 1500
 	if err := s.SaveSettings(ctx, v, midnight); err != nil {
@@ -102,7 +102,7 @@ func TestConcurrentRetriesAndInvalidEdits(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range 24 {
 		wg.Go(func() {
-			if _, err := s.Log(ctx, fmt.Sprint(i%8), false, testNow); err != nil {
+			if _, err := s.LogDrink(ctx, fmt.Sprint(i%8), "cup", 0, testNow); err != nil {
 				t.Error(err)
 			}
 		})
@@ -124,7 +124,7 @@ func TestLanguagePersistsIndependently(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sip.db")
 	s := openTest(t, path, testNow)
 	want := Defaults()
-	if want.Language != "en" || want.CupName != "Tumbler" {
+	if want.Language != "en" || want.CupName != "Tumbler" || want.SipSizeML != 50 || want.PreMeetingMinutes != 15 {
 		t.Fatalf("first-run defaults: %+v", want)
 	}
 	want.CupName, want.DailyGoalML = "Travel mug", 1600

@@ -1,7 +1,8 @@
 import type { Dashboard } from '../../api/generated'
+import type { DrinkKind } from '../../hooks/useHydration'
 import { Separator } from '../ui/separator'
-import { CupLevelView } from './CupLevelView'
 import { ActionList } from './ActionList'
+import { CupLevelView } from './CupLevelView'
 import { HydrationHero } from './HydrationHero'
 import { WeekStrip } from './WeekStrip'
 
@@ -10,18 +11,29 @@ export function TodayView({
   drink,
   remove,
   setDND,
+  startMeeting,
+  endMeeting,
 }: {
   data: Dashboard
-  drink: (half: boolean, sips?: number, amount?: number) => void
+  drink: (kind: DrinkKind, amountML?: number) => void
   remove: (id: string) => void
   setDND: (minutes: number) => void
+  startMeeting: (minutes: number) => void
+  endMeeting: (id: string) => void
 }) {
   return (
     <div className="flex flex-col">
       <HydrationHero data={data} />
       <Separator />
-      <CupLevelView data={data} logAmount={(ml) => drink(false, 0, ml)} />
-      <ActionList data={data} drink={drink} remove={remove} setDND={setDND} />
+      <CupLevelView data={data} logAmount={(ml) => drink('custom', ml)} />
+      <ActionList
+        data={data}
+        drink={drink}
+        remove={remove}
+        setDND={setDND}
+        startMeeting={startMeeting}
+        endMeeting={endMeeting}
+      />
       <Separator />
       <WeekStrip data={data} />
     </div>

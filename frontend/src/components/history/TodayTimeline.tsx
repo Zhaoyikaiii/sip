@@ -13,6 +13,13 @@ export function TodayTimeline({
 }) {
   const { t, message, format, cupName } = useI18n()
 
+  const labelFor = (r: IntakeLog) => {
+    if (r.kind === 'sip') return t('smallSip')
+    if (r.kind === 'half') return `${cupName(r.cupName)} · ${t('halfCup')}`
+    if (r.kind === 'custom') return `${cupName(r.cupName)} · ${t('customDrink')}`
+    return cupName(r.cupName)
+  }
+
   return (
     <section className="px-2 py-2.5">
       <div className="mb-1.5 flex items-center justify-between px-1.5">
@@ -36,16 +43,15 @@ export function TodayTimeline({
                 {format.clock(r.at)}
               </time>
               <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
-                {r.sips ? message.sips(r.sips) : cupName(r.cupName)}
-                {r.half && ` · ${t('halfCup')}`}
+                {labelFor(r)}
               </span>
               <span className="text-[12px] font-semibold text-foreground">
-                {r.sips ? '' : '+' + format.ml(r.amountML)}
+                +{format.ml(r.amountML)}
               </span>
               <button
                 type="button"
                 title={t('deleteEntry')}
-                aria-label={message.deleteAt(format.clock(r.at), r.sips ? t(r.sips === 1 ? 'oneSip' : 'twoSips') : format.ml(r.amountML))}
+                aria-label={message.deleteAt(format.clock(r.at), format.ml(r.amountML))}
                 onClick={() => remove(r.id)}
                 className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-60 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
               >

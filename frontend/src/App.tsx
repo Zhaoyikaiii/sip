@@ -8,7 +8,6 @@ import { Header } from './components/layout/Header'
 import { LoadState } from './components/layout/LoadState'
 import { PageHeading } from './components/layout/PageHeading'
 import { ToastBanner } from './components/layout/ToastBanner'
-import { MeetingSection } from './components/settings/MeetingSection'
 import { SettingsView } from './components/settings/SettingsView'
 import { TodayView } from './components/today/TodayView'
 import { useHydration } from './hooks/useHydration'
@@ -18,7 +17,15 @@ import { useUI } from './store/uiStore'
 export default function App() {
   const tab = useUI((s) => s.tab)
   const select = useUI((s) => s.select)
-  const { data, query, drink, remove, setDND, testAlert, testingAlert } = useHydration()
+  const {
+    data,
+    query,
+    drink,
+    remove,
+    setDND,
+    startMeeting,
+    endMeeting,
+  } = useHydration()
   const scrollArea = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -57,10 +64,13 @@ export default function App() {
         } else if (tab === 'today' && data) {
           if (e.key === 'Enter' && target?.tagName !== 'BUTTON') {
             e.preventDefault()
-            drink(false, 1)
+            drink('sip')
+          } else if (e.key.toLowerCase() === 'c') {
+            e.preventDefault()
+            drink('cup')
           } else if (e.key.toLowerCase() === 'h') {
             e.preventDefault()
-            drink(true)
+            drink('half')
           } else if (e.key.toLowerCase() === 'd') {
             e.preventDefault()
             const inDND =
@@ -104,18 +114,21 @@ export default function App() {
               transition={{ duration: 0.1 }}
             >
               {tab === 'today' && (
-                <TodayView data={data} drink={drink} remove={remove} setDND={setDND} />
+                <TodayView
+                  data={data}
+                  drink={drink}
+                  remove={remove}
+                  setDND={setDND}
+                  startMeeting={startMeeting}
+                  endMeeting={endMeeting}
+                />
               )}
               {tab === 'history' && <HistoryView data={data} remove={remove} />}
               {tab === 'settings' && (
-                <>
                 <SettingsView
                   saved={data.settings}
-                  onTestAlert={testAlert}
-                  testingAlert={testingAlert}
+                  meetings={data.meetings}
                 />
-                <MeetingSection meetings={data.meetings} />
-                </>
               )}
             </motion.div>
           ) : (
@@ -124,7 +137,7 @@ export default function App() {
         </main>
 
         {tab !== 'settings' && (
-          <FooterBar tab={tab} data={data} onDone={() => drink(false, 1)} />
+          <FooterBar tab={tab} data={data} onDone={() => drink('sip')} />
         )}
         <ToastBanner remove={remove} />
       </div>

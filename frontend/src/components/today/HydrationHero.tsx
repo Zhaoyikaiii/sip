@@ -13,10 +13,10 @@ export function HydrationHero({ data }: { data: Dashboard }) {
   const fillPercent = Math.min(100, Math.max(0, today.percent))
 
   return (
-    <section className="px-3.5 py-3.5" aria-label={t('intake')}>
+    <section className="px-3.5 py-3" aria-label={t('intake')}>
       <div className="flex items-baseline justify-between gap-3">
         <div className="flex items-baseline gap-1.5">
-          <strong className="text-[32px] font-semibold leading-none tracking-[-0.04em] text-foreground">
+          <strong className="text-[30px] font-semibold leading-none tracking-[-0.04em] text-foreground">
             {format.number(today.totalML)}
           </strong>
           <span className="text-[12.5px] font-medium text-muted-foreground">
@@ -48,7 +48,7 @@ export function HydrationHero({ data }: { data: Dashboard }) {
         aria-valuenow={fillPercent}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="relative mt-3 h-2 w-full overflow-hidden rounded-full bg-secondary"
+        className="relative mt-2.5 h-2 w-full overflow-hidden rounded-full bg-secondary"
       >
         <motion.div
           initial={false}
@@ -64,21 +64,16 @@ export function HydrationHero({ data }: { data: Dashboard }) {
         <span className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-background/40" />
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-[11.5px] text-muted-foreground">
-        <span>
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
+        <span className="truncate">
           <b className="font-medium text-foreground">{format.number(today.cups)}</b> /{' '}
           {message.cups(targetCups)}
           {!reached && ` · ${message.remaining(format.ml(remainingML))}`}
         </span>
-        <span className="truncate">
+        <span className="shrink-0 truncate">
           {cupName(s.cupName)} · {format.ml(s.cupSizeML)}
         </span>
       </div>
-      {today.sips > 0 && (
-        <p className="mt-1.5 text-[11.5px] text-muted-foreground">
-          <b className="font-medium text-foreground">{message.sips(today.sips)}</b> · {t('sipVolumeUnknown')}
-        </p>
-      )}
     </section>
   )
 }

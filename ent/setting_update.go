@@ -78,6 +78,27 @@ func (_u *SettingUpdate) AddCupSizeMl(v int) *SettingUpdate {
 	return _u
 }
 
+// SetSipSizeMl sets the "sip_size_ml" field.
+func (_u *SettingUpdate) SetSipSizeMl(v int) *SettingUpdate {
+	_u.mutation.ResetSipSizeMl()
+	_u.mutation.SetSipSizeMl(v)
+	return _u
+}
+
+// SetNillableSipSizeMl sets the "sip_size_ml" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableSipSizeMl(v *int) *SettingUpdate {
+	if v != nil {
+		_u.SetSipSizeMl(*v)
+	}
+	return _u
+}
+
+// AddSipSizeMl adds value to the "sip_size_ml" field.
+func (_u *SettingUpdate) AddSipSizeMl(v int) *SettingUpdate {
+	_u.mutation.AddSipSizeMl(v)
+	return _u
+}
+
 // SetDailyGoalMl sets the "daily_goal_ml" field.
 func (_u *SettingUpdate) SetDailyGoalMl(v int) *SettingUpdate {
 	_u.mutation.ResetDailyGoalMl()
@@ -253,6 +274,27 @@ func (_u *SettingUpdate) SetNillableQuietWhenGoalMet(v *bool) *SettingUpdate {
 	return _u
 }
 
+// SetPreMeetingMinutes sets the "pre_meeting_minutes" field.
+func (_u *SettingUpdate) SetPreMeetingMinutes(v int) *SettingUpdate {
+	_u.mutation.ResetPreMeetingMinutes()
+	_u.mutation.SetPreMeetingMinutes(v)
+	return _u
+}
+
+// SetNillablePreMeetingMinutes sets the "pre_meeting_minutes" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillablePreMeetingMinutes(v *int) *SettingUpdate {
+	if v != nil {
+		_u.SetPreMeetingMinutes(*v)
+	}
+	return _u
+}
+
+// AddPreMeetingMinutes adds value to the "pre_meeting_minutes" field.
+func (_u *SettingUpdate) AddPreMeetingMinutes(v int) *SettingUpdate {
+	_u.mutation.AddPreMeetingMinutes(v)
+	return _u
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_u *SettingUpdate) SetPausedOn(v string) *SettingUpdate {
 	_u.mutation.SetPausedOn(v)
@@ -327,48 +369,6 @@ func (_u *SettingUpdate) SetNillableRemainingMl(v *int) *SettingUpdate {
 // AddRemainingMl adds value to the "remaining_ml" field.
 func (_u *SettingUpdate) AddRemainingMl(v int) *SettingUpdate {
 	_u.mutation.AddRemainingMl(v)
-	return _u
-}
-
-// SetCupRevision sets the "cup_revision" field.
-func (_u *SettingUpdate) SetCupRevision(v int) *SettingUpdate {
-	_u.mutation.ResetCupRevision()
-	_u.mutation.SetCupRevision(v)
-	return _u
-}
-
-// SetNillableCupRevision sets the "cup_revision" field if the given value is not nil.
-func (_u *SettingUpdate) SetNillableCupRevision(v *int) *SettingUpdate {
-	if v != nil {
-		_u.SetCupRevision(*v)
-	}
-	return _u
-}
-
-// AddCupRevision adds value to the "cup_revision" field.
-func (_u *SettingUpdate) AddCupRevision(v int) *SettingUpdate {
-	_u.mutation.AddCupRevision(v)
-	return _u
-}
-
-// SetLastAlertMs sets the "last_alert_ms" field.
-func (_u *SettingUpdate) SetLastAlertMs(v int64) *SettingUpdate {
-	_u.mutation.ResetLastAlertMs()
-	_u.mutation.SetLastAlertMs(v)
-	return _u
-}
-
-// SetNillableLastAlertMs sets the "last_alert_ms" field if the given value is not nil.
-func (_u *SettingUpdate) SetNillableLastAlertMs(v *int64) *SettingUpdate {
-	if v != nil {
-		_u.SetLastAlertMs(*v)
-	}
-	return _u
-}
-
-// AddLastAlertMs adds value to the "last_alert_ms" field.
-func (_u *SettingUpdate) AddLastAlertMs(v int64) *SettingUpdate {
-	_u.mutation.AddLastAlertMs(v)
 	return _u
 }
 
@@ -466,6 +466,11 @@ func (_u *SettingUpdate) check() error {
 			return &ValidationError{Name: "cup_size_ml", err: fmt.Errorf(`ent: validator failed for field "Setting.cup_size_ml": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SipSizeMl(); ok {
+		if err := setting.SipSizeMlValidator(v); err != nil {
+			return &ValidationError{Name: "sip_size_ml", err: fmt.Errorf(`ent: validator failed for field "Setting.sip_size_ml": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.DailyGoalMl(); ok {
 		if err := setting.DailyGoalMlValidator(v); err != nil {
 			return &ValidationError{Name: "daily_goal_ml", err: fmt.Errorf(`ent: validator failed for field "Setting.daily_goal_ml": %w`, err)}
@@ -507,6 +512,12 @@ func (_u *SettingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedCupSizeMl(); ok {
 		_spec.AddField(setting.FieldCupSizeMl, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.SipSizeMl(); ok {
+		_spec.SetField(setting.FieldSipSizeMl, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSipSizeMl(); ok {
+		_spec.AddField(setting.FieldSipSizeMl, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.DailyGoalMl(); ok {
 		_spec.SetField(setting.FieldDailyGoalMl, field.TypeInt, value)
@@ -550,6 +561,12 @@ func (_u *SettingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.QuietWhenGoalMet(); ok {
 		_spec.SetField(setting.FieldQuietWhenGoalMet, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.PreMeetingMinutes(); ok {
+		_spec.SetField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPreMeetingMinutes(); ok {
+		_spec.AddField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)
 	}
@@ -570,18 +587,6 @@ func (_u *SettingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedRemainingMl(); ok {
 		_spec.AddField(setting.FieldRemainingMl, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.CupRevision(); ok {
-		_spec.SetField(setting.FieldCupRevision, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedCupRevision(); ok {
-		_spec.AddField(setting.FieldCupRevision, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.LastAlertMs(); ok {
-		_spec.SetField(setting.FieldLastAlertMs, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedLastAlertMs(); ok {
-		_spec.AddField(setting.FieldLastAlertMs, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.MeetingResumeMs(); ok {
 		_spec.SetField(setting.FieldMeetingResumeMs, field.TypeInt64, value)
@@ -669,6 +674,27 @@ func (_u *SettingUpdateOne) SetNillableCupSizeMl(v *int) *SettingUpdateOne {
 // AddCupSizeMl adds value to the "cup_size_ml" field.
 func (_u *SettingUpdateOne) AddCupSizeMl(v int) *SettingUpdateOne {
 	_u.mutation.AddCupSizeMl(v)
+	return _u
+}
+
+// SetSipSizeMl sets the "sip_size_ml" field.
+func (_u *SettingUpdateOne) SetSipSizeMl(v int) *SettingUpdateOne {
+	_u.mutation.ResetSipSizeMl()
+	_u.mutation.SetSipSizeMl(v)
+	return _u
+}
+
+// SetNillableSipSizeMl sets the "sip_size_ml" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableSipSizeMl(v *int) *SettingUpdateOne {
+	if v != nil {
+		_u.SetSipSizeMl(*v)
+	}
+	return _u
+}
+
+// AddSipSizeMl adds value to the "sip_size_ml" field.
+func (_u *SettingUpdateOne) AddSipSizeMl(v int) *SettingUpdateOne {
+	_u.mutation.AddSipSizeMl(v)
 	return _u
 }
 
@@ -847,6 +873,27 @@ func (_u *SettingUpdateOne) SetNillableQuietWhenGoalMet(v *bool) *SettingUpdateO
 	return _u
 }
 
+// SetPreMeetingMinutes sets the "pre_meeting_minutes" field.
+func (_u *SettingUpdateOne) SetPreMeetingMinutes(v int) *SettingUpdateOne {
+	_u.mutation.ResetPreMeetingMinutes()
+	_u.mutation.SetPreMeetingMinutes(v)
+	return _u
+}
+
+// SetNillablePreMeetingMinutes sets the "pre_meeting_minutes" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillablePreMeetingMinutes(v *int) *SettingUpdateOne {
+	if v != nil {
+		_u.SetPreMeetingMinutes(*v)
+	}
+	return _u
+}
+
+// AddPreMeetingMinutes adds value to the "pre_meeting_minutes" field.
+func (_u *SettingUpdateOne) AddPreMeetingMinutes(v int) *SettingUpdateOne {
+	_u.mutation.AddPreMeetingMinutes(v)
+	return _u
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_u *SettingUpdateOne) SetPausedOn(v string) *SettingUpdateOne {
 	_u.mutation.SetPausedOn(v)
@@ -921,48 +968,6 @@ func (_u *SettingUpdateOne) SetNillableRemainingMl(v *int) *SettingUpdateOne {
 // AddRemainingMl adds value to the "remaining_ml" field.
 func (_u *SettingUpdateOne) AddRemainingMl(v int) *SettingUpdateOne {
 	_u.mutation.AddRemainingMl(v)
-	return _u
-}
-
-// SetCupRevision sets the "cup_revision" field.
-func (_u *SettingUpdateOne) SetCupRevision(v int) *SettingUpdateOne {
-	_u.mutation.ResetCupRevision()
-	_u.mutation.SetCupRevision(v)
-	return _u
-}
-
-// SetNillableCupRevision sets the "cup_revision" field if the given value is not nil.
-func (_u *SettingUpdateOne) SetNillableCupRevision(v *int) *SettingUpdateOne {
-	if v != nil {
-		_u.SetCupRevision(*v)
-	}
-	return _u
-}
-
-// AddCupRevision adds value to the "cup_revision" field.
-func (_u *SettingUpdateOne) AddCupRevision(v int) *SettingUpdateOne {
-	_u.mutation.AddCupRevision(v)
-	return _u
-}
-
-// SetLastAlertMs sets the "last_alert_ms" field.
-func (_u *SettingUpdateOne) SetLastAlertMs(v int64) *SettingUpdateOne {
-	_u.mutation.ResetLastAlertMs()
-	_u.mutation.SetLastAlertMs(v)
-	return _u
-}
-
-// SetNillableLastAlertMs sets the "last_alert_ms" field if the given value is not nil.
-func (_u *SettingUpdateOne) SetNillableLastAlertMs(v *int64) *SettingUpdateOne {
-	if v != nil {
-		_u.SetLastAlertMs(*v)
-	}
-	return _u
-}
-
-// AddLastAlertMs adds value to the "last_alert_ms" field.
-func (_u *SettingUpdateOne) AddLastAlertMs(v int64) *SettingUpdateOne {
-	_u.mutation.AddLastAlertMs(v)
 	return _u
 }
 
@@ -1073,6 +1078,11 @@ func (_u *SettingUpdateOne) check() error {
 			return &ValidationError{Name: "cup_size_ml", err: fmt.Errorf(`ent: validator failed for field "Setting.cup_size_ml": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.SipSizeMl(); ok {
+		if err := setting.SipSizeMlValidator(v); err != nil {
+			return &ValidationError{Name: "sip_size_ml", err: fmt.Errorf(`ent: validator failed for field "Setting.sip_size_ml": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.DailyGoalMl(); ok {
 		if err := setting.DailyGoalMlValidator(v); err != nil {
 			return &ValidationError{Name: "daily_goal_ml", err: fmt.Errorf(`ent: validator failed for field "Setting.daily_goal_ml": %w`, err)}
@@ -1132,6 +1142,12 @@ func (_u *SettingUpdateOne) sqlSave(ctx context.Context) (_node *Setting, err er
 	if value, ok := _u.mutation.AddedCupSizeMl(); ok {
 		_spec.AddField(setting.FieldCupSizeMl, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.SipSizeMl(); ok {
+		_spec.SetField(setting.FieldSipSizeMl, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSipSizeMl(); ok {
+		_spec.AddField(setting.FieldSipSizeMl, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.DailyGoalMl(); ok {
 		_spec.SetField(setting.FieldDailyGoalMl, field.TypeInt, value)
 	}
@@ -1174,6 +1190,12 @@ func (_u *SettingUpdateOne) sqlSave(ctx context.Context) (_node *Setting, err er
 	if value, ok := _u.mutation.QuietWhenGoalMet(); ok {
 		_spec.SetField(setting.FieldQuietWhenGoalMet, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.PreMeetingMinutes(); ok {
+		_spec.SetField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPreMeetingMinutes(); ok {
+		_spec.AddField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)
 	}
@@ -1194,18 +1216,6 @@ func (_u *SettingUpdateOne) sqlSave(ctx context.Context) (_node *Setting, err er
 	}
 	if value, ok := _u.mutation.AddedRemainingMl(); ok {
 		_spec.AddField(setting.FieldRemainingMl, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.CupRevision(); ok {
-		_spec.SetField(setting.FieldCupRevision, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedCupRevision(); ok {
-		_spec.AddField(setting.FieldCupRevision, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.LastAlertMs(); ok {
-		_spec.SetField(setting.FieldLastAlertMs, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedLastAlertMs(); ok {
-		_spec.AddField(setting.FieldLastAlertMs, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.MeetingResumeMs(); ok {
 		_spec.SetField(setting.FieldMeetingResumeMs, field.TypeInt64, value)

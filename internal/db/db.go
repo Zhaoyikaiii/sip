@@ -92,6 +92,7 @@ func (s *Store) initialize(ctx context.Context, conn *sql.DB, now time.Time) err
 
 	prefs := Defaults()
 	create := s.client.Setting.Create().SetID(profileID).SetBaselineMs(now.UnixMilli()).
+		SetRemainingMl(prefs.CupSizeML).
 		SetGoalHistory(map[string]int{"0001-01-01": prefs.DailyGoalML})
 	setPreferences(create.Mutation(), prefs)
 	return create.Exec(ctx)

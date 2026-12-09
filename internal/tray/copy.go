@@ -2,31 +2,37 @@ package tray
 
 import (
 	"fmt"
+	"time"
 
 	"sip/internal/reminder"
 	"sip/internal/service"
 )
 
 type trayCopy struct {
-	open, quick, dndHour, pause, resume, quit    string
-	today, next, soon, unscheduled               string
-	dnd, lunch, paused, goalMet, disabled, off   string
-	reminderTitle, reminderBodyRemaining         string
-	reminderTitleMet, reminderBodyMet            string
-	preMeeting, meeting, gentleTitle, gentleBody string
-	cupSingular, cupPlural                       string
-	failureTitle, failureBody                    string
+	open, quickSip, quickCup, dndHour, pause, resume, quit string
+	today, next, soon, unscheduled                         string
+	dnd, lunch, paused, goalMet, disabled, off             string
+	reminderTitle, reminderBodyRemaining                   string
+	reminderTitleMet, reminderBodyMet                      string
+	preMeeting, meeting, preTitle                          string
+	preBody, preBodyTitled                                 string
+	cupSingular, cupPlural                                 string
+	failureTitle, failureBody                              string
 }
 
 var english = trayCopy{
-	preMeeting: "Reduced reminders before meeting", meeting: "Meeting quiet time",
-	gentleTitle: "A sip before your meeting", gentleBody: "Take one or two sips if you like. Click to log them.",
-	open:    "Open Sip",
-	quick:   "Log a cup (+%d ml)",
-	dndHour: "Do Not Disturb · 1 hour",
-	pause:   "Do Not Disturb · Today",
-	resume:  "Turn off Do Not Disturb",
-	quit:    "Quit Sip",
+	preMeeting:    "Meeting at %s",
+	meeting:       "In meeting until %s",
+	preTitle:      "Meeting coming up",
+	preBody:       "Meeting at %s — grab a sip of water before it starts.",
+	preBodyTitled: "%s at %s — grab a sip of water before it starts.",
+	open:          "Open Sip",
+	quickSip:      "Take a sip (+%d ml)",
+	quickCup:      "Log a cup (+%d ml)",
+	dndHour:       "Do Not Disturb · 1 hour",
+	pause:         "Do Not Disturb · Today",
+	resume:        "Turn off Do Not Disturb",
+	quit:          "Quit Sip",
 
 	today:       "Sip · Today %d / %d ml (%d%%) · %s",
 	next:        "Next reminder in %d min",
@@ -40,9 +46,9 @@ var english = trayCopy{
 	off:         "Outside work hours",
 
 	reminderTitle:         "Time for water",
-	reminderBodyRemaining: "%d ml left today (%d %s) · Take one or two sips.",
+	reminderBodyRemaining: "%d ml left today (%d %s).",
 	reminderTitleMet:      "Daily goal reached",
-	reminderBodyMet:       "You’ve had %d ml today · Take one or two sips if you’d like.",
+	reminderBodyMet:       "You’ve had %d ml today — take a sip if you’d like.",
 	cupSingular:           "cup",
 	cupPlural:             "cups",
 
@@ -51,14 +57,18 @@ var english = trayCopy{
 }
 
 var chinese = trayCopy{
-	preMeeting: "会前已减少提醒", meeting: "会议中 · 提醒静音",
-	gentleTitle: "会前喝一两口", gentleBody: "想喝水的话，可以喝一两口。点开即可记录。",
-	open:    "打开 Sip",
-	quick:   "记一杯 (+%d ml)",
-	dndHour: "勿扰 1 小时",
-	pause:   "今日勿扰",
-	resume:  "关闭勿扰",
-	quit:    "退出 Sip",
+	preMeeting:    "%s 开会",
+	meeting:       "会议中 · %s 结束",
+	preTitle:      "即将开会",
+	preBody:       "%s 有会议，趁现在喝口水吧。",
+	preBodyTitled: "%s 有「%s」，趁现在喝口水吧。",
+	open:          "打开 Sip",
+	quickSip:      "喝一口 (+%d ml)",
+	quickCup:      "记一整杯 (+%d ml)",
+	dndHour:       "勿扰 1 小时",
+	pause:         "今日勿扰",
+	resume:        "关闭勿扰",
+	quit:          "退出 Sip",
 
 	today:       "Sip · 今日 %d / %d ml (%d%%) · %s",
 	next:        "%d 分钟后提醒",
@@ -72,9 +82,9 @@ var chinese = trayCopy{
 	off:         "非工作时段",
 
 	reminderTitle:         "该喝水了",
-	reminderBodyRemaining: "今天还差 %d ml（约 %d %s），喝一两口吧。",
+	reminderBodyRemaining: "今天还差 %d ml（约 %d %s）。",
 	reminderTitleMet:      "今日目标已达成",
-	reminderBodyMet:       "今天已喝 %d ml，有需要可以喝一两口。",
+	reminderBodyMet:       "今天已喝 %d ml，想喝可以再抿一口。",
 	cupSingular:           "杯",
 	cupPlural:             "杯",
 
@@ -87,6 +97,10 @@ func copyFor(language string) *trayCopy {
 		return &chinese
 	}
 	return &english
+}
+
+func formatClock(ms int64) string {
+	return time.UnixMilli(ms).Local().Format("15:04")
 }
 
 func (c *trayCopy) status(s reminder.Status) string {
@@ -102,9 +116,9 @@ func (c *trayCopy) status(s reminder.Status) string {
 	case "dnd":
 		return fmt.Sprintf(c.dnd, max(1, s.DNDMinutes))
 	case "pre_meeting":
-		return c.preMeeting
+		return fmt.Sprintf(c.preMeeting, formatClock(s.MeetingStart))
 	case "meeting":
-		return c.meeting
+		return fmt.Sprintf(c.meeting, formatClock(s.MeetingEnd))
 	case "lunch":
 		return c.lunch
 	case "paused":
@@ -122,8 +136,12 @@ func (c *trayCopy) tooltip(d service.Dashboard) string {
 	return fmt.Sprintf(c.today, d.Today.TotalML, d.Settings.DailyGoalML, d.Today.Percent, c.status(d.Status))
 }
 
-func (c *trayCopy) quickLabel(size int) string {
-	return fmt.Sprintf(c.quick, size)
+func (c *trayCopy) quickSipLabel(size int) string {
+	return fmt.Sprintf(c.quickSip, size)
+}
+
+func (c *trayCopy) quickCupLabel(size int) string {
+	return fmt.Sprintf(c.quickCup, size)
 }
 
 func (c *trayCopy) pauseLabel(paused bool) string {
@@ -134,8 +152,15 @@ func (c *trayCopy) pauseLabel(paused bool) string {
 }
 
 func (c *trayCopy) reminder(a service.ReminderAlert) (title, body string) {
-	if a.SmallOnly {
-		return c.gentleTitle, c.gentleBody
+	if a.PreMeeting {
+		clock := formatClock(a.MeetingStart)
+		if a.MeetingTitle != "" {
+			if c == &chinese {
+				return c.preTitle, fmt.Sprintf(c.preBodyTitled, clock, a.MeetingTitle)
+			}
+			return c.preTitle, fmt.Sprintf(c.preBodyTitled, a.MeetingTitle, clock)
+		}
+		return c.preTitle, fmt.Sprintf(c.preBody, clock)
 	}
 	if a.GoalMet || a.RemainingML <= 0 {
 		return c.reminderTitleMet, fmt.Sprintf(c.reminderBodyMet, a.TotalML)

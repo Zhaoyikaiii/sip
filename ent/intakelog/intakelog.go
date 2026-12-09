@@ -15,16 +15,10 @@ const (
 	FieldAtMs = "at_ms"
 	// FieldCupName holds the string denoting the cup_name field in the database.
 	FieldCupName = "cup_name"
-	// FieldCupRevision holds the string denoting the cup_revision field in the database.
-	FieldCupRevision = "cup_revision"
-	// FieldCustomCups holds the string denoting the custom_cups field in the database.
-	FieldCustomCups = "custom_cups"
-	// FieldSips holds the string denoting the sips field in the database.
-	FieldSips = "sips"
+	// FieldKind holds the string denoting the kind field in the database.
+	FieldKind = "kind"
 	// FieldAmountMl holds the string denoting the amount_ml field in the database.
 	FieldAmountMl = "amount_ml"
-	// FieldHalf holds the string denoting the half field in the database.
-	FieldHalf = "half"
 	// Table holds the table name of the intakelog in the database.
 	Table = "intake_logs"
 )
@@ -34,11 +28,8 @@ var Columns = []string{
 	FieldID,
 	FieldAtMs,
 	FieldCupName,
-	FieldCupRevision,
-	FieldCustomCups,
-	FieldSips,
+	FieldKind,
 	FieldAmountMl,
-	FieldHalf,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -54,14 +45,8 @@ func ValidColumn(column string) bool {
 var (
 	// CupNameValidator is a validator for the "cup_name" field. It is called by the builders before save.
 	CupNameValidator func(string) error
-	// DefaultCupRevision holds the default value on creation for the "cup_revision" field.
-	DefaultCupRevision int
-	// DefaultCustomCups holds the default value on creation for the "custom_cups" field.
-	DefaultCustomCups float64
-	// DefaultSips holds the default value on creation for the "sips" field.
-	DefaultSips int
-	// SipsValidator is a validator for the "sips" field. It is called by the builders before save.
-	SipsValidator func(int) error
+	// DefaultKind holds the default value on creation for the "kind" field.
+	DefaultKind string
 	// AmountMlValidator is a validator for the "amount_ml" field. It is called by the builders before save.
 	AmountMlValidator func(int) error
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -86,27 +71,12 @@ func ByCupName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCupName, opts...).ToFunc()
 }
 
-// ByCupRevision orders the results by the cup_revision field.
-func ByCupRevision(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCupRevision, opts...).ToFunc()
-}
-
-// ByCustomCups orders the results by the custom_cups field.
-func ByCustomCups(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCustomCups, opts...).ToFunc()
-}
-
-// BySips orders the results by the sips field.
-func BySips(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSips, opts...).ToFunc()
+// ByKind orders the results by the kind field.
+func ByKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKind, opts...).ToFunc()
 }
 
 // ByAmountMl orders the results by the amount_ml field.
 func ByAmountMl(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAmountMl, opts...).ToFunc()
-}
-
-// ByHalf orders the results by the half field.
-func ByHalf(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldHalf, opts...).ToFunc()
 }

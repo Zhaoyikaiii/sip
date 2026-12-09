@@ -113,30 +113,42 @@ func TestOvernightShiftAndBreak(t *testing.T) {
 	}
 }
 
-func TestShortMeetingFiltersOnlyOrdinarySlots(t *testing.T) {
+func TestMeetingPreReminderAndQuietWindow(t *testing.T) {
 	prefs := db.Defaults()
 	prefs.WorkStart = "08:00"
-	prefs.IntervalMinutes = 120
+	prefs.IntervalMinutes = 40
+	prefs.PreMeetingMinutes = 15
 	start := wall("2026-12-08 10:00:00")
-	end := start.Add(10 * time.Minute)
-	m := db.Meeting{ID: "short", Start: start.UnixMilli(), End: end.UnixMilli(), Lead: 30, KeepOne: true}
-	state := db.Timing{Meetings: []db.Meeting{m}, LastActivity: wall("2026-12-08 09:13:00")}
-	next := wall("2026-12-08 11:13:00").UnixMilli()
-	for _, at := range []time.Time{start.Add(-30 * time.Minute), start.Add(-time.Millisecond), start, end.Add(-time.Millisecond), end} {
-		s := Evaluate(at, prefs, state, false)
-		if s.Due(at) {
-			t.Fatalf("invented a reminder at %s: %+v", at, s)
-		}
-		switch {
-		case !at.Before(start) && at.Before(end):
-			if s.Mode != "meeting" || s.NextAt != 0 {
-				t.Fatal(at, s)
-			}
-		default:
-			if s.NextAt != next {
-				t.Fatalf("ordinary slot moved: %+v", s)
-			}
-		}
+	end := wall("2026-12-08 11:00:00")
+	m := db.Meeting{ID: "standup", Title: "Standup", Start: start.UnixMilli(), End: end.UnixMilli()}
+	state := db.Timing{Meetings: []db.Meeting{m}, LastActivity: wall("2026-12-08 09:00:00")}
+
+	// 15 min before meeting: one gentle pre-meeting reminder is due.
+	preAt := start.Add(-15 * time.Minute)
+	s := Evaluate(preAt, prefs, state, false)
+	if s.Mode != "pre_meeting" || !s.Due(preAt) || s.MeetingTitle != "Standup" {
+		t.Fatalf("pre_meeting due: %+v", s)
+	}
+
+	// After pre-meeting reminder is marked sent, stays quiet until meeting ends.
+	state.Meetings[0].Reminded = true
+	s = Evaluate(preAt.Add(5*time.Minute), prefs, state, false)
+	if s.Mode != "pre_meeting" || s.Due(preAt.Add(5*time.Minute)) {
+		t.Fatalf("pre_meeting after reminded: %+v", s)
+	}
+
+	// During meeting: silent meeting mode.
+	during := start.Add(20 * time.Minute)
+	s = Evaluate(during, prefs, state, false)
+	if s.Mode != "meeting" || s.Due(during) || s.MeetingEnd != end.UnixMilli() {
+		t.Fatalf("during meeting: %+v", s)
+	}
+
+	// After meeting ends: resumes at next ordinary slot without immediate burst.
+	after := end
+	s = Evaluate(after, prefs, state, false)
+	if s.Mode != "active" || s.Due(after) {
+		t.Fatalf("after meeting: %+v", s)
 	}
 }
 

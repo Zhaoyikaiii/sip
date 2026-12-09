@@ -17,6 +17,7 @@ export type ValidationKey =
   | 'invalidLanguage'
   | 'invalidCupName'
   | 'invalidCapacity'
+  | 'invalidSipSize'
   | 'invalidGoal'
   | 'invalidWorkdays'
   | 'invalidInterval'
@@ -27,28 +28,46 @@ export type TextKey =
   | ValidationKey
   | 'oneSip'
   | 'twoSips'
-  | 'smallDrinks'
+  | 'smallSip'
+  | 'customDrink'
+  | 'quickLog'
+  | 'custom'
+  | 'logAmountTab'
+  | 'setLevelTab'
+  | 'emptyCup'
+  | 'cupEmptyPrompt'
+  | 'fullCup'
+  | 'apply'
+  | 'cancel'
+  | 'sipSize'
+  | 'preMeetingLead'
+  | 'preMeetingHint'
+  | 'off'
+  | 'addMeeting'
+  | 'scheduleMeeting'
+  | 'noMeetings'
+  | 'meetingTitlePlaceholder'
+  | 'meetingNow1h'
+  | 'meetingIn30m'
+  | 'meetingNextHour'
+  | 'meetingDate'
   | 'meetingQuiet'
   | 'preMeeting'
   | 'meetingHint'
-  | 'preMute'
-  | 'testMeetingQuiet'
-  | 'levelBound'
-  | 'sipVolumeUnknown'
+  | 'meetingStarted'
+  | 'meetingEnded'
+  | 'endMeeting'
+  | 'nextMeeting'
+  | 'quickMeeting30'
+  | 'quickMeeting60'
   | 'meetings'
   | 'start'
   | 'end'
-  | 'lead'
-  | 'keepOne'
   | 'saveMeeting'
   | 'editMeeting'
   | 'cancelMeeting'
   | 'level'
   | 'refill'
-  | 'setLevel'
-  | 'amount'
-  | 'unknownLevel'
-  | 'unconfirmed'
   | 'invalidEnd'
   | 'title'
   | 'home'
@@ -93,9 +112,6 @@ export type TextKey =
   | 'quietWhenGoalMet'
   | 'quietWhenGoalMetHint'
   | 'customMinutes'
-  | 'testAlert'
-  | 'testAlertSent'
-  | 'testAlertFailed'
   | 'waterLevel'
   | 'lastDrink'
   | 'noDrinks'
@@ -149,13 +165,14 @@ export interface Dictionary {
   presets: Record<CupName, string>
   messages: {
     cups(count: number): string
-    sips(count: number): string
     entries(count: number): string
     approxCups(count: number): string
     minutes(count: number): string
     hours(count: number): string
     reminderIn(minutes: number): string
     dndFor(minutes: number): string
+    meetingEndsAt(time: string): string
+    meetingStartsAt(time: string): string
     remaining(volume: string): string
     remainingCups(volume: string, cups: number): string
     deleteAt(time: string, volume: string): string

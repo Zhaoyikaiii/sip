@@ -29,7 +29,9 @@ type ReminderAlert struct {
 	RemainingML   int
 	RemainingCups int
 	GoalMet       bool
-	SmallOnly     bool // The one ordinary reminder retained before a meeting.
+	PreMeeting    bool
+	MeetingTitle  string
+	MeetingStart  int64
 }
 
 func buildAlert(data db.Snapshot) ReminderAlert {
@@ -75,7 +77,7 @@ func Connect(api *Hydration, store *db.Store, now func() time.Time) *Engine {
 	return e
 }
 
-// SetDeliverer sets the native sender for both scheduled and manual test alerts.
+// SetDeliverer sets the native sender for scheduled alerts.
 func (e *Engine) SetDeliverer(fn func(context.Context, ReminderAlert, bool)) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -125,16 +127,10 @@ func (e *Engine) record(write func(time.Time) (db.IntakeLog, error)) (db.IntakeL
 	return r, err
 }
 
-func (s *Hydration) LogIntake(ctx context.Context, id string, half bool) (db.IntakeLog, error) {
-	return s.engine.record(func(now time.Time) (db.IntakeLog, error) { return s.engine.store.Log(ctx, id, half, now) })
-}
-
-func (s *Hydration) LogAmount(ctx context.Context, id string, ml int) (db.IntakeLog, error) {
-	return s.engine.record(func(now time.Time) (db.IntakeLog, error) { return s.engine.store.LogAmount(ctx, id, ml, now) })
-}
-
-func (s *Hydration) LogSips(ctx context.Context, id string, count int) (db.IntakeLog, error) {
-	return s.engine.record(func(now time.Time) (db.IntakeLog, error) { return s.engine.store.LogSips(ctx, id, count, now) })
+func (s *Hydration) LogDrink(ctx context.Context, id, kind string, amountML int) (db.IntakeLog, error) {
+	return s.engine.record(func(now time.Time) (db.IntakeLog, error) {
+		return s.engine.store.LogDrink(ctx, id, kind, amountML, now)
+	})
 }
 
 func (s *Hydration) SetCupLevel(ctx context.Context, ml int) error {
@@ -143,12 +139,12 @@ func (s *Hydration) SetCupLevel(ctx context.Context, ml int) error {
 
 func (s *Hydration) SaveMeeting(ctx context.Context, meeting db.Meeting) error {
 	e := s.engine
-	return e.update(func() error { return e.store.ChangeMeeting(ctx, meeting, false, e.now()) })
+	return e.update(func() error { return e.store.SaveMeeting(ctx, meeting, e.now()) })
 }
 
-func (s *Hydration) CancelMeeting(ctx context.Context, id string) error {
+func (s *Hydration) DeleteMeeting(ctx context.Context, id string) error {
 	e := s.engine
-	return e.update(func() error { return e.store.ChangeMeeting(ctx, db.Meeting{ID: id}, true, e.now()) })
+	return e.update(func() error { return e.store.DeleteMeeting(ctx, id, e.now()) })
 }
 
 func (s *Hydration) DeleteIntake(ctx context.Context, id string) error {
@@ -189,31 +185,6 @@ func (s *Hydration) SetDoNotDisturb(ctx context.Context, minutes int) error {
 	})
 }
 
-// SendTestReminder dispatches an immediate native alert with today's live remaining water.
-func (s *Hydration) SendTestReminder(ctx context.Context) error {
-	e := s.engine
-	e.mu.Lock()
-	now := e.now()
-	data, err := e.store.Snapshot(ctx, now)
-	if err == nil {
-		for _, m := range data.Timing.Meetings {
-			if at := now.UnixMilli(); at >= m.LeadStart() && at < m.End {
-				err = errors.New("meeting_quiet")
-				break
-			}
-		}
-	}
-	var send func()
-	if err == nil && e.pending == nil {
-		send = e.prepareDelivery(ctx, now, data.Timing.Meetings, buildAlert(data), false)
-	}
-	e.mu.Unlock()
-	if send != nil {
-		send()
-	}
-	return err
-}
-
 func (e *Engine) update(write func() error) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -225,8 +196,6 @@ func (e *Engine) update(write func() error) error {
 	return nil
 }
 
-// Called with mu held. A changed preference must also reach a sender still
-// waiting for system notification permission.
 func (e *Engine) cancelPending() {
 	if e.pending != nil {
 		e.pending.cancel()
@@ -234,8 +203,6 @@ func (e *Engine) cancelPending() {
 	}
 }
 
-// Tick claims the slot before sending. Keep the platform call outside the lock
-// so permission prompts cannot block manual logging or a meeting edit.
 func (e *Engine) Tick(ctx context.Context) (*ReminderAlert, error) {
 	alert, send, err := e.claim(ctx)
 	if send != nil {
@@ -260,17 +227,23 @@ func (e *Engine) claim(ctx context.Context) (*ReminderAlert, func(), error) {
 	if e.pending != nil || !status.Due(now) {
 		return nil, nil, nil
 	}
-	if err := e.store.MarkReminder(ctx, now); err != nil {
+	meetingID := ""
+	if status.Mode == "pre_meeting" {
+		meetingID = status.MeetingID
+	}
+	if err := e.store.MarkReminder(ctx, now, meetingID); err != nil {
 		return nil, nil, err
 	}
 	alert := buildAlert(data)
-	alert.SmallOnly = status.Mode == "pre_meeting"
-	send := e.prepareDelivery(ctx, now, data.Timing.Meetings, alert, alert.Settings.PopupOnRemind && !alert.SmallOnly)
+	if status.Mode == "pre_meeting" {
+		alert.PreMeeting = true
+		alert.MeetingTitle = status.MeetingTitle
+		alert.MeetingStart = status.MeetingStart
+	}
+	send := e.prepareDelivery(ctx, now, data.Timing.Meetings, alert, alert.Settings.PopupOnRemind && !alert.PreMeeting)
 	return &alert, send, nil
 }
 
-// Called with mu held. Both kinds of notification use the same cancellable
-// permission request, so late authorization cannot leak a popup into a meeting.
 func (e *Engine) prepareDelivery(ctx context.Context, now time.Time, meetings []db.Meeting, alert ReminderAlert, popup bool) func() {
 	deliver := e.onDeliver
 	if deliver == nil {

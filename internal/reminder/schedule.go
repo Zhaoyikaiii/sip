@@ -11,11 +11,15 @@ import (
 )
 
 type Status struct {
-	Mode       string `json:"mode"`
-	Minutes    int    `json:"minutes"`
-	NextAt     int64  `json:"nextAt"`
-	DNDMinutes int    `json:"dndMinutes"`
-	DNDUntil   int64  `json:"dndUntil"`
+	Mode         string `json:"mode"`
+	Minutes      int    `json:"minutes"`
+	NextAt       int64  `json:"nextAt"`
+	DNDMinutes   int    `json:"dndMinutes"`
+	DNDUntil     int64  `json:"dndUntil"`
+	MeetingID    string `json:"meetingId,omitempty"`
+	MeetingTitle string `json:"meetingTitle,omitempty"`
+	MeetingStart int64  `json:"meetingStart,omitempty"`
+	MeetingEnd   int64  `json:"meetingEnd,omitempty"`
 }
 
 type span struct{ start, end time.Time }
@@ -79,17 +83,36 @@ func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) S
 	if prefs.QuietWhenGoalMet && goalMet {
 		return Status{Mode: "goal_met"}
 	}
-	phase := phaseAt(now.UnixMilli(), state)
-	if phase.quietUntil > 0 {
-		return Status{Mode: phase.mode}
+
+	at := now.UnixMilli()
+	mc := inspectMeetings(at, prefs.PreMeetingMinutes, state.Meetings)
+	if mc.active != nil {
+		return Status{
+			Mode:         "meeting",
+			MeetingID:    mc.active.ID,
+			MeetingTitle: mc.active.Title,
+			MeetingStart: mc.active.Start,
+			MeetingEnd:   mc.active.End,
+		}
 	}
-	mode := "active"
-	if phase.mode != "" {
-		mode = phase.mode
+	if mc.pre != nil {
+		st := Status{
+			Mode:         "pre_meeting",
+			MeetingID:    mc.pre.ID,
+			MeetingTitle: mc.pre.Title,
+			MeetingStart: mc.pre.Start,
+			MeetingEnd:   mc.pre.End,
+		}
+		if !mc.pre.Reminded {
+			st.NextAt = at
+			st.Minutes = 0
+		}
+		return st
 	}
+
 	lastMeetingEnd := state.ResumeAfter
 	for _, m := range state.Meetings {
-		if m.End <= now.UnixMilli() {
+		if m.End <= at {
 			lastMeetingEnd = max(lastMeetingEnd, m.End)
 		}
 	}
@@ -130,18 +153,15 @@ func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) S
 			if !state.DNDUntil.IsZero() && state.DNDUntil.After(anchor) && !state.DNDUntil.After(now) {
 				anchor = state.DNDUntil
 			}
-			base, floor := anchor.UnixMilli(), phase.leadStart
-			if lastMeetingEnd > 0 && lastMeetingEnd >= base && lastMeetingEnd <= now.UnixMilli() {
+			base, floor := anchor.UnixMilli(), int64(0)
+			if lastMeetingEnd > 0 && lastMeetingEnd >= base && lastMeetingEnd <= at {
 				floor = max(floor, lastMeetingEnd+1)
-			}
-			if floor > 0 {
-				// Allow normal timer jitter, but skip missed slots on wake.
 				floor = max(floor, now.Add(-pollInterval).UnixMilli()+1)
 			}
-			due := nextMeetingAwareSlot(base, segment.end.UnixMilli(), interval, floor, state)
+			due := nextMeetingAwareSlot(base, segment.end.UnixMilli(), interval, floor, prefs.PreMeetingMinutes, state.Meetings)
 			if due != 0 {
 				minutes := max(0, int(math.Ceil(time.UnixMilli(due).Sub(now).Minutes())))
-				return Status{Mode: mode, Minutes: minutes, NextAt: due}
+				return Status{Mode: "active", Minutes: minutes, NextAt: due}
 			}
 		}
 	}

@@ -73,29 +73,14 @@ func CupName(v string) predicate.IntakeLog {
 	return predicate.IntakeLog(sql.FieldEQ(FieldCupName, v))
 }
 
-// CupRevision applies equality check predicate on the "cup_revision" field. It's identical to CupRevisionEQ.
-func CupRevision(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldCupRevision, v))
-}
-
-// CustomCups applies equality check predicate on the "custom_cups" field. It's identical to CustomCupsEQ.
-func CustomCups(v float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldCustomCups, v))
-}
-
-// Sips applies equality check predicate on the "sips" field. It's identical to SipsEQ.
-func Sips(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldSips, v))
+// Kind applies equality check predicate on the "kind" field. It's identical to KindEQ.
+func Kind(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldEQ(FieldKind, v))
 }
 
 // AmountMl applies equality check predicate on the "amount_ml" field. It's identical to AmountMlEQ.
 func AmountMl(v int) predicate.IntakeLog {
 	return predicate.IntakeLog(sql.FieldEQ(FieldAmountMl, v))
-}
-
-// Half applies equality check predicate on the "half" field. It's identical to HalfEQ.
-func Half(v bool) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldHalf, v))
 }
 
 // AtMsEQ applies the EQ predicate on the "at_ms" field.
@@ -203,124 +188,69 @@ func CupNameContainsFold(v string) predicate.IntakeLog {
 	return predicate.IntakeLog(sql.FieldContainsFold(FieldCupName, v))
 }
 
-// CupRevisionEQ applies the EQ predicate on the "cup_revision" field.
-func CupRevisionEQ(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldCupRevision, v))
+// KindEQ applies the EQ predicate on the "kind" field.
+func KindEQ(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldEQ(FieldKind, v))
 }
 
-// CupRevisionNEQ applies the NEQ predicate on the "cup_revision" field.
-func CupRevisionNEQ(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNEQ(FieldCupRevision, v))
+// KindNEQ applies the NEQ predicate on the "kind" field.
+func KindNEQ(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldNEQ(FieldKind, v))
 }
 
-// CupRevisionIn applies the In predicate on the "cup_revision" field.
-func CupRevisionIn(vs ...int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldIn(FieldCupRevision, vs...))
+// KindIn applies the In predicate on the "kind" field.
+func KindIn(vs ...string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldIn(FieldKind, vs...))
 }
 
-// CupRevisionNotIn applies the NotIn predicate on the "cup_revision" field.
-func CupRevisionNotIn(vs ...int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNotIn(FieldCupRevision, vs...))
+// KindNotIn applies the NotIn predicate on the "kind" field.
+func KindNotIn(vs ...string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldNotIn(FieldKind, vs...))
 }
 
-// CupRevisionGT applies the GT predicate on the "cup_revision" field.
-func CupRevisionGT(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldGT(FieldCupRevision, v))
+// KindGT applies the GT predicate on the "kind" field.
+func KindGT(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldGT(FieldKind, v))
 }
 
-// CupRevisionGTE applies the GTE predicate on the "cup_revision" field.
-func CupRevisionGTE(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldGTE(FieldCupRevision, v))
+// KindGTE applies the GTE predicate on the "kind" field.
+func KindGTE(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldGTE(FieldKind, v))
 }
 
-// CupRevisionLT applies the LT predicate on the "cup_revision" field.
-func CupRevisionLT(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldLT(FieldCupRevision, v))
+// KindLT applies the LT predicate on the "kind" field.
+func KindLT(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldLT(FieldKind, v))
 }
 
-// CupRevisionLTE applies the LTE predicate on the "cup_revision" field.
-func CupRevisionLTE(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldLTE(FieldCupRevision, v))
+// KindLTE applies the LTE predicate on the "kind" field.
+func KindLTE(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldLTE(FieldKind, v))
 }
 
-// CustomCupsEQ applies the EQ predicate on the "custom_cups" field.
-func CustomCupsEQ(v float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldCustomCups, v))
+// KindContains applies the Contains predicate on the "kind" field.
+func KindContains(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldContains(FieldKind, v))
 }
 
-// CustomCupsNEQ applies the NEQ predicate on the "custom_cups" field.
-func CustomCupsNEQ(v float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNEQ(FieldCustomCups, v))
+// KindHasPrefix applies the HasPrefix predicate on the "kind" field.
+func KindHasPrefix(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldHasPrefix(FieldKind, v))
 }
 
-// CustomCupsIn applies the In predicate on the "custom_cups" field.
-func CustomCupsIn(vs ...float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldIn(FieldCustomCups, vs...))
+// KindHasSuffix applies the HasSuffix predicate on the "kind" field.
+func KindHasSuffix(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldHasSuffix(FieldKind, v))
 }
 
-// CustomCupsNotIn applies the NotIn predicate on the "custom_cups" field.
-func CustomCupsNotIn(vs ...float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNotIn(FieldCustomCups, vs...))
+// KindEqualFold applies the EqualFold predicate on the "kind" field.
+func KindEqualFold(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldEqualFold(FieldKind, v))
 }
 
-// CustomCupsGT applies the GT predicate on the "custom_cups" field.
-func CustomCupsGT(v float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldGT(FieldCustomCups, v))
-}
-
-// CustomCupsGTE applies the GTE predicate on the "custom_cups" field.
-func CustomCupsGTE(v float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldGTE(FieldCustomCups, v))
-}
-
-// CustomCupsLT applies the LT predicate on the "custom_cups" field.
-func CustomCupsLT(v float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldLT(FieldCustomCups, v))
-}
-
-// CustomCupsLTE applies the LTE predicate on the "custom_cups" field.
-func CustomCupsLTE(v float64) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldLTE(FieldCustomCups, v))
-}
-
-// SipsEQ applies the EQ predicate on the "sips" field.
-func SipsEQ(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldSips, v))
-}
-
-// SipsNEQ applies the NEQ predicate on the "sips" field.
-func SipsNEQ(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNEQ(FieldSips, v))
-}
-
-// SipsIn applies the In predicate on the "sips" field.
-func SipsIn(vs ...int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldIn(FieldSips, vs...))
-}
-
-// SipsNotIn applies the NotIn predicate on the "sips" field.
-func SipsNotIn(vs ...int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNotIn(FieldSips, vs...))
-}
-
-// SipsGT applies the GT predicate on the "sips" field.
-func SipsGT(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldGT(FieldSips, v))
-}
-
-// SipsGTE applies the GTE predicate on the "sips" field.
-func SipsGTE(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldGTE(FieldSips, v))
-}
-
-// SipsLT applies the LT predicate on the "sips" field.
-func SipsLT(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldLT(FieldSips, v))
-}
-
-// SipsLTE applies the LTE predicate on the "sips" field.
-func SipsLTE(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldLTE(FieldSips, v))
+// KindContainsFold applies the ContainsFold predicate on the "kind" field.
+func KindContainsFold(v string) predicate.IntakeLog {
+	return predicate.IntakeLog(sql.FieldContainsFold(FieldKind, v))
 }
 
 // AmountMlEQ applies the EQ predicate on the "amount_ml" field.
@@ -361,16 +291,6 @@ func AmountMlLT(v int) predicate.IntakeLog {
 // AmountMlLTE applies the LTE predicate on the "amount_ml" field.
 func AmountMlLTE(v int) predicate.IntakeLog {
 	return predicate.IntakeLog(sql.FieldLTE(FieldAmountMl, v))
-}
-
-// HalfEQ applies the EQ predicate on the "half" field.
-func HalfEQ(v bool) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldHalf, v))
-}
-
-// HalfNEQ applies the NEQ predicate on the "half" field.
-func HalfNEQ(v bool) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNEQ(FieldHalf, v))
 }
 
 // And groups predicates with the AND operator between them.

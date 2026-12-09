@@ -39,7 +39,7 @@ export function WeekChart({ week }: { week: DailySummary[] }) {
         {focused ? (
           <span className="text-[11px] font-medium text-foreground">
             {format.shortDate(dayFrom(focused.date))} · {format.ml(focused.totalML)} (
-            {message.cups(focused.cups)}){focused.sips > 0 && ` · ${message.sips(focused.sips)}`}
+            {message.cups(focused.cups)})
           </span>
         ) : (
           <span className="text-[11px] text-muted-foreground">
@@ -86,7 +86,7 @@ export function WeekChart({ week }: { week: DailySummary[] }) {
                 role="button"
                 tabIndex={0}
                 className="cursor-pointer outline-none"
-                aria-label={`${format.shortDate(dayFrom(d.date))} · ${format.ml(d.totalML)} · ${message.cups(d.cups)} · ${message.sips(d.sips)}`}
+                aria-label={`${format.shortDate(dayFrom(d.date))} · ${format.ml(d.totalML)} · ${message.cups(d.cups)}`}
                 onMouseEnter={() => setSelected(i)}
                 onFocus={() => setSelected(i)}
                 onBlur={() => setSelected(null)}

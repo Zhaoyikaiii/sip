@@ -2,44 +2,8 @@ import type { DailySummary, Dashboard, IntakeLog, Meeting, Settings } from './ge
 import { dayOffset, localDay } from '../lib/format'
 import { validate } from '../lib/validation'
 import { isLocale } from '../i18n/types'
-import { getStatus, leadStart, meetingPhase } from './previewSchedule'
+import { getStatus } from './previewSchedule'
 import { read, write } from './previewStorage'
-
-function log(id: string, half: boolean, sips = 0, actual = 0): IntakeLog {
-  if (!id.trim() || id.length > 80) throw new Error('Invalid intake ID')
-  const d = read()
-  const existing = d.records.find(r => r.id === id)
-  if (existing) return existing
-  const { cupName, cupSizeML } = d.settings
-  const amountML = sips ? 0 : actual || (half ? Math.ceil(cupSizeML / 2) : cupSizeML)
-  const record = { id, at: Date.now(), cupName, half, sips, amountML, customCups: actual / cupSizeML }
-  const deducted = d.hasLevel ? amountML : 0
-  write({
-    ...d,
-    remainingML: d.remainingML - deducted,
-    deductions: { ...d.deductions, [id]: deducted },
-    records: [...d.records, record],
-  })
-  return record
-}
-
-function changeMeeting(id: string, meeting?: Meeting) {
-  if (!id.trim() || id.length > 80) throw new Error('Invalid meeting ID')
-  const d = read()
-  const old = d.meetings.find(m => m.id === id)
-  const now = Date.now()
-  const active = (m: Meeting) => now >= leadStart(m) && now < m.end
-  const resumeAfter = old && now >= leadStart(old) && (!meeting || !active(meeting))
-    ? Math.max(d.resumeAfter, Math.min(now, old.end))
-    : d.resumeAfter
-  const meetings = d.meetings.filter(m => m.id !== id)
-  if (meeting) {
-    if (!Number.isSafeInteger(meeting.start) || !Number.isSafeInteger(meeting.end) || meeting.start <= 0 || meeting.end <= meeting.start || ![0, 30, 60].includes(meeting.lead)) throw new Error('Invalid meeting')
-    const sipSent = Boolean(old?.sipSent) || (d.lastAlert >= leadStart(meeting) && d.lastAlert < meeting.start)
-    meetings.push({ ...meeting, sipSent })
-  }
-  write({ ...d, meetings, resumeAfter })
-}
 
 export const preview = {
   async getDashboard(): Promise<Dashboard> {
@@ -48,71 +12,127 @@ export const preview = {
     const day = localDay(now)
     const week = Array.from({ length: 7 }, (_, i): DailySummary => {
       const date = localDay(dayOffset(now, i - 6))
-      const goal = Object.keys(d.goals).filter(k => k <= date).sort().pop()!
-      return { date, goalML: d.goals[goal], totalML: 0, cups: 0, sips: 0 }
+      const goal = Object.keys(d.goals).filter((k) => k <= date).sort().pop()!
+      return { date, goalML: d.goals[goal], totalML: 0, cups: 0 }
     })
-    const byDate = new Map(week.map(w => [w.date, w]))
+    const byDate = new Map(week.map((w) => [w.date, w]))
     const records: IntakeLog[] = []
     let last = d.baseline <= +now ? d.baseline : 0
     for (const r of d.records) {
       const date = localDay(new Date(r.at))
       const summary = byDate.get(date)
-      if (summary) {
-        summary.totalML += r.amountML
-        summary.sips += r.sips
-        summary.cups += r.sips ? 0 : r.customCups || (r.half ? 0.5 : 1)
-      }
+      if (summary) summary.totalML += r.amountML
       if (date === day) records.push(r)
       if (r.at <= +now) last = Math.max(last, r.at)
     }
+    for (const w of week) {
+      w.cups = Math.round((w.totalML / d.settings.cupSizeML) * 10) / 10
+    }
     records.sort((a, b) => b.at - a.at || b.id.localeCompare(a.id))
-    const { totalML, cups, goalML, sips } = week[6]
+    const { totalML, cups, goalML } = week[6]
     const pausedToday = d.pausedOn === day || d.dndUntil > +now
-    const evaluate = (anchor: number) => getStatus(d.settings, d.pausedOn === day, d.dndUntil, totalML >= goalML, anchor, now, d.meetings, d.lastAlert, d.resumeAfter)
+    const evaluate = (anchor: number) =>
+      getStatus(d.settings, d.pausedOn === day, d.dndUntil, totalML >= goalML, anchor, now, d.meetings, d.resumeAfter)
     let status = evaluate(last)
     if (status.nextAt && status.nextAt <= +now) {
-      d.baseline = d.lastAlert = +now
-      d.meetings = d.meetings.map(m => m.keepOne && +now >= leadStart(m) && +now < m.start ? { ...m, sipSent: true } : m)
+      d.baseline = +now
+      if (status.mode === 'pre_meeting' && status.meetingId) {
+        d.meetings = d.meetings.map((m) => (m.id === status.meetingId ? { ...m, reminded: true } : m))
+      }
       write(d)
       status = evaluate(+now)
     }
     return {
       meetings: d.meetings,
-      cup: {
-        remainingML: d.hasLevel ? Math.max(0, d.remainingML) : -1,
-        unconfirmed: d.records.some(r => r.sips > 0 && Object.prototype.hasOwnProperty.call(d.deductions, r.id)),
-      },
+      cup: { remainingML: Math.min(d.settings.cupSizeML, Math.max(0, d.remainingML)) },
       settings: d.settings,
       week,
       records,
-      today: { date: day, totalML, cups, sips, percent: Math.floor(totalML * 100 / goalML) },
+      today: { date: day, totalML, cups, percent: Math.floor((totalML * 100) / goalML) },
       status,
       pausedToday,
     }
   },
-  async logIntake(id: string, half: boolean) { return log(id, half) },
-  async logSips(id: string, count: number) {
-    if (count !== 1 && count !== 2) throw new Error('Choose one or two sips')
-    return log(id, false, count)
+
+  async logDrink(id: string, kind: string, amountML: number): Promise<IntakeLog> {
+    if (!id.trim() || id.length > 80) throw new Error('Invalid intake ID')
+    const d = read()
+    const existing = d.records.find((r) => r.id === id)
+    if (existing) return existing
+    const { cupName, cupSizeML, sipSizeML } = d.settings
+    let amount = 0
+    if (kind === 'sip') {
+      amount = amountML > 0 ? amountML : sipSizeML
+    } else if (kind === 'half') {
+      amount = Math.ceil(cupSizeML / 2)
+    } else if (kind === 'cup') {
+      amount = cupSizeML
+    } else if (kind === 'custom') {
+      if (!Number.isInteger(amountML) || amountML < 1 || amountML > 5000) throw new Error('Invalid amount')
+      amount = amountML
+    } else {
+      throw new Error('Invalid kind')
+    }
+    const record: IntakeLog = { id, at: Date.now(), cupName, kind, amountML: amount }
+    const base = d.remainingML <= 0 ? cupSizeML : d.remainingML
+    write({
+      ...d,
+      remainingML: Math.max(0, base - amount),
+      records: [...d.records, record],
+    })
+    return record
   },
-  async logAmount(id: string, ml: number) {
-    if (!Number.isInteger(ml) || ml < 1 || ml > 5000) throw new Error('Invalid intake')
-    return log(id, false, 0, ml)
-  },
+
   async setCupLevel(ml: number) {
     const d = read()
     if (!Number.isInteger(ml) || ml < 0 || ml > d.settings.cupSizeML) throw new Error('Invalid level')
-    write({ ...d, hasLevel: true, remainingML: ml, deductions: {} })
+    write({ ...d, remainingML: ml })
   },
-  async saveMeeting(m: Meeting) { changeMeeting(m.id, m) },
-  async cancelMeeting(id: string) { changeMeeting(id) },
+
+  async saveMeeting(meeting: Meeting) {
+    if (!meeting.id.trim() || meeting.start <= 0 || meeting.end <= meeting.start) throw new Error('Invalid meeting')
+    const d = read()
+    const now = Date.now()
+    const old = d.meetings.find((m) => m.id === meeting.id)
+    const resumeAfter =
+      old && now >= old.start && now < old.end && (now < meeting.start || now >= meeting.end)
+        ? Math.max(d.resumeAfter, now)
+        : d.resumeAfter
+    const next: Meeting = {
+      ...meeting,
+      title: meeting.title?.trim() || undefined,
+      reminded: old && old.start === meeting.start ? old.reminded : false,
+    }
+    const meetings = [...d.meetings.filter((m) => m.id !== meeting.id && m.end > now - 86400000), next].sort(
+      (a, b) => a.start - b.start,
+    )
+    write({ ...d, meetings, resumeAfter })
+  },
+
+  async deleteMeeting(id: string) {
+    const d = read()
+    const now = Date.now()
+    const old = d.meetings.find((m) => m.id === id)
+    const active = old && now >= old.start && now < old.end
+    write({
+      ...d,
+      meetings: d.meetings.filter((m) => m.id !== id),
+      resumeAfter: active ? Math.max(d.resumeAfter, now) : d.resumeAfter,
+      baseline: active ? Math.max(d.baseline, now) : d.baseline,
+    })
+  },
+
   async deleteIntake(id: string) {
     const d = read()
-    const deductions = { ...d.deductions }
-    const restored = Number(deductions[id]) || 0
-    delete deductions[id]
-    write({ ...d, deductions, remainingML: Math.min(d.settings.cupSizeML, d.remainingML + restored), records: d.records.filter(r => r.id !== id) })
+    const row = d.records.find((r) => r.id === id)
+    if (!row) return
+    write({
+      ...d,
+      remainingML: Math.min(d.settings.cupSizeML, Math.max(0, d.remainingML) + row.amountML),
+      records: d.records.filter((r) => r.id !== id),
+    })
   },
+
   async saveSettings(settings: Settings) {
     const error = validate(settings)
     if (error) throw new Error(error)
@@ -120,29 +140,37 @@ export const preview = {
     const goals = { ...d.goals }
     if (d.settings.dailyGoalML !== settings.dailyGoalML) goals[localDay(new Date())] = settings.dailyGoalML
     const baseline = !d.settings.reminderEnabled && settings.reminderEnabled ? Date.now() : d.baseline
-    write({ ...d, remainingML: Math.min(d.remainingML, settings.cupSizeML), settings: { ...settings, cupName: settings.cupName.trim() }, goals, baseline })
+    const remainingML =
+      d.remainingML >= d.settings.cupSizeML
+        ? settings.cupSizeML
+        : Math.min(d.remainingML, settings.cupSizeML)
+    write({
+      ...d,
+      remainingML,
+      settings: { ...settings, cupName: settings.cupName.trim() },
+      goals,
+      baseline,
+    })
   },
+
   async setLanguage(language: string) {
     if (!isLocale(language)) throw new Error('invalidLanguage')
     const d = read()
     write({ ...d, settings: { ...d.settings, language } })
   },
+
   async togglePause() {
     const d = read()
     const today = localDay(new Date())
     const inDND = d.pausedOn === today || d.dndUntil > Date.now()
     write({ ...d, pausedOn: inDND ? '' : today, dndUntil: 0, baseline: inDND ? Date.now() : d.baseline })
   },
+
   async setDoNotDisturb(minutes: number) {
     const d = read()
     const now = Date.now()
     if (minutes === -1) write({ ...d, pausedOn: localDay(new Date(now)), dndUntil: 0 })
     else if (minutes === 0) write({ ...d, pausedOn: '', dndUntil: 0, baseline: now })
     else write({ ...d, pausedOn: '', dndUntil: now + minutes * 60000 })
-  },
-  async sendTestReminder() {
-    const d = read()
-    if (meetingPhase(Date.now(), d.meetings, d.lastAlert).mode) throw new Error('meeting_quiet')
-    // Outside meeting windows, the browser displays a test toast.
   },
 }

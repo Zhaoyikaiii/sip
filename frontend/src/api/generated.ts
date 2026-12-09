@@ -6,11 +6,9 @@ import { bind, event } from "mygo-runtime";
 
 export interface CupLevel {
   remainingML: number;
-  unconfirmed: boolean;
 }
 
 export interface DailySummary {
-  sips: number;
   date: string;
   goalML: number;
   totalML: number;
@@ -29,28 +27,26 @@ export interface Dashboard {
 }
 
 export interface IntakeLog {
-  customCups: number;
-  sips: number;
   id: string;
   at: number;
   cupName: string;
+  kind: string;
   amountML: number;
-  half: boolean;
 }
 
 export interface Meeting {
   id: string;
+  title?: string;
   start: number;
   end: number;
-  lead: number;
-  keepOne: boolean;
-  sipSent?: boolean;
+  reminded?: boolean;
 }
 
 export interface Settings {
   language: string;
   cupName: string;
   cupSizeML: number;
+  sipSizeML: number;
   dailyGoalML: number;
   workStart: string;
   workEnd: string;
@@ -62,6 +58,7 @@ export interface Settings {
   intervalMinutes: number;
   popupOnRemind: boolean;
   quietWhenGoalMet: boolean;
+  preMeetingMinutes: number;
 }
 
 export interface Status {
@@ -70,10 +67,13 @@ export interface Status {
   nextAt: number;
   dndMinutes: number;
   dndUntil: number;
+  meetingId?: string;
+  meetingTitle?: string;
+  meetingStart?: number;
+  meetingEnd?: number;
 }
 
 export interface TodayStats {
-  sips: number;
   date: string;
   totalML: number;
   cups: number;
@@ -84,16 +84,12 @@ export interface TodayStats {
 
 /** Hydration is the entire IPC surface. The same instance serves the tray. */
 export const Hydration = {
-  cancelMeeting: bind<[string], void>("Hydration.CancelMeeting", (id: string) => [id]),
   deleteIntake: bind<[string], void>("Hydration.DeleteIntake", (id: string) => [id]),
+  deleteMeeting: bind<[string], void>("Hydration.DeleteMeeting", (id: string) => [id]),
   getDashboard: bind<[], Dashboard>("Hydration.GetDashboard", () => []),
-  logAmount: bind<[string, number], IntakeLog>("Hydration.LogAmount", (id: string, ml: number) => [id, ml]),
-  logIntake: bind<[string, boolean], IntakeLog>("Hydration.LogIntake", (id: string, half: boolean) => [id, half]),
-  logSips: bind<[string, number], IntakeLog>("Hydration.LogSips", (id: string, count: number) => [id, count]),
+  logDrink: bind<[string, string, number], IntakeLog>("Hydration.LogDrink", (id: string, kind: string, amountML: number) => [id, kind, amountML]),
   saveMeeting: bind<[Meeting], void>("Hydration.SaveMeeting", (meeting: Meeting) => [meeting]),
   saveSettings: bind<[Settings], void>("Hydration.SaveSettings", (prefs: Settings) => [prefs]),
-  /** SendTestReminder dispatches an immediate native alert with today's live remaining water. */
-  sendTestReminder: bind<[], void>("Hydration.SendTestReminder", () => []),
   setCupLevel: bind<[number], void>("Hydration.SetCupLevel", (ml: number) => [ml]),
   /** SetDoNotDisturb sets timed DND (>0 minutes), rest-of-today DND (-1), or resumes (0). */
   setDoNotDisturb: bind<[number], void>("Hydration.SetDoNotDisturb", (minutes: number) => [minutes]),

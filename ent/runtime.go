@@ -18,22 +18,12 @@ func init() {
 	intakelogDescCupName := intakelogFields[2].Descriptor()
 	// intakelog.CupNameValidator is a validator for the "cup_name" field. It is called by the builders before save.
 	intakelog.CupNameValidator = intakelogDescCupName.Validators[0].(func(string) error)
-	// intakelogDescCupRevision is the schema descriptor for cup_revision field.
-	intakelogDescCupRevision := intakelogFields[3].Descriptor()
-	// intakelog.DefaultCupRevision holds the default value on creation for the cup_revision field.
-	intakelog.DefaultCupRevision = intakelogDescCupRevision.Default.(int)
-	// intakelogDescCustomCups is the schema descriptor for custom_cups field.
-	intakelogDescCustomCups := intakelogFields[4].Descriptor()
-	// intakelog.DefaultCustomCups holds the default value on creation for the custom_cups field.
-	intakelog.DefaultCustomCups = intakelogDescCustomCups.Default.(float64)
-	// intakelogDescSips is the schema descriptor for sips field.
-	intakelogDescSips := intakelogFields[5].Descriptor()
-	// intakelog.DefaultSips holds the default value on creation for the sips field.
-	intakelog.DefaultSips = intakelogDescSips.Default.(int)
-	// intakelog.SipsValidator is a validator for the "sips" field. It is called by the builders before save.
-	intakelog.SipsValidator = intakelogDescSips.Validators[0].(func(int) error)
+	// intakelogDescKind is the schema descriptor for kind field.
+	intakelogDescKind := intakelogFields[3].Descriptor()
+	// intakelog.DefaultKind holds the default value on creation for the kind field.
+	intakelog.DefaultKind = intakelogDescKind.Default.(string)
 	// intakelogDescAmountMl is the schema descriptor for amount_ml field.
-	intakelogDescAmountMl := intakelogFields[6].Descriptor()
+	intakelogDescAmountMl := intakelogFields[4].Descriptor()
 	// intakelog.AmountMlValidator is a validator for the "amount_ml" field. It is called by the builders before save.
 	intakelog.AmountMlValidator = intakelogDescAmountMl.Validators[0].(func(int) error)
 	// intakelogDescID is the schema descriptor for id field.
@@ -78,42 +68,44 @@ func init() {
 	settingDescCupSizeMl := settingFields[3].Descriptor()
 	// setting.CupSizeMlValidator is a validator for the "cup_size_ml" field. It is called by the builders before save.
 	setting.CupSizeMlValidator = settingDescCupSizeMl.Validators[0].(func(int) error)
+	// settingDescSipSizeMl is the schema descriptor for sip_size_ml field.
+	settingDescSipSizeMl := settingFields[4].Descriptor()
+	// setting.DefaultSipSizeMl holds the default value on creation for the sip_size_ml field.
+	setting.DefaultSipSizeMl = settingDescSipSizeMl.Default.(int)
+	// setting.SipSizeMlValidator is a validator for the "sip_size_ml" field. It is called by the builders before save.
+	setting.SipSizeMlValidator = settingDescSipSizeMl.Validators[0].(func(int) error)
 	// settingDescDailyGoalMl is the schema descriptor for daily_goal_ml field.
-	settingDescDailyGoalMl := settingFields[4].Descriptor()
+	settingDescDailyGoalMl := settingFields[5].Descriptor()
 	// setting.DailyGoalMlValidator is a validator for the "daily_goal_ml" field. It is called by the builders before save.
 	setting.DailyGoalMlValidator = settingDescDailyGoalMl.Validators[0].(func(int) error)
 	// settingDescWorkdaysMask is the schema descriptor for workdays_mask field.
-	settingDescWorkdaysMask := settingFields[7].Descriptor()
+	settingDescWorkdaysMask := settingFields[8].Descriptor()
 	// setting.WorkdaysMaskValidator is a validator for the "workdays_mask" field. It is called by the builders before save.
 	setting.WorkdaysMaskValidator = settingDescWorkdaysMask.Validators[0].(func(int) error)
 	// settingDescIntervalMinutes is the schema descriptor for interval_minutes field.
-	settingDescIntervalMinutes := settingFields[12].Descriptor()
+	settingDescIntervalMinutes := settingFields[13].Descriptor()
 	// setting.IntervalMinutesValidator is a validator for the "interval_minutes" field. It is called by the builders before save.
 	setting.IntervalMinutesValidator = settingDescIntervalMinutes.Validators[0].(func(int) error)
 	// settingDescQuietWhenGoalMet is the schema descriptor for quiet_when_goal_met field.
-	settingDescQuietWhenGoalMet := settingFields[14].Descriptor()
+	settingDescQuietWhenGoalMet := settingFields[15].Descriptor()
 	// setting.DefaultQuietWhenGoalMet holds the default value on creation for the quiet_when_goal_met field.
 	setting.DefaultQuietWhenGoalMet = settingDescQuietWhenGoalMet.Default.(bool)
+	// settingDescPreMeetingMinutes is the schema descriptor for pre_meeting_minutes field.
+	settingDescPreMeetingMinutes := settingFields[16].Descriptor()
+	// setting.DefaultPreMeetingMinutes holds the default value on creation for the pre_meeting_minutes field.
+	setting.DefaultPreMeetingMinutes = settingDescPreMeetingMinutes.Default.(int)
 	// settingDescPausedOn is the schema descriptor for paused_on field.
-	settingDescPausedOn := settingFields[15].Descriptor()
+	settingDescPausedOn := settingFields[17].Descriptor()
 	// setting.DefaultPausedOn holds the default value on creation for the paused_on field.
 	setting.DefaultPausedOn = settingDescPausedOn.Default.(string)
 	// settingDescDndUntilMs is the schema descriptor for dnd_until_ms field.
-	settingDescDndUntilMs := settingFields[16].Descriptor()
+	settingDescDndUntilMs := settingFields[18].Descriptor()
 	// setting.DefaultDndUntilMs holds the default value on creation for the dnd_until_ms field.
 	setting.DefaultDndUntilMs = settingDescDndUntilMs.Default.(int64)
 	// settingDescRemainingMl is the schema descriptor for remaining_ml field.
-	settingDescRemainingMl := settingFields[18].Descriptor()
+	settingDescRemainingMl := settingFields[20].Descriptor()
 	// setting.DefaultRemainingMl holds the default value on creation for the remaining_ml field.
 	setting.DefaultRemainingMl = settingDescRemainingMl.Default.(int)
-	// settingDescCupRevision is the schema descriptor for cup_revision field.
-	settingDescCupRevision := settingFields[19].Descriptor()
-	// setting.DefaultCupRevision holds the default value on creation for the cup_revision field.
-	setting.DefaultCupRevision = settingDescCupRevision.Default.(int)
-	// settingDescLastAlertMs is the schema descriptor for last_alert_ms field.
-	settingDescLastAlertMs := settingFields[20].Descriptor()
-	// setting.DefaultLastAlertMs holds the default value on creation for the last_alert_ms field.
-	setting.DefaultLastAlertMs = settingDescLastAlertMs.Default.(int64)
 	// settingDescMeetingResumeMs is the schema descriptor for meeting_resume_ms field.
 	settingDescMeetingResumeMs := settingFields[21].Descriptor()
 	// setting.DefaultMeetingResumeMs holds the default value on creation for the meeting_resume_ms field.

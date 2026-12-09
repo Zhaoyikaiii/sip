@@ -2,6 +2,7 @@ package tray
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo"
 	"sip/internal/db"
@@ -30,14 +31,21 @@ func TestPanelPositionAcrossDisplays(t *testing.T) {
 	}
 }
 
-func TestGentleNoticeOpensSipControlsWithoutGoalPrompt(t *testing.T) {
-	for _, tc := range []struct{ lang, title, body string }{
-		{"zh-CN", "会前喝一两口", "想喝水的话，可以喝一两口。点开即可记录。"},
-		{"en", "A sip before your meeting", "Take one or two sips if you like. Click to log them."},
+func TestPreMeetingNotificationCopy(t *testing.T) {
+	start := time.Date(2026, 12, 9, 14, 0, 0, 0, time.Local).UnixMilli()
+	for _, tc := range []struct{ lang, title, meeting, wantTitle, wantBody string }{
+		{"zh-CN", "即将开会", "", "即将开会", "14:00 有会议，趁现在喝口水吧。"},
+		{"zh-CN", "即将开会", "周会", "即将开会", "14:00 有「周会」，趁现在喝口水吧。"},
+		{"en", "Meeting coming up", "", "Meeting coming up", "Meeting at 14:00 — grab a sip of water before it starts."},
+		{"en", "Meeting coming up", "Standup", "Meeting coming up", "Standup at 14:00 — grab a sip of water before it starts."},
 	} {
-		title, body := copyFor(tc.lang).reminder(service.ReminderAlert{SmallOnly: true, RemainingML: 1900, RemainingCups: 5})
-		if title != tc.title || body != tc.body {
-			t.Fatal(tc.lang, title, body)
+		gotTitle, gotBody := copyFor(tc.lang).reminder(service.ReminderAlert{
+			PreMeeting:   true,
+			MeetingTitle: tc.meeting,
+			MeetingStart: start,
+		})
+		if gotTitle != tc.wantTitle || gotBody != tc.wantBody {
+			t.Fatalf("%s (%s): got (%q, %q), want (%q, %q)", tc.lang, tc.meeting, gotTitle, gotBody, tc.wantTitle, tc.wantBody)
 		}
 	}
 }
@@ -60,24 +68,26 @@ func TestLocalizedTrayCopyAndRemainingWaterAlert(t *testing.T) {
 		GoalMet:       false,
 	}
 	for _, tc := range []struct {
-		language, tip, quick, resume, title, body, dndStatus string
+		language, tip, quickSip, quickCup, resume, title, body, dndStatus string
 	}{
 		{
 			"en",
 			"Sip · Today 1050 / 2000 ml (52%) · Next reminder in 26 min",
+			"Take a sip (+50 ml)",
 			"Log a cup (+350 ml)",
 			"Turn off Do Not Disturb",
 			"Time for water",
-			"950 ml left today (3 cups) · Take one or two sips.",
+			"950 ml left today (3 cups).",
 			"Do Not Disturb (45 min left)",
 		},
 		{
 			"zh-CN",
 			"Sip · 今日 1050 / 2000 ml (52%) · 26 分钟后提醒",
-			"记一杯 (+350 ml)",
+			"喝一口 (+50 ml)",
+			"记一整杯 (+350 ml)",
 			"关闭勿扰",
 			"该喝水了",
-			"今天还差 950 ml（约 3 杯），喝一两口吧。",
+			"今天还差 950 ml（约 3 杯）。",
 			"勿扰中（剩余 45 分钟）",
 		},
 	} {
@@ -87,8 +97,8 @@ func TestLocalizedTrayCopyAndRemainingWaterAlert(t *testing.T) {
 			c := copyFor(d.Settings.Language)
 			title, body := c.reminder(alert)
 			gotDND := c.status(reminder.Status{Mode: "dnd", DNDMinutes: 45})
-			if c.tooltip(d) != tc.tip || c.quickLabel(350) != tc.quick || c.pauseLabel(true) != tc.resume || title != tc.title || body != tc.body || gotDND != tc.dndStatus {
-				t.Fatalf("tooltip=%q quick=%q resume=%q title=%q body=%q dnd=%q", c.tooltip(d), c.quickLabel(350), c.pauseLabel(true), title, body, gotDND)
+			if c.tooltip(d) != tc.tip || c.quickSipLabel(50) != tc.quickSip || c.quickCupLabel(350) != tc.quickCup || c.pauseLabel(true) != tc.resume || title != tc.title || body != tc.body || gotDND != tc.dndStatus {
+				t.Fatalf("tooltip=%q sip=%q cup=%q resume=%q title=%q body=%q dnd=%q", c.tooltip(d), c.quickSipLabel(50), c.quickCupLabel(350), c.pauseLabel(true), title, body, gotDND)
 			}
 		})
 	}

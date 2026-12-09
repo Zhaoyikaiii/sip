@@ -46,6 +46,20 @@ func (_c *SettingCreate) SetCupSizeMl(v int) *SettingCreate {
 	return _c
 }
 
+// SetSipSizeMl sets the "sip_size_ml" field.
+func (_c *SettingCreate) SetSipSizeMl(v int) *SettingCreate {
+	_c.mutation.SetSipSizeMl(v)
+	return _c
+}
+
+// SetNillableSipSizeMl sets the "sip_size_ml" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableSipSizeMl(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetSipSizeMl(*v)
+	}
+	return _c
+}
+
 // SetDailyGoalMl sets the "daily_goal_ml" field.
 func (_c *SettingCreate) SetDailyGoalMl(v int) *SettingCreate {
 	_c.mutation.SetDailyGoalMl(v)
@@ -120,6 +134,20 @@ func (_c *SettingCreate) SetNillableQuietWhenGoalMet(v *bool) *SettingCreate {
 	return _c
 }
 
+// SetPreMeetingMinutes sets the "pre_meeting_minutes" field.
+func (_c *SettingCreate) SetPreMeetingMinutes(v int) *SettingCreate {
+	_c.mutation.SetPreMeetingMinutes(v)
+	return _c
+}
+
+// SetNillablePreMeetingMinutes sets the "pre_meeting_minutes" field if the given value is not nil.
+func (_c *SettingCreate) SetNillablePreMeetingMinutes(v *int) *SettingCreate {
+	if v != nil {
+		_c.SetPreMeetingMinutes(*v)
+	}
+	return _c
+}
+
 // SetPausedOn sets the "paused_on" field.
 func (_c *SettingCreate) SetPausedOn(v string) *SettingCreate {
 	_c.mutation.SetPausedOn(v)
@@ -164,34 +192,6 @@ func (_c *SettingCreate) SetRemainingMl(v int) *SettingCreate {
 func (_c *SettingCreate) SetNillableRemainingMl(v *int) *SettingCreate {
 	if v != nil {
 		_c.SetRemainingMl(*v)
-	}
-	return _c
-}
-
-// SetCupRevision sets the "cup_revision" field.
-func (_c *SettingCreate) SetCupRevision(v int) *SettingCreate {
-	_c.mutation.SetCupRevision(v)
-	return _c
-}
-
-// SetNillableCupRevision sets the "cup_revision" field if the given value is not nil.
-func (_c *SettingCreate) SetNillableCupRevision(v *int) *SettingCreate {
-	if v != nil {
-		_c.SetCupRevision(*v)
-	}
-	return _c
-}
-
-// SetLastAlertMs sets the "last_alert_ms" field.
-func (_c *SettingCreate) SetLastAlertMs(v int64) *SettingCreate {
-	_c.mutation.SetLastAlertMs(v)
-	return _c
-}
-
-// SetNillableLastAlertMs sets the "last_alert_ms" field if the given value is not nil.
-func (_c *SettingCreate) SetNillableLastAlertMs(v *int64) *SettingCreate {
-	if v != nil {
-		_c.SetLastAlertMs(*v)
 	}
 	return _c
 }
@@ -267,9 +267,17 @@ func (_c *SettingCreate) defaults() {
 		v := setting.DefaultLanguage
 		_c.mutation.SetLanguage(v)
 	}
+	if _, ok := _c.mutation.SipSizeMl(); !ok {
+		v := setting.DefaultSipSizeMl
+		_c.mutation.SetSipSizeMl(v)
+	}
 	if _, ok := _c.mutation.QuietWhenGoalMet(); !ok {
 		v := setting.DefaultQuietWhenGoalMet
 		_c.mutation.SetQuietWhenGoalMet(v)
+	}
+	if _, ok := _c.mutation.PreMeetingMinutes(); !ok {
+		v := setting.DefaultPreMeetingMinutes
+		_c.mutation.SetPreMeetingMinutes(v)
 	}
 	if _, ok := _c.mutation.PausedOn(); !ok {
 		v := setting.DefaultPausedOn
@@ -282,14 +290,6 @@ func (_c *SettingCreate) defaults() {
 	if _, ok := _c.mutation.RemainingMl(); !ok {
 		v := setting.DefaultRemainingMl
 		_c.mutation.SetRemainingMl(v)
-	}
-	if _, ok := _c.mutation.CupRevision(); !ok {
-		v := setting.DefaultCupRevision
-		_c.mutation.SetCupRevision(v)
-	}
-	if _, ok := _c.mutation.LastAlertMs(); !ok {
-		v := setting.DefaultLastAlertMs
-		_c.mutation.SetLastAlertMs(v)
 	}
 	if _, ok := _c.mutation.MeetingResumeMs(); !ok {
 		v := setting.DefaultMeetingResumeMs
@@ -321,6 +321,14 @@ func (_c *SettingCreate) check() error {
 	if v, ok := _c.mutation.CupSizeMl(); ok {
 		if err := setting.CupSizeMlValidator(v); err != nil {
 			return &ValidationError{Name: "cup_size_ml", err: fmt.Errorf(`ent: validator failed for field "Setting.cup_size_ml": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.SipSizeMl(); !ok {
+		return &ValidationError{Name: "sip_size_ml", err: errors.New(`ent: missing required field "Setting.sip_size_ml"`)}
+	}
+	if v, ok := _c.mutation.SipSizeMl(); ok {
+		if err := setting.SipSizeMlValidator(v); err != nil {
+			return &ValidationError{Name: "sip_size_ml", err: fmt.Errorf(`ent: validator failed for field "Setting.sip_size_ml": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.DailyGoalMl(); !ok {
@@ -371,6 +379,9 @@ func (_c *SettingCreate) check() error {
 	if _, ok := _c.mutation.QuietWhenGoalMet(); !ok {
 		return &ValidationError{Name: "quiet_when_goal_met", err: errors.New(`ent: missing required field "Setting.quiet_when_goal_met"`)}
 	}
+	if _, ok := _c.mutation.PreMeetingMinutes(); !ok {
+		return &ValidationError{Name: "pre_meeting_minutes", err: errors.New(`ent: missing required field "Setting.pre_meeting_minutes"`)}
+	}
 	if _, ok := _c.mutation.PausedOn(); !ok {
 		return &ValidationError{Name: "paused_on", err: errors.New(`ent: missing required field "Setting.paused_on"`)}
 	}
@@ -382,12 +393,6 @@ func (_c *SettingCreate) check() error {
 	}
 	if _, ok := _c.mutation.RemainingMl(); !ok {
 		return &ValidationError{Name: "remaining_ml", err: errors.New(`ent: missing required field "Setting.remaining_ml"`)}
-	}
-	if _, ok := _c.mutation.CupRevision(); !ok {
-		return &ValidationError{Name: "cup_revision", err: errors.New(`ent: missing required field "Setting.cup_revision"`)}
-	}
-	if _, ok := _c.mutation.LastAlertMs(); !ok {
-		return &ValidationError{Name: "last_alert_ms", err: errors.New(`ent: missing required field "Setting.last_alert_ms"`)}
 	}
 	if _, ok := _c.mutation.MeetingResumeMs(); !ok {
 		return &ValidationError{Name: "meeting_resume_ms", err: errors.New(`ent: missing required field "Setting.meeting_resume_ms"`)}
@@ -444,6 +449,10 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 		_spec.SetField(setting.FieldCupSizeMl, field.TypeInt, value)
 		_node.CupSizeMl = value
 	}
+	if value, ok := _c.mutation.SipSizeMl(); ok {
+		_spec.SetField(setting.FieldSipSizeMl, field.TypeInt, value)
+		_node.SipSizeMl = value
+	}
 	if value, ok := _c.mutation.DailyGoalMl(); ok {
 		_spec.SetField(setting.FieldDailyGoalMl, field.TypeInt, value)
 		_node.DailyGoalMl = value
@@ -488,6 +497,10 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 		_spec.SetField(setting.FieldQuietWhenGoalMet, field.TypeBool, value)
 		_node.QuietWhenGoalMet = value
 	}
+	if value, ok := _c.mutation.PreMeetingMinutes(); ok {
+		_spec.SetField(setting.FieldPreMeetingMinutes, field.TypeInt, value)
+		_node.PreMeetingMinutes = value
+	}
 	if value, ok := _c.mutation.PausedOn(); ok {
 		_spec.SetField(setting.FieldPausedOn, field.TypeString, value)
 		_node.PausedOn = value
@@ -503,14 +516,6 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RemainingMl(); ok {
 		_spec.SetField(setting.FieldRemainingMl, field.TypeInt, value)
 		_node.RemainingMl = value
-	}
-	if value, ok := _c.mutation.CupRevision(); ok {
-		_spec.SetField(setting.FieldCupRevision, field.TypeInt, value)
-		_node.CupRevision = value
-	}
-	if value, ok := _c.mutation.LastAlertMs(); ok {
-		_spec.SetField(setting.FieldLastAlertMs, field.TypeInt64, value)
-		_node.LastAlertMs = value
 	}
 	if value, ok := _c.mutation.MeetingResumeMs(); ok {
 		_spec.SetField(setting.FieldMeetingResumeMs, field.TypeInt64, value)

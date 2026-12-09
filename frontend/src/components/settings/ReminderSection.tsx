@@ -1,36 +1,16 @@
-import { BellRing } from 'lucide-react'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
-import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Switch } from '../ui/switch'
 import type { SectionProps } from './types'
 
-export function ReminderSection({
-  values,
-  patch,
-  onTestAlert,
-  testingAlert,
-}: SectionProps & { onTestAlert: () => void; testingAlert: boolean }) {
+export function ReminderSection({ values, patch }: SectionProps) {
   const { t, message } = useI18n()
 
   return (
     <section className="px-3.5 py-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
-          {t('reminders')}
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          disabled={testingAlert}
-          onClick={onTestAlert}
-          className="h-6 gap-1 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
-        >
-          <BellRing className="h-3 w-3" />
-          <span>{t('testAlert')}</span>
-        </Button>
+      <div className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+        {t('reminders')}
       </div>
 
       <div className="flex items-center justify-between gap-2">
@@ -88,6 +68,35 @@ export function ReminderSection({
               min
             </span>
           </div>
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <div className="mb-1.5">
+          <div className="text-[12.5px] text-foreground">{t('preMeetingLead')}</div>
+          <div className="text-[11px] text-muted-foreground">{t('preMeetingHint')}</div>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {[0, 15, 30].map((n) => {
+            const active = values.preMeetingMinutes === n
+            return (
+              <button
+                type="button"
+                key={n}
+                disabled={!values.reminderEnabled}
+                aria-pressed={active}
+                onClick={() => patch({ preMeetingMinutes: n })}
+                className={cn(
+                  'h-7 rounded-md border text-[11.5px] transition-colors disabled:opacity-40',
+                  active
+                    ? 'border-foreground/30 bg-accent font-medium text-foreground'
+                    : 'border-border bg-secondary/40 text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                )}
+              >
+                {n === 0 ? t('off') : message.minutes(n)}
+              </button>
+            )
+          })}
         </div>
       </div>
 

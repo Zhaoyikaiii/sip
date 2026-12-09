@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"errors"
+	"math"
 	"strings"
 	"time"
 
@@ -11,37 +12,26 @@ import (
 )
 
 func logFrom(r *ent.IntakeLog) IntakeLog {
-	return IntakeLog{ID: r.ID, At: r.AtMs, CupName: r.CupName, AmountML: r.AmountMl, Half: r.Half, Sips: r.Sips, CustomCups: r.CustomCups}
-}
-
-func insertLog(c *ent.Client, r IntakeLog) *ent.IntakeLogCreate {
-	return c.IntakeLog.Create().SetID(r.ID).SetAtMs(r.At).
-		SetCupName(r.CupName).SetAmountMl(r.AmountML).SetHalf(r.Half).SetSips(r.Sips).SetCustomCups(r.CustomCups)
-}
-
-func (s *Store) Log(ctx context.Context, id string, half bool, now time.Time) (IntakeLog, error) {
-	return s.log(ctx, id, half, 0, 0, now)
-}
-
-func (s *Store) LogSips(ctx context.Context, id string, count int, now time.Time) (IntakeLog, error) {
-	if count != 1 && count != 2 {
-		return IntakeLog{}, errors.New("choose one or two sips")
+	return IntakeLog{
+		ID:       r.ID,
+		At:       r.AtMs,
+		CupName:  r.CupName,
+		Kind:     r.Kind,
+		AmountML: r.AmountMl,
 	}
-	return s.log(ctx, id, false, count, 0, now)
 }
 
-func (s *Store) LogAmount(ctx context.Context, id string, amount int, now time.Time) (IntakeLog, error) {
-	if amount < 1 || amount > 5000 {
-		return IntakeLog{}, errors.New("amount must be 1 to 5000 ml")
-	}
-	return s.log(ctx, id, false, 0, amount, now)
-}
-
-func (s *Store) log(ctx context.Context, id string, half bool, sips, custom int, now time.Time) (IntakeLog, error) {
+func (s *Store) LogDrink(ctx context.Context, id, kind string, amountML int, now time.Time) (IntakeLog, error) {
 	var record IntakeLog
 	if strings.TrimSpace(id) == "" || len(id) > 80 {
 		return record, errors.New("invalid intake ID")
 	}
+	switch kind {
+	case "sip", "half", "cup", "custom":
+	default:
+		return record, errors.New("invalid drink kind")
+	}
+
 	err := s.transaction(ctx, func(c *ent.Client) error {
 		existing, err := c.IntakeLog.Get(ctx, id)
 		if err == nil {
@@ -55,26 +45,55 @@ func (s *Store) log(ctx context.Context, id string, half bool, sips, custom int,
 		if err != nil {
 			return err
 		}
-		amount := profile.CupSizeMl
-		if half {
-			amount = (amount + 1) / 2
-		}
-		if sips > 0 {
-			amount = 0
-		}
-		record = IntakeLog{Sips: sips, ID: id, At: now.UnixMilli(), CupName: profile.CupName, AmountML: amount, Half: half}
-		if custom > 0 {
-			record.AmountML = custom
-			record.CustomCups = float64(custom) / float64(profile.CupSizeMl)
-		}
-		// Keep the signed balance internally. Clamping each write would add phantom
-		// water if an older entry is removed after several drinks emptied the cup.
-		if profile.CupRevision > 0 && record.AmountML > 0 {
-			if err := profile.Update().AddRemainingMl(-record.AmountML).Exec(ctx); err != nil {
-				return err
+
+		amount := 0
+		switch kind {
+		case "sip":
+			if amountML > 0 {
+				if amountML > 5000 {
+					return errors.New("amount must be 1 to 5000 ml")
+				}
+				amount = amountML
+			} else {
+				amount = profile.SipSizeMl
 			}
+		case "half":
+			amount = (profile.CupSizeMl + 1) / 2
+		case "cup":
+			amount = profile.CupSizeMl
+		case "custom":
+			if amountML < 1 || amountML > 5000 {
+				return errors.New("amount must be 1 to 5000 ml")
+			}
+			amount = amountML
 		}
-		return insertLog(c, record).SetCupRevision(profile.CupRevision).Exec(ctx)
+
+		record = IntakeLog{
+			ID:       id,
+			At:       now.UnixMilli(),
+			CupName:  profile.CupName,
+			Kind:     kind,
+			AmountML: amount,
+		}
+
+		// Start from a full cup if remaining was uninitialized or already empty
+		// (drinking from an empty cup implies the user refilled it).
+		rem := profile.RemainingMl
+		if rem <= 0 {
+			rem = profile.CupSizeMl
+		}
+		rem = max(0, rem-amount)
+		if err := profile.Update().SetRemainingMl(rem).Exec(ctx); err != nil {
+			return err
+		}
+
+		return c.IntakeLog.Create().
+			SetID(record.ID).
+			SetAtMs(record.At).
+			SetCupName(record.CupName).
+			SetKind(record.Kind).
+			SetAmountMl(record.AmountML).
+			Exec(ctx)
 	})
 	return record, err
 }
@@ -92,10 +111,10 @@ func (s *Store) Delete(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		if row.AmountMl > 0 && p.CupRevision > 0 && row.CupRevision == p.CupRevision {
-			if err := p.Update().SetRemainingMl(min(p.CupSizeMl, p.RemainingMl+row.AmountMl)).Exec(ctx); err != nil {
-				return err
-			}
+		rem := max(0, p.RemainingMl)
+		restored := min(p.CupSizeMl, rem+row.AmountMl)
+		if err := p.Update().SetRemainingMl(restored).Exec(ctx); err != nil {
+			return err
 		}
 		return c.IntakeLog.DeleteOneID(id).Exec(ctx)
 	})
@@ -108,14 +127,11 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 		if err != nil {
 			return err
 		}
-		data.Cup.RemainingML = -1
-		if profile.CupRevision > 0 {
-			data.Cup.RemainingML = max(0, profile.RemainingMl)
+		rem := profile.RemainingMl
+		if rem < 0 {
+			rem = profile.CupSizeMl
 		}
-		data.Cup.Unconfirmed, err = c.IntakeLog.Query().Where(intakelog.CupRevisionEQ(profile.CupRevision), intakelog.SipsGT(0)).Exist(ctx)
-		if err != nil {
-			return err
-		}
+		data.Cup.RemainingML = min(profile.CupSizeMl, rem)
 		data.Settings = settingsFrom(profile)
 		data.Timing, err = timingFrom(ctx, c, profile, now)
 		if err != nil {
@@ -145,20 +161,22 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 				continue
 			}
 			day.TotalML += row.AmountMl
-			day.Sips += row.Sips
-			if row.CustomCups > 0 {
-				day.Cups += row.CustomCups
-			} else if row.Half {
-				day.Cups += 0.5
-			} else if row.Sips == 0 {
-				day.Cups++
-			}
 			if day == &data.Week[6] {
 				data.Records = append(data.Records, logFrom(row))
 			}
 		}
+		for i := range data.Week {
+			if profile.CupSizeMl > 0 {
+				data.Week[i].Cups = math.Round(float64(data.Week[i].TotalML)/float64(profile.CupSizeMl)*10) / 10
+			}
+		}
 		today := data.Week[6]
-		data.Today = TodayStats{Date: today.Date, TotalML: today.TotalML, Cups: today.Cups, Sips: today.Sips, Percent: today.TotalML * 100 / today.GoalML}
+		data.Today = TodayStats{
+			Date:    today.Date,
+			TotalML: today.TotalML,
+			Cups:    today.Cups,
+			Percent: today.TotalML * 100 / today.GoalML,
+		}
 		return nil
 	})
 	return data, err

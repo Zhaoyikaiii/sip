@@ -24,6 +24,8 @@ type Setting struct {
 	CupName string `json:"cup_name,omitempty"`
 	// CupSizeMl holds the value of the "cup_size_ml" field.
 	CupSizeMl int `json:"cup_size_ml,omitempty"`
+	// SipSizeMl holds the value of the "sip_size_ml" field.
+	SipSizeMl int `json:"sip_size_ml,omitempty"`
 	// DailyGoalMl holds the value of the "daily_goal_ml" field.
 	DailyGoalMl int `json:"daily_goal_ml,omitempty"`
 	// WorkStart holds the value of the "work_start" field.
@@ -46,6 +48,8 @@ type Setting struct {
 	PopupOnRemind bool `json:"popup_on_remind,omitempty"`
 	// QuietWhenGoalMet holds the value of the "quiet_when_goal_met" field.
 	QuietWhenGoalMet bool `json:"quiet_when_goal_met,omitempty"`
+	// PreMeetingMinutes holds the value of the "pre_meeting_minutes" field.
+	PreMeetingMinutes int `json:"pre_meeting_minutes,omitempty"`
 	// PausedOn holds the value of the "paused_on" field.
 	PausedOn string `json:"paused_on,omitempty"`
 	// DndUntilMs holds the value of the "dnd_until_ms" field.
@@ -54,10 +58,6 @@ type Setting struct {
 	BaselineMs int64 `json:"baseline_ms,omitempty"`
 	// RemainingMl holds the value of the "remaining_ml" field.
 	RemainingMl int `json:"remaining_ml,omitempty"`
-	// CupRevision holds the value of the "cup_revision" field.
-	CupRevision int `json:"cup_revision,omitempty"`
-	// LastAlertMs holds the value of the "last_alert_ms" field.
-	LastAlertMs int64 `json:"last_alert_ms,omitempty"`
 	// MeetingResumeMs holds the value of the "meeting_resume_ms" field.
 	MeetingResumeMs int64 `json:"meeting_resume_ms,omitempty"`
 	// Meetings holds the value of the "meetings" field.
@@ -76,7 +76,7 @@ func (*Setting) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind, setting.FieldQuietWhenGoalMet:
 			values[i] = new(sql.NullBool)
-		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldCupRevision, setting.FieldLastAlertMs, setting.FieldMeetingResumeMs:
+		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldSipSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldPreMeetingMinutes, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldMeetingResumeMs:
 			values[i] = new(sql.NullInt64)
 		case setting.FieldLanguage, setting.FieldCupName, setting.FieldWorkStart, setting.FieldWorkEnd, setting.FieldLunchStart, setting.FieldLunchEnd, setting.FieldPausedOn:
 			values[i] = new(sql.NullString)
@@ -118,6 +118,12 @@ func (_m *Setting) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field cup_size_ml", values[i])
 			} else if value.Valid {
 				_m.CupSizeMl = int(value.Int64)
+			}
+		case setting.FieldSipSizeMl:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field sip_size_ml", values[i])
+			} else if value.Valid {
+				_m.SipSizeMl = int(value.Int64)
 			}
 		case setting.FieldDailyGoalMl:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -185,6 +191,12 @@ func (_m *Setting) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.QuietWhenGoalMet = value.Bool
 			}
+		case setting.FieldPreMeetingMinutes:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field pre_meeting_minutes", values[i])
+			} else if value.Valid {
+				_m.PreMeetingMinutes = int(value.Int64)
+			}
 		case setting.FieldPausedOn:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field paused_on", values[i])
@@ -208,18 +220,6 @@ func (_m *Setting) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field remaining_ml", values[i])
 			} else if value.Valid {
 				_m.RemainingMl = int(value.Int64)
-			}
-		case setting.FieldCupRevision:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field cup_revision", values[i])
-			} else if value.Valid {
-				_m.CupRevision = int(value.Int64)
-			}
-		case setting.FieldLastAlertMs:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field last_alert_ms", values[i])
-			} else if value.Valid {
-				_m.LastAlertMs = value.Int64
 			}
 		case setting.FieldMeetingResumeMs:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -288,6 +288,9 @@ func (_m *Setting) String() string {
 	builder.WriteString("cup_size_ml=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CupSizeMl))
 	builder.WriteString(", ")
+	builder.WriteString("sip_size_ml=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SipSizeMl))
+	builder.WriteString(", ")
 	builder.WriteString("daily_goal_ml=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DailyGoalMl))
 	builder.WriteString(", ")
@@ -321,6 +324,9 @@ func (_m *Setting) String() string {
 	builder.WriteString("quiet_when_goal_met=")
 	builder.WriteString(fmt.Sprintf("%v", _m.QuietWhenGoalMet))
 	builder.WriteString(", ")
+	builder.WriteString("pre_meeting_minutes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PreMeetingMinutes))
+	builder.WriteString(", ")
 	builder.WriteString("paused_on=")
 	builder.WriteString(_m.PausedOn)
 	builder.WriteString(", ")
@@ -332,12 +338,6 @@ func (_m *Setting) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("remaining_ml=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RemainingMl))
-	builder.WriteString(", ")
-	builder.WriteString("cup_revision=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CupRevision))
-	builder.WriteString(", ")
-	builder.WriteString("last_alert_ms=")
-	builder.WriteString(fmt.Sprintf("%v", _m.LastAlertMs))
 	builder.WriteString(", ")
 	builder.WriteString("meeting_resume_ms=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MeetingResumeMs))

@@ -10,27 +10,32 @@ import (
 )
 
 type Settings struct {
-	Language         string `json:"language"`
-	CupName          string `json:"cupName"`
-	CupSizeML        int    `json:"cupSizeML"`
-	DailyGoalML      int    `json:"dailyGoalML"`
-	WorkStart        string `json:"workStart"`
-	WorkEnd          string `json:"workEnd"`
-	WorkdaysMask     int    `json:"workdaysMask"` // bit zero is Monday
-	LunchEnabled     bool   `json:"lunchEnabled"`
-	LunchStart       string `json:"lunchStart"`
-	LunchEnd         string `json:"lunchEnd"`
-	ReminderEnabled  bool   `json:"reminderEnabled"`
-	IntervalMinutes  int    `json:"intervalMinutes"`
-	PopupOnRemind    bool   `json:"popupOnRemind"`
-	QuietWhenGoalMet bool   `json:"quietWhenGoalMet"`
+	Language          string `json:"language"`
+	CupName           string `json:"cupName"`
+	CupSizeML         int    `json:"cupSizeML"`
+	SipSizeML         int    `json:"sipSizeML"`
+	DailyGoalML       int    `json:"dailyGoalML"`
+	WorkStart         string `json:"workStart"`
+	WorkEnd           string `json:"workEnd"`
+	WorkdaysMask      int    `json:"workdaysMask"` // bit zero is Monday
+	LunchEnabled      bool   `json:"lunchEnabled"`
+	LunchStart        string `json:"lunchStart"`
+	LunchEnd          string `json:"lunchEnd"`
+	ReminderEnabled   bool   `json:"reminderEnabled"`
+	IntervalMinutes   int    `json:"intervalMinutes"`
+	PopupOnRemind     bool   `json:"popupOnRemind"`
+	QuietWhenGoalMet  bool   `json:"quietWhenGoalMet"`
+	PreMeetingMinutes int    `json:"preMeetingMinutes"` // 0, 15, or 30
 }
 
 func Defaults() Settings {
-	return Settings{Language: "en", CupName: "Tumbler", CupSizeML: 350, DailyGoalML: 2000,
+	return Settings{
+		Language: "en", CupName: "Tumbler", CupSizeML: 350, SipSizeML: 50, DailyGoalML: 2000,
 		WorkStart: "09:30", WorkEnd: "18:30", WorkdaysMask: 31,
 		LunchEnabled: true, LunchStart: "12:00", LunchEnd: "13:30",
-		ReminderEnabled: true, IntervalMinutes: 40, QuietWhenGoalMet: true}
+		ReminderEnabled: true, IntervalMinutes: 40, QuietWhenGoalMet: true,
+		PreMeetingMinutes: 15,
+	}
 }
 
 func validateLanguage(language string) error {
@@ -51,6 +56,9 @@ func (s Settings) Validate() error {
 	if s.CupSizeML < 1 || s.CupSizeML > 5000 {
 		return errors.New("cup capacity must be between 1 and 5,000 ml")
 	}
+	if s.SipSizeML < 10 || s.SipSizeML > 500 {
+		return errors.New("sip size must be between 10 and 500 ml")
+	}
 	if s.DailyGoalML < 100 || s.DailyGoalML > 10000 {
 		return errors.New("daily goal must be between 100 and 10,000 ml")
 	}
@@ -59,6 +67,9 @@ func (s Settings) Validate() error {
 	}
 	if s.IntervalMinutes < 5 || s.IntervalMinutes > 240 {
 		return errors.New("reminder interval must be between 5 and 240 minutes")
+	}
+	if s.PreMeetingMinutes != 0 && s.PreMeetingMinutes != 15 && s.PreMeetingMinutes != 30 {
+		return errors.New("pre-meeting lead must be 0, 15, or 30 minutes")
 	}
 	for _, clock := range []string{s.WorkStart, s.WorkEnd, s.LunchStart, s.LunchEnd} {
 		t, err := time.Parse("15:04", clock)
@@ -75,17 +86,14 @@ func (s Settings) Validate() error {
 type Meeting = schema.Meeting
 
 type IntakeLog struct {
-	CustomCups float64 `json:"customCups"`
-	Sips       int     `json:"sips"`
-	ID         string  `json:"id"`
-	At         int64   `json:"at"` // Unix milliseconds
-	CupName    string  `json:"cupName"`
-	AmountML   int     `json:"amountML"`
-	Half       bool    `json:"half"`
+	ID       string `json:"id"`
+	At       int64  `json:"at"` // Unix milliseconds
+	CupName  string `json:"cupName"`
+	Kind     string `json:"kind"` // "sip", "half", "cup", or "custom"
+	AmountML int    `json:"amountML"`
 }
 
 type DailySummary struct {
-	Sips    int     `json:"sips"`
 	Date    string  `json:"date"`
 	GoalML  int     `json:"goalML"`
 	TotalML int     `json:"totalML"`
@@ -93,7 +101,6 @@ type DailySummary struct {
 }
 
 type TodayStats struct {
-	Sips    int     `json:"sips"`
 	Date    string  `json:"date"`
 	TotalML int     `json:"totalML"`
 	Cups    float64 `json:"cups"`
@@ -103,15 +110,13 @@ type TodayStats struct {
 type Timing struct {
 	Meetings     []Meeting
 	ResumeAfter  int64
-	LastAlert    int64
 	PausedOn     string
 	DNDUntil     time.Time
 	LastActivity time.Time
 }
 
 type CupLevel struct {
-	RemainingML int  `json:"remainingML"`
-	Unconfirmed bool `json:"unconfirmed"`
+	RemainingML int `json:"remainingML"`
 }
 
 type Snapshot struct {

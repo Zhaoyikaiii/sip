@@ -6,45 +6,43 @@ import (
 	"sip/internal/db"
 )
 
-// A window starts at its exact local booking instant and excludes its end.
-// A meeting in progress or any overlapping silent preference vetoes delivery.
-type meetingPhase struct {
-	mode       string
-	leadStart  int64
-	quietUntil int64
+type meetingCheck struct {
+	active  *db.Meeting
+	pre     *db.Meeting
+	preFrom int64
 }
 
-func phaseAt(at int64, state db.Timing) (p meetingPhase) {
-	for _, m := range state.Meetings {
-		start := m.LeadStart()
-		if at < start || at >= m.End {
+func inspectMeetings(at int64, preMinutes int, meetings []db.Meeting) meetingCheck {
+	var res meetingCheck
+	preMs := int64(preMinutes) * 60_000
+	for i := range meetings {
+		m := meetings[i]
+		if at >= m.Start && at < m.End {
+			if res.active == nil || m.End > res.active.End {
+				cp := m
+				res.active = &cp
+			}
 			continue
 		}
-		if at >= m.Start {
-			p.mode = "meeting"
-			p.quietUntil = max(p.quietUntil, m.End)
-			continue
-		}
-		if p.mode == "" {
-			p.mode = "pre_meeting"
-		}
-		p.leadStart = max(p.leadStart, start)
-		if !m.KeepOne || m.SipSent || (state.LastAlert >= start && state.LastAlert < m.Start) {
-			p.quietUntil = max(p.quietUntil, m.End)
+		if preMs > 0 && at >= m.Start-preMs && at < m.Start {
+			if res.pre == nil || m.Start < res.pre.Start {
+				cp := m
+				res.pre = &cp
+				res.preFrom = m.Start - preMs
+			}
 		}
 	}
-	return p
+	return res
 }
 
-// An outstanding system authorization request must not deliver the old alert
-// once the next meeting preference takes effect.
+// NextMeetingBoundary returns the next meeting start so an in-flight permission
+// prompt cannot deliver a stale alert after a meeting begins.
 func NextMeetingBoundary(now time.Time, meetings []db.Meeting) time.Time {
 	var next int64
+	at := now.UnixMilli()
 	for _, m := range meetings {
-		for _, at := range []int64{m.LeadStart(), m.Start} {
-			if at > now.UnixMilli() && (next == 0 || at < next) {
-				next = at
-			}
+		if m.Start > at && (next == 0 || m.Start < next) {
+			next = m.Start
 		}
 	}
 	if next == 0 {
@@ -53,8 +51,6 @@ func NextMeetingBoundary(now time.Time, meetings []db.Meeting) time.Time {
 	return time.UnixMilli(next)
 }
 
-// Keep the ordinary interval's phase when skipping missed slots. Opening a
-// lead window never creates an extra reminder at its leading edge.
 func firstSlot(due, floor, interval int64) int64 {
 	if due >= floor {
 		return due
@@ -62,19 +58,21 @@ func firstSlot(due, floor, interval int64) int64 {
 	return due + (1+(floor-due-1)/interval)*interval
 }
 
-func nextMeetingAwareSlot(anchor, segmentEnd, interval, floor int64, state db.Timing) int64 {
+func nextMeetingAwareSlot(anchor, segmentEnd, interval, floor int64, preMinutes int, meetings []db.Meeting) int64 {
 	due := firstSlot(anchor+interval, floor, interval)
+	preMs := int64(preMinutes) * 60_000
 	for due < segmentEnd {
-		resume := phaseAt(due, state).quietUntil
-		for _, m := range state.Meetings {
-			if due == m.End {
-				resume = max(resume, m.End)
+		var blockedUntil int64
+		for _, m := range meetings {
+			winStart := m.Start - preMs
+			if due >= winStart && due < m.End {
+				blockedUntil = max(blockedUntil, m.End)
 			}
 		}
-		if resume == 0 {
+		if blockedUntil == 0 {
 			return due
 		}
-		due = firstSlot(due, resume+1, interval)
+		due = firstSlot(due, blockedUntil+1, interval)
 	}
 	return 0
 }

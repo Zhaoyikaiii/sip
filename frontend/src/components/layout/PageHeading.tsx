@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn'
 import { dayFrom } from '../../lib/format'
 
 function useStatusLabel(status?: Status) {
-  const { t, message } = useI18n()
+  const { t, message, format } = useI18n()
   if (!status) return ''
   switch (status.mode) {
     case 'active':
@@ -13,9 +13,9 @@ function useStatusLabel(status?: Status) {
     case 'dnd':
       return message.dndFor(Math.max(1, status.dndMinutes))
     case 'pre_meeting':
-      return t('preMeeting')
+      return status.meetingStart ? message.meetingStartsAt(format.clock(status.meetingStart)) : t('preMeeting')
     case 'meeting':
-      return t('meetingQuiet')
+      return status.meetingEnd ? message.meetingEndsAt(format.clock(status.meetingEnd)) : t('meetingQuiet')
     case 'lunch':
       return t('lunchBreak')
     case 'paused':
@@ -38,9 +38,9 @@ export function PageHeading({ data }: { data?: Dashboard }) {
   const dotClass =
     mode === 'active' || mode === 'goal_met'
       ? 'bg-success'
-      : mode === 'lunch'
+      : mode === 'lunch' || mode === 'pre_meeting'
         ? 'bg-water'
-        : mode === 'dnd' || mode === 'paused'
+        : mode === 'dnd' || mode === 'paused' || mode === 'meeting'
           ? 'bg-destructive'
           : 'bg-muted-foreground/50'
 
@@ -52,7 +52,16 @@ export function PageHeading({ data }: { data?: Dashboard }) {
       {data && (
         <span className="inline-flex items-center gap-1.5 text-[11px]">
           <span className={cn('h-1.5 w-1.5 rounded-full', dotClass)} />
-          <span className={cn((mode === 'active' || mode === 'dnd' || mode === 'paused') && 'text-foreground')}>
+          <span
+            className={cn(
+              (mode === 'active' ||
+                mode === 'dnd' ||
+                mode === 'paused' ||
+                mode === 'meeting' ||
+                mode === 'pre_meeting') &&
+                'text-foreground',
+            )}
+          >
             {label}
           </span>
         </span>

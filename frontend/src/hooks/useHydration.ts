@@ -5,6 +5,8 @@ import type { Dashboard, IntakeLog } from '../api/generated'
 import { project, type Edit } from '../lib/projection'
 import { useUI } from '../store/uiStore'
 
+export type DrinkKind = 'sip' | 'half' | 'cup' | 'custom'
+
 const intakeKey = ['intake'] as const
 
 export function useHydration() {
@@ -28,9 +30,7 @@ export function useHydration() {
     scope: { id: 'intake-writes' },
     mutationFn: (edit: Edit): Promise<IntakeLog | void> =>
       edit.kind === 'add'
-        ? edit.record.sips ? api.logSips(edit.record.id, edit.record.sips)
-          : edit.record.customCups ? api.logAmount(edit.record.id, edit.record.amountML)
-          : api.logIntake(edit.record.id, edit.record.half)
+        ? api.logDrink(edit.record.id, edit.record.kind, edit.record.amountML)
         : api.deleteIntake(edit.id),
     onSuccess: (result, edit) => {
       const committed: Edit = result ? { kind: 'add', record: result } : edit
@@ -38,7 +38,7 @@ export function useHydration() {
         dashboardKey,
         (current) => current && project(current, [committed]),
       )
-      if (result) notify({ key: 'logged', amount: result.amountML, sips: result.sips, undo: result.id })
+      if (result) notify({ key: 'logged', amount: result.amountML, undo: result.id })
     },
     onError: (error, edit) => {
       console.error(error)
@@ -59,28 +59,24 @@ export function useHydration() {
     onSettled: () => client.invalidateQueries({ queryKey: dashboardKey }),
   })
 
-  const testAlertMutation = useMutation({
-    mutationFn: () => api.sendTestReminder(),
-    onSuccess: () => {
-      const current = client.getQueryData<Dashboard>(dashboardKey)
-      if (!native && current) {
-        const remainingML = Math.max(0, current.settings.dailyGoalML - current.today.totalML)
-        const remainingCups =
-          remainingML > 0 ? Math.ceil(remainingML / current.settings.cupSizeML) : 0
-        notify({
-          key: 'testPreview',
-          remainingML,
-          remainingCups,
-          goalMet: remainingML === 0,
-        })
-      } else {
-        notify({ key: 'testAlertSent' })
-      }
+  const quickMeetingMutation = useMutation({
+    mutationFn: (action: { kind: 'start'; minutes: number } | { kind: 'end'; id: string }) => {
+      if (action.kind === 'end') return api.deleteMeeting(action.id)
+      const now = Date.now()
+      return api.saveMeeting({
+        id: intakeID(),
+        start: now,
+        end: now + action.minutes * 60_000,
+      })
+    },
+    onSuccess: (_, action) => {
+      notify({ key: action.kind === 'start' ? 'meetingStarted' : 'meetingEnded' })
     },
     onError: (error) => {
       console.error(error)
-      notify({ key: String(error).includes('meeting_quiet') ? 'testMeetingQuiet' : 'testAlertFailed' })
+      notify({ key: 'saveFailed' })
     },
+    onSettled: () => client.invalidateQueries({ queryKey: dashboardKey }),
   })
 
   const pending = useMutationState({
@@ -89,17 +85,21 @@ export function useHydration() {
   })
   const data = query.data && project(query.data, pending)
 
-  const drink = (half: boolean, sips = 0, amount = 0) => {
+  const drink = (kind: DrinkKind, amountML = 0) => {
     if (!data) return
     const s = data.settings
+    let resolved = amountML
+    if (kind === 'sip') resolved = amountML > 0 ? amountML : s.sipSizeML
+    else if (kind === 'half') resolved = Math.ceil(s.cupSizeML / 2)
+    else if (kind === 'cup') resolved = s.cupSizeML
     mutation.mutate({
       kind: 'add',
       record: {
         id: intakeID(),
         at: Date.now(),
-        half, sips, customCups: amount / s.cupSizeML,
         cupName: s.cupName,
-        amountML: sips ? 0 : amount || (half ? Math.ceil(s.cupSizeML / 2) : s.cupSizeML),
+        kind,
+        amountML: resolved,
       },
     })
   }
@@ -111,15 +111,16 @@ export function useHydration() {
   }
 
   const setDND = (minutes: number) => dndMutation.mutate(minutes)
-  const testAlert = () => testAlertMutation.mutate()
+  const startMeeting = (minutes: number) => quickMeetingMutation.mutate({ kind: 'start', minutes })
+  const endMeeting = (id: string) => quickMeetingMutation.mutate({ kind: 'end', id })
 
   return {
     data,
     drink,
     remove,
     setDND,
-    testAlert,
-    testingAlert: testAlertMutation.isPending,
+    startMeeting,
+    endMeeting,
     query,
   }
 }

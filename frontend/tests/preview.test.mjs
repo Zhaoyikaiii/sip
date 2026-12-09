@@ -18,71 +18,76 @@ function fresh(t) {
   stored.clear()
   t.mock.timers.enable({ apis: ['Date'], now: at(8, 55) })
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
-    getItem: key => stored.get(key) ?? null,
-    setItem: (key, value) => stored.set(key, value),
-  } })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key) => stored.get(key) ?? null,
+      setItem: (key, value) => stored.set(key, value),
+    },
+  })
   t.after(() => {
     if (original) Object.defineProperty(globalThis, 'localStorage', original)
     else delete globalThis.localStorage
   })
   const d = storage.read()
-  storage.write({ ...d, records: [], settings: { ...d.settings, workStart: '08:00', intervalMinutes: 20 } })
+  storage.write({
+    ...d,
+    records: [],
+    meetings: [],
+    remainingML: d.settings.cupSizeML,
+    settings: { ...d.settings, workStart: '08:00', intervalMinutes: 20, preMeetingMinutes: 15 },
+  })
 }
 
-test('preview keeps measured water, sip counts and cup levels independent', async t => {
+test('preview counts sips toward daily total and updates cup level smoothly', async (t) => {
   fresh(t)
   const initial = await api.getDashboard()
-  await api.saveSettings({ ...initial.settings, cupSizeML: 500 })
-  await api.setCupLevel(500)
-  await api.logAmount('measured', 100)
-  await api.logAmount('measured', 100)
-  await api.logSips('one', 1)
-  await api.logSips('two', 2)
+  assert.equal(initial.cup.remainingML, 350)
+
+  await api.logDrink('s1', 'sip', 0)
+  await api.logDrink('s2', 'sip', 100)
   let d = await api.getDashboard()
-  assert.equal(d.cup.remainingML, 400)
-  assert.equal(d.cup.remainingML / d.settings.cupSizeML, 0.8)
-  assert.equal(d.cup.unconfirmed, true)
-  assert.equal(d.today.sips, 3)
-  assert.equal(d.today.totalML, 100)
-  await api.deleteIntake('two')
-  t.mock.timers.setTime(at(8, 55) + 86400000)
+  assert.equal(d.today.totalML, 150)
+  assert.equal(d.cup.remainingML, 200)
+
+  await api.logDrink('c1', 'custom', 200)
   d = await api.getDashboard()
-  assert.equal(d.today.sips, 0)
-  assert.equal(d.week[5].sips, 1)
-  assert.equal(d.cup.remainingML, 400)
-  await api.setCupLevel(500)
-  await api.deleteIntake('measured')
+  assert.equal(d.today.totalML, 350)
+  assert.equal(d.today.cups, 1)
+  assert.equal(d.cup.remainingML, 0)
+
+  // Drinking from empty cup implicitly refills before deducting.
+  await api.logDrink('s3', 'sip', 0)
   d = await api.getDashboard()
-  assert.deepEqual(d.cup, { remainingML: 500, unconfirmed: false })
-  assert.equal(d.week[5].totalML, 0)
+  assert.equal(d.cup.remainingML, 300)
+  assert.equal(d.today.totalML, 400)
+
+  await api.deleteIntake('s3')
+  d = await api.getDashboard()
+  assert.equal(d.cup.remainingML, 350)
+  assert.equal(d.today.totalML, 350)
 })
 
-test('preview retains one existing slot, honors edits and skips missed meeting alerts', async t => {
+test('preview sends one pre-meeting nudge, mutes meeting, and resumes cleanly', async (t) => {
   fresh(t)
-  const m = { id: 'meeting', start: at(10, 0), end: at(11, 0), lead: 60, keepOne: true }
+  const m = { id: 'standup', title: 'Standup', start: at(10, 0), end: at(11, 0) }
   await api.saveMeeting(m)
+
+  t.mock.timers.setTime(at(9, 45))
   let d = await api.getDashboard()
-  assert.equal(d.status.nextAt, at(9, 15))
-  t.mock.timers.setTime(at(9, 0))
-  d = await api.getDashboard()
   assert.equal(d.status.mode, 'pre_meeting')
-  assert.equal(d.status.nextAt, at(9, 15))
-  t.mock.timers.setTime(at(9, 15))
-  d = await api.getDashboard()
+  assert.equal(d.meetings[0].reminded, true)
   assert.equal(d.status.nextAt, 0)
-  assert.equal(d.meetings[0].sipSent, true)
-  t.mock.timers.setTime(at(9, 35))
-  await api.saveMeeting({ ...m, lead: 30 })
-  assert.equal((await api.getDashboard()).status.nextAt, 0)
-  t.mock.timers.setTime(at(10, 0))
-  assert.equal((await api.getDashboard()).status.mode, 'meeting')
-  await assert.rejects(api.sendTestReminder(), /meeting_quiet/)
-  t.mock.timers.setTime(at(11, 4))
-  await api.cancelMeeting(m.id)
+
+  t.mock.timers.setTime(at(10, 15))
   d = await api.getDashboard()
-  assert.deepEqual(d.meetings, [])
-  assert.equal(d.status.nextAt, at(11, 15))
-  t.mock.timers.setTime(at(11, 26))
-  assert.equal((await api.getDashboard()).status.nextAt, at(11, 35))
+  assert.equal(d.status.mode, 'meeting')
+  assert.equal(d.status.nextAt, 0)
+
+  // Ending meeting early resumes without dumping a backlog alert.
+  await api.deleteMeeting(m.id)
+  d = await api.getDashboard()
+  assert.equal(d.meetings.length, 0)
+  assert.equal(d.status.mode, 'active')
+  assert.equal(d.status.nextAt, at(10, 35))
 })

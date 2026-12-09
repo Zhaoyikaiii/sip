@@ -27,7 +27,7 @@ func TestSchedulerWakeDrinkUndoPauseAndResume(t *testing.T) {
 		return alert
 	}
 	now = now.Add(39 * time.Minute)
-	if _, err := api.LogIntake(ctx, "drink", false); err != nil {
+	if _, err := api.LogDrink(ctx, "drink", "cup", 0); err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(38 * time.Minute)
@@ -72,7 +72,7 @@ func TestSchedulerWakeDrinkUndoPauseAndResume(t *testing.T) {
 	tick(false)
 }
 
-func TestDoNotDisturbRemainingWaterAndTestAlert(t *testing.T) {
+func TestDoNotDisturbAndRemainingWater(t *testing.T) {
 	ctx := t.Context()
 	now := time.Date(2026, 12, 8, 9, 30, 0, 0, time.Local)
 	store, err := db.Open(":memory:", now)
@@ -85,22 +85,21 @@ func TestDoNotDisturbRemainingWaterAndTestAlert(t *testing.T) {
 
 	// Log 3 cups (1050 ml) -> 950 ml remaining (3 cups of 350 ml).
 	for _, id := range []string{"c1", "c2", "c3"} {
-		if _, err := api.LogIntake(ctx, id, false); err != nil {
+		if _, err := api.LogDrink(ctx, id, "cup", 0); err != nil {
 			t.Fatal(err)
 		}
 	}
 
 	var delivered ReminderAlert
-	var deliveredPopup bool
-	engine.SetDeliverer(func(_ context.Context, alert ReminderAlert, allowPopup bool) {
+	engine.SetDeliverer(func(_ context.Context, alert ReminderAlert, _ bool) {
 		delivered = alert
-		deliveredPopup = allowPopup
 	})
-	if err := api.SendTestReminder(ctx); err != nil {
+	now = now.Add(40 * time.Minute)
+	if _, err := engine.Tick(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if delivered.RemainingML != 950 || delivered.RemainingCups != 3 || delivered.TotalML != 1050 || deliveredPopup {
-		t.Fatalf("test alert payload: %+v popup=%v", delivered, deliveredPopup)
+	if delivered.RemainingML != 950 || delivered.RemainingCups != 3 || delivered.TotalML != 1050 {
+		t.Fatalf("scheduled alert payload: %+v", delivered)
 	}
 
 	// Enable timed DND for 60 minutes.
@@ -127,7 +126,7 @@ func TestDoNotDisturbRemainingWaterAndTestAlert(t *testing.T) {
 
 	// Reach daily goal (add 3 more cups -> 2100 ml) -> quiet_when_goal_met silences alerts.
 	for _, id := range []string{"c4", "c5", "c6"} {
-		if _, err := api.LogIntake(ctx, id, false); err != nil {
+		if _, err := api.LogDrink(ctx, id, "cup", 0); err != nil {
 			t.Fatal(err)
 		}
 	}

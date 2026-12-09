@@ -5,14 +5,17 @@ import { cn } from '../../lib/cn'
 import { Button } from '../ui/button'
 import { Kbd } from '../ui/kbd'
 
+const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent)
+
 interface Props {
+  formId?: string
   error: ValidationKey | 'saveFailed' | null
   dirty: boolean
   saving: boolean
   discard: () => void
 }
 
-export function SettingsSaveBar({ error, dirty, saving, discard }: Props) {
+export function SettingsSaveBar({ formId, error, dirty, saving, discard }: Props) {
   const { t } = useI18n()
 
   return (
@@ -35,6 +38,7 @@ export function SettingsSaveBar({ error, dirty, saving, discard }: Props) {
         )}
         <Button
           type="submit"
+          form={formId}
           size="xs"
           disabled={!dirty || saving}
           className="gap-1.5 px-2.5 disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-60"
@@ -48,7 +52,7 @@ export function SettingsSaveBar({ error, dirty, saving, discard }: Props) {
                 : 'shadow-none'
             }
           >
-            ⌘S
+            {isMac ? '⌘S' : 'Ctrl+S'}
           </Kbd>
         </Button>
       </div>

@@ -61,6 +61,46 @@ export function CupSection({ values, patch }: SectionProps) {
           </div>
         </label>
       </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <span className="text-[11.5px] text-muted-foreground">{t('sipSize')}</span>
+        <div className="flex items-center gap-1">
+          {[30, 50, 80].map((n) => {
+            const active = values.sipSizeML === n
+            return (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={active}
+                onClick={() => patch({ sipSizeML: n })}
+                className={cn(
+                  'h-7 rounded-md border px-2 text-[11px] transition-colors',
+                  active
+                    ? 'border-foreground/30 bg-accent font-medium text-foreground'
+                    : 'border-border bg-secondary/40 text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                )}
+              >
+                {n} ml
+              </button>
+            )
+          })}
+          <div className="relative w-18">
+            <Input
+              type="number"
+              min="10"
+              max="500"
+              inputMode="numeric"
+              aria-label={t('sipSize')}
+              value={values.sipSizeML || ''}
+              onChange={(e) => patch({ sipSizeML: Number(e.target.value) })}
+              className="h-7 pr-7 text-right text-[11.5px]"
+            />
+            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+              ml
+            </span>
+          </div>
+        </div>
+      </div>
     </section>
   )
 }

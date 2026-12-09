@@ -15,17 +15,10 @@ export function ToastBanner({ remove }: { remove: (id: string) => void }) {
     toast.key === 'deleteFailed' ||
     toast.key === 'languageFailed' ||
     toast.key === 'saveFailed' ||
-    toast.key === 'dndFailed' ||
-    toast.key === 'testAlertFailed'
+    toast.key === 'dndFailed'
 
   const text =
-    toast.key === 'logged'
-      ? message.logged(toast.sips ? message.sips(toast.sips) : format.ml(toast.amount))
-      : toast.key === 'testPreview'
-        ? toast.goalMet
-          ? t('goalMet')
-          : message.remainingCups(format.ml(toast.remainingML), toast.remainingCups)
-        : t(toast.key)
+    toast.key === 'logged' ? message.logged(format.ml(toast.amount)) : t(toast.key)
 
   return (
     <motion.div

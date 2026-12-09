@@ -19,6 +19,8 @@ const (
 	FieldCupName = "cup_name"
 	// FieldCupSizeMl holds the string denoting the cup_size_ml field in the database.
 	FieldCupSizeMl = "cup_size_ml"
+	// FieldSipSizeMl holds the string denoting the sip_size_ml field in the database.
+	FieldSipSizeMl = "sip_size_ml"
 	// FieldDailyGoalMl holds the string denoting the daily_goal_ml field in the database.
 	FieldDailyGoalMl = "daily_goal_ml"
 	// FieldWorkStart holds the string denoting the work_start field in the database.
@@ -41,6 +43,8 @@ const (
 	FieldPopupOnRemind = "popup_on_remind"
 	// FieldQuietWhenGoalMet holds the string denoting the quiet_when_goal_met field in the database.
 	FieldQuietWhenGoalMet = "quiet_when_goal_met"
+	// FieldPreMeetingMinutes holds the string denoting the pre_meeting_minutes field in the database.
+	FieldPreMeetingMinutes = "pre_meeting_minutes"
 	// FieldPausedOn holds the string denoting the paused_on field in the database.
 	FieldPausedOn = "paused_on"
 	// FieldDndUntilMs holds the string denoting the dnd_until_ms field in the database.
@@ -49,10 +53,6 @@ const (
 	FieldBaselineMs = "baseline_ms"
 	// FieldRemainingMl holds the string denoting the remaining_ml field in the database.
 	FieldRemainingMl = "remaining_ml"
-	// FieldCupRevision holds the string denoting the cup_revision field in the database.
-	FieldCupRevision = "cup_revision"
-	// FieldLastAlertMs holds the string denoting the last_alert_ms field in the database.
-	FieldLastAlertMs = "last_alert_ms"
 	// FieldMeetingResumeMs holds the string denoting the meeting_resume_ms field in the database.
 	FieldMeetingResumeMs = "meeting_resume_ms"
 	// FieldMeetings holds the string denoting the meetings field in the database.
@@ -69,6 +69,7 @@ var Columns = []string{
 	FieldLanguage,
 	FieldCupName,
 	FieldCupSizeMl,
+	FieldSipSizeMl,
 	FieldDailyGoalMl,
 	FieldWorkStart,
 	FieldWorkEnd,
@@ -80,12 +81,11 @@ var Columns = []string{
 	FieldIntervalMinutes,
 	FieldPopupOnRemind,
 	FieldQuietWhenGoalMet,
+	FieldPreMeetingMinutes,
 	FieldPausedOn,
 	FieldDndUntilMs,
 	FieldBaselineMs,
 	FieldRemainingMl,
-	FieldCupRevision,
-	FieldLastAlertMs,
 	FieldMeetingResumeMs,
 	FieldMeetings,
 	FieldGoalHistory,
@@ -106,6 +106,10 @@ var (
 	CupNameValidator func(string) error
 	// CupSizeMlValidator is a validator for the "cup_size_ml" field. It is called by the builders before save.
 	CupSizeMlValidator func(int) error
+	// DefaultSipSizeMl holds the default value on creation for the "sip_size_ml" field.
+	DefaultSipSizeMl int
+	// SipSizeMlValidator is a validator for the "sip_size_ml" field. It is called by the builders before save.
+	SipSizeMlValidator func(int) error
 	// DailyGoalMlValidator is a validator for the "daily_goal_ml" field. It is called by the builders before save.
 	DailyGoalMlValidator func(int) error
 	// WorkdaysMaskValidator is a validator for the "workdays_mask" field. It is called by the builders before save.
@@ -114,16 +118,14 @@ var (
 	IntervalMinutesValidator func(int) error
 	// DefaultQuietWhenGoalMet holds the default value on creation for the "quiet_when_goal_met" field.
 	DefaultQuietWhenGoalMet bool
+	// DefaultPreMeetingMinutes holds the default value on creation for the "pre_meeting_minutes" field.
+	DefaultPreMeetingMinutes int
 	// DefaultPausedOn holds the default value on creation for the "paused_on" field.
 	DefaultPausedOn string
 	// DefaultDndUntilMs holds the default value on creation for the "dnd_until_ms" field.
 	DefaultDndUntilMs int64
 	// DefaultRemainingMl holds the default value on creation for the "remaining_ml" field.
 	DefaultRemainingMl int
-	// DefaultCupRevision holds the default value on creation for the "cup_revision" field.
-	DefaultCupRevision int
-	// DefaultLastAlertMs holds the default value on creation for the "last_alert_ms" field.
-	DefaultLastAlertMs int64
 	// DefaultMeetingResumeMs holds the default value on creation for the "meeting_resume_ms" field.
 	DefaultMeetingResumeMs int64
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -177,6 +179,11 @@ func ByCupName(opts ...sql.OrderTermOption) OrderOption {
 // ByCupSizeMl orders the results by the cup_size_ml field.
 func ByCupSizeMl(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCupSizeMl, opts...).ToFunc()
+}
+
+// BySipSizeMl orders the results by the sip_size_ml field.
+func BySipSizeMl(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSipSizeMl, opts...).ToFunc()
 }
 
 // ByDailyGoalMl orders the results by the daily_goal_ml field.
@@ -234,6 +241,11 @@ func ByQuietWhenGoalMet(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldQuietWhenGoalMet, opts...).ToFunc()
 }
 
+// ByPreMeetingMinutes orders the results by the pre_meeting_minutes field.
+func ByPreMeetingMinutes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPreMeetingMinutes, opts...).ToFunc()
+}
+
 // ByPausedOn orders the results by the paused_on field.
 func ByPausedOn(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPausedOn, opts...).ToFunc()
@@ -252,16 +264,6 @@ func ByBaselineMs(opts ...sql.OrderTermOption) OrderOption {
 // ByRemainingMl orders the results by the remaining_ml field.
 func ByRemainingMl(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRemainingMl, opts...).ToFunc()
-}
-
-// ByCupRevision orders the results by the cup_revision field.
-func ByCupRevision(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCupRevision, opts...).ToFunc()
-}
-
-// ByLastAlertMs orders the results by the last_alert_ms field.
-func ByLastAlertMs(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLastAlertMs, opts...).ToFunc()
 }
 
 // ByMeetingResumeMs orders the results by the meeting_resume_ms field.
