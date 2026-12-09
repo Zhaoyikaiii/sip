@@ -113,6 +113,33 @@ func TestOvernightShiftAndBreak(t *testing.T) {
 	}
 }
 
+func TestShortMeetingFiltersOnlyOrdinarySlots(t *testing.T) {
+	prefs := db.Defaults()
+	prefs.WorkStart = "08:00"
+	prefs.IntervalMinutes = 120
+	start := wall("2026-12-08 10:00:00")
+	end := start.Add(10 * time.Minute)
+	m := db.Meeting{ID: "short", Start: start.UnixMilli(), End: end.UnixMilli(), Lead: 30, KeepOne: true}
+	state := db.Timing{Meetings: []db.Meeting{m}, LastActivity: wall("2026-12-08 09:13:00")}
+	next := wall("2026-12-08 11:13:00").UnixMilli()
+	for _, at := range []time.Time{start.Add(-30 * time.Minute), start.Add(-time.Millisecond), start, end.Add(-time.Millisecond), end} {
+		s := Evaluate(at, prefs, state, false)
+		if s.Due(at) {
+			t.Fatalf("invented a reminder at %s: %+v", at, s)
+		}
+		switch {
+		case !at.Before(start) && at.Before(end):
+			if s.Mode != "meeting" || s.NextAt != 0 {
+				t.Fatal(at, s)
+			}
+		default:
+			if s.NextAt != next {
+				t.Fatalf("ordinary slot moved: %+v", s)
+			}
+		}
+	}
+}
+
 func TestClockRollbackAndShortShifts(t *testing.T) {
 	v := db.Defaults()
 	now := wall("2026-12-08 09:31:00")

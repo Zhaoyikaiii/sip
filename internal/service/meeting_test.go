@@ -180,6 +180,48 @@ func TestEditCancelWakeAndNoDuplicate(t *testing.T) {
 	f.expect(sentReminder{"09:15", true, false}, sentReminder{"10:15", false, true}, sentReminder{"11:35", false, true})
 }
 
+func TestCancelFromStaleMeetingListDoesNotReleaseBacklog(t *testing.T) {
+	f := newMeetingFixture(t)
+	ctx := t.Context()
+	m := booking(60, false)
+	if err := f.api.SaveMeeting(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	f.now = meetingTime(11, 4)
+	if err := f.api.CancelMeeting(ctx, m.ID); err != nil {
+		t.Fatal(err)
+	}
+	f.tick()
+	f.expect()
+	f.now = meetingTime(11, 15)
+	f.tick()
+	f.expect(sentReminder{"11:15", false, true})
+}
+
+func TestMeetingBoundaryCancelsManualNotificationInFlight(t *testing.T) {
+	f := newMeetingFixture(t)
+	ctx := t.Context()
+	if err := f.api.SaveMeeting(ctx, booking(30, true)); err != nil {
+		t.Fatal(err)
+	}
+	f.now = meetingTime(9, 29)
+	started, done := make(chan struct{}), make(chan struct{})
+	f.engine.SetDeliverer(func(delivery context.Context, _ ReminderAlert, _ bool) { close(started); <-delivery.Done() })
+	go func() { defer close(done); _ = f.api.SendTestReminder(ctx) }()
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("test sender did not start")
+	}
+	f.now = meetingTime(9, 30)
+	f.tick()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("test sender survived the lead boundary")
+	}
+}
+
 func TestMeetingInvalidatesPendingSystemDelivery(t *testing.T) {
 	f := newMeetingFixture(t)
 	ctx := t.Context()

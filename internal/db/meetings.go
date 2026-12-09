@@ -33,9 +33,8 @@ func (s *Store) ChangeMeeting(ctx context.Context, m Meeting, cancel bool, now t
 			if previous == m && !cancel {
 				return nil
 			}
-			if now.UnixMilli() >= previous.LeadStart() && now.UnixMilli() < previous.End &&
-				(cancel || now.UnixMilli() < m.LeadStart() || now.UnixMilli() >= m.End) {
-				update.SetMeetingResumeMs(now.UnixMilli())
+			if at := now.UnixMilli(); at >= previous.LeadStart() && (cancel || at < m.LeadStart() || at >= m.End) {
+				update.SetMeetingResumeMs(max(profile.MeetingResumeMs, min(at, previous.End)))
 			}
 			if cancel {
 				meetings = slices.Delete(meetings, i, i+1)

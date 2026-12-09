@@ -29,7 +29,9 @@ function changeMeeting(id: string, meeting?: Meeting) {
   const old = d.meetings.find(m => m.id === id)
   const now = Date.now()
   const active = (m: Meeting) => now >= leadStart(m) && now < m.end
-  const resumeAfter = old && active(old) && (!meeting || !active(meeting)) ? now : d.resumeAfter
+  const resumeAfter = old && now >= leadStart(old) && (!meeting || !active(meeting))
+    ? Math.max(d.resumeAfter, Math.min(now, old.end))
+    : d.resumeAfter
   const meetings = d.meetings.filter(m => m.id !== id)
   if (meeting) {
     if (!Number.isSafeInteger(meeting.start) || !Number.isSafeInteger(meeting.end) || meeting.start <= 0 || meeting.end <= meeting.start || ![0, 30, 60].includes(meeting.lead)) throw new Error('Invalid meeting')

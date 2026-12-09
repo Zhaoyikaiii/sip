@@ -30,6 +30,18 @@ func TestPanelPositionAcrossDisplays(t *testing.T) {
 	}
 }
 
+func TestGentleNoticeOpensSipControlsWithoutGoalPrompt(t *testing.T) {
+	for _, tc := range []struct{ lang, title, body string }{
+		{"zh-CN", "会前喝一两口", "想喝水的话，可以喝一两口。点开即可记录。"},
+		{"en", "A sip before your meeting", "Take one or two sips if you like. Click to log them."},
+	} {
+		title, body := copyFor(tc.lang).reminder(service.ReminderAlert{SmallOnly: true, RemainingML: 1900, RemainingCups: 5})
+		if title != tc.title || body != tc.body {
+			t.Fatal(tc.lang, title, body)
+		}
+	}
+}
+
 func TestLocalizedTrayCopyAndRemainingWaterAlert(t *testing.T) {
 	d := service.Dashboard{
 		Settings: db.Defaults(),

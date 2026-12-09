@@ -121,6 +121,7 @@ make dev        # Run desktop tray app in dev mode (CGO_ENABLED=0 mygo dev)
 make web        # Run standalone browser preview with sample data
 make run        # Build and open macOS Sip.app
 make test       # Run Go race tests and go vet
+npm --prefix frontend test  # Check preview cup accounting and meeting scheduling
 make generate   # Regenerate Ent client and MyGo TypeScript bindings
 make build      # Cross-build macOS (arm64) & Windows (amd64) with CGO_ENABLED=0
 make build-mac  # Build macOS (arm64) Sip.app
