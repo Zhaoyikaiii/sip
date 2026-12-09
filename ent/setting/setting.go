@@ -53,6 +53,8 @@ const (
 	FieldCupRevision = "cup_revision"
 	// FieldLastAlertMs holds the string denoting the last_alert_ms field in the database.
 	FieldLastAlertMs = "last_alert_ms"
+	// FieldMeetingResumeMs holds the string denoting the meeting_resume_ms field in the database.
+	FieldMeetingResumeMs = "meeting_resume_ms"
 	// FieldMeetings holds the string denoting the meetings field in the database.
 	FieldMeetings = "meetings"
 	// FieldGoalHistory holds the string denoting the goal_history field in the database.
@@ -84,6 +86,7 @@ var Columns = []string{
 	FieldRemainingMl,
 	FieldCupRevision,
 	FieldLastAlertMs,
+	FieldMeetingResumeMs,
 	FieldMeetings,
 	FieldGoalHistory,
 }
@@ -121,6 +124,8 @@ var (
 	DefaultCupRevision int
 	// DefaultLastAlertMs holds the default value on creation for the "last_alert_ms" field.
 	DefaultLastAlertMs int64
+	// DefaultMeetingResumeMs holds the default value on creation for the "meeting_resume_ms" field.
+	DefaultMeetingResumeMs int64
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
 	IDValidator func(int) error
 )
@@ -257,4 +262,9 @@ func ByCupRevision(opts ...sql.OrderTermOption) OrderOption {
 // ByLastAlertMs orders the results by the last_alert_ms field.
 func ByLastAlertMs(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastAlertMs, opts...).ToFunc()
+}
+
+// ByMeetingResumeMs orders the results by the meeting_resume_ms field.
+func ByMeetingResumeMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMeetingResumeMs, opts...).ToFunc()
 }

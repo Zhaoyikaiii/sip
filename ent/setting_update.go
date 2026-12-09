@@ -372,6 +372,27 @@ func (_u *SettingUpdate) AddLastAlertMs(v int64) *SettingUpdate {
 	return _u
 }
 
+// SetMeetingResumeMs sets the "meeting_resume_ms" field.
+func (_u *SettingUpdate) SetMeetingResumeMs(v int64) *SettingUpdate {
+	_u.mutation.ResetMeetingResumeMs()
+	_u.mutation.SetMeetingResumeMs(v)
+	return _u
+}
+
+// SetNillableMeetingResumeMs sets the "meeting_resume_ms" field if the given value is not nil.
+func (_u *SettingUpdate) SetNillableMeetingResumeMs(v *int64) *SettingUpdate {
+	if v != nil {
+		_u.SetMeetingResumeMs(*v)
+	}
+	return _u
+}
+
+// AddMeetingResumeMs adds value to the "meeting_resume_ms" field.
+func (_u *SettingUpdate) AddMeetingResumeMs(v int64) *SettingUpdate {
+	_u.mutation.AddMeetingResumeMs(v)
+	return _u
+}
+
 // SetMeetings sets the "meetings" field.
 func (_u *SettingUpdate) SetMeetings(v []schema.Meeting) *SettingUpdate {
 	_u.mutation.SetMeetings(v)
@@ -561,6 +582,12 @@ func (_u *SettingUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedLastAlertMs(); ok {
 		_spec.AddField(setting.FieldLastAlertMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.MeetingResumeMs(); ok {
+		_spec.SetField(setting.FieldMeetingResumeMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedMeetingResumeMs(); ok {
+		_spec.AddField(setting.FieldMeetingResumeMs, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Meetings(); ok {
 		_spec.SetField(setting.FieldMeetings, field.TypeJSON, value)
@@ -939,6 +966,27 @@ func (_u *SettingUpdateOne) AddLastAlertMs(v int64) *SettingUpdateOne {
 	return _u
 }
 
+// SetMeetingResumeMs sets the "meeting_resume_ms" field.
+func (_u *SettingUpdateOne) SetMeetingResumeMs(v int64) *SettingUpdateOne {
+	_u.mutation.ResetMeetingResumeMs()
+	_u.mutation.SetMeetingResumeMs(v)
+	return _u
+}
+
+// SetNillableMeetingResumeMs sets the "meeting_resume_ms" field if the given value is not nil.
+func (_u *SettingUpdateOne) SetNillableMeetingResumeMs(v *int64) *SettingUpdateOne {
+	if v != nil {
+		_u.SetMeetingResumeMs(*v)
+	}
+	return _u
+}
+
+// AddMeetingResumeMs adds value to the "meeting_resume_ms" field.
+func (_u *SettingUpdateOne) AddMeetingResumeMs(v int64) *SettingUpdateOne {
+	_u.mutation.AddMeetingResumeMs(v)
+	return _u
+}
+
 // SetMeetings sets the "meetings" field.
 func (_u *SettingUpdateOne) SetMeetings(v []schema.Meeting) *SettingUpdateOne {
 	_u.mutation.SetMeetings(v)
@@ -1158,6 +1206,12 @@ func (_u *SettingUpdateOne) sqlSave(ctx context.Context) (_node *Setting, err er
 	}
 	if value, ok := _u.mutation.AddedLastAlertMs(); ok {
 		_spec.AddField(setting.FieldLastAlertMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.MeetingResumeMs(); ok {
+		_spec.SetField(setting.FieldMeetingResumeMs, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedMeetingResumeMs(); ok {
+		_spec.AddField(setting.FieldMeetingResumeMs, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Meetings(); ok {
 		_spec.SetField(setting.FieldMeetings, field.TypeJSON, value)

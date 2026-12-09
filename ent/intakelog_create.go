@@ -45,20 +45,6 @@ func (_c *IntakeLogCreate) SetNillableCupRevision(v *int) *IntakeLogCreate {
 	return _c
 }
 
-// SetDeductedMl sets the "deducted_ml" field.
-func (_c *IntakeLogCreate) SetDeductedMl(v int) *IntakeLogCreate {
-	_c.mutation.SetDeductedMl(v)
-	return _c
-}
-
-// SetNillableDeductedMl sets the "deducted_ml" field if the given value is not nil.
-func (_c *IntakeLogCreate) SetNillableDeductedMl(v *int) *IntakeLogCreate {
-	if v != nil {
-		_c.SetDeductedMl(*v)
-	}
-	return _c
-}
-
 // SetCustomCups sets the "custom_cups" field.
 func (_c *IntakeLogCreate) SetCustomCups(v float64) *IntakeLogCreate {
 	_c.mutation.SetCustomCups(v)
@@ -144,10 +130,6 @@ func (_c *IntakeLogCreate) defaults() {
 		v := intakelog.DefaultCupRevision
 		_c.mutation.SetCupRevision(v)
 	}
-	if _, ok := _c.mutation.DeductedMl(); !ok {
-		v := intakelog.DefaultDeductedMl
-		_c.mutation.SetDeductedMl(v)
-	}
 	if _, ok := _c.mutation.CustomCups(); !ok {
 		v := intakelog.DefaultCustomCups
 		_c.mutation.SetCustomCups(v)
@@ -173,9 +155,6 @@ func (_c *IntakeLogCreate) check() error {
 	}
 	if _, ok := _c.mutation.CupRevision(); !ok {
 		return &ValidationError{Name: "cup_revision", err: errors.New(`ent: missing required field "IntakeLog.cup_revision"`)}
-	}
-	if _, ok := _c.mutation.DeductedMl(); !ok {
-		return &ValidationError{Name: "deducted_ml", err: errors.New(`ent: missing required field "IntakeLog.deducted_ml"`)}
 	}
 	if _, ok := _c.mutation.CustomCups(); !ok {
 		return &ValidationError{Name: "custom_cups", err: errors.New(`ent: missing required field "IntakeLog.custom_cups"`)}
@@ -250,10 +229,6 @@ func (_c *IntakeLogCreate) createSpec() (*IntakeLog, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CupRevision(); ok {
 		_spec.SetField(intakelog.FieldCupRevision, field.TypeInt, value)
 		_node.CupRevision = value
-	}
-	if value, ok := _c.mutation.DeductedMl(); ok {
-		_spec.SetField(intakelog.FieldDeductedMl, field.TypeInt, value)
-		_node.DeductedMl = value
 	}
 	if value, ok := _c.mutation.CustomCups(); ok {
 		_spec.SetField(intakelog.FieldCustomCups, field.TypeFloat64, value)

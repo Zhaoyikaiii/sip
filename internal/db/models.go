@@ -2,10 +2,11 @@ package db
 
 import (
 	"errors"
-	"sip/ent/schema"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"sip/ent/schema"
 )
 
 type Settings struct {
@@ -84,6 +85,7 @@ type IntakeLog struct {
 }
 
 type DailySummary struct {
+	Sips    int     `json:"sips"`
 	Date    string  `json:"date"`
 	GoalML  int     `json:"goalML"`
 	TotalML int     `json:"totalML"`
@@ -91,6 +93,7 @@ type DailySummary struct {
 }
 
 type TodayStats struct {
+	Sips    int     `json:"sips"`
 	Date    string  `json:"date"`
 	TotalML int     `json:"totalML"`
 	Cups    float64 `json:"cups"`
@@ -99,6 +102,7 @@ type TodayStats struct {
 
 type Timing struct {
 	Meetings     []Meeting
+	ResumeAfter  int64
 	LastAlert    int64
 	PausedOn     string
 	DNDUntil     time.Time

@@ -148,6 +148,11 @@ func LastAlertMs(v int64) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldLastAlertMs, v))
 }
 
+// MeetingResumeMs applies equality check predicate on the "meeting_resume_ms" field. It's identical to MeetingResumeMsEQ.
+func MeetingResumeMs(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldMeetingResumeMs, v))
+}
+
 // LanguageEQ applies the EQ predicate on the "language" field.
 func LanguageEQ(v Language) predicate.Setting {
 	return predicate.Setting(sql.FieldEQ(FieldLanguage, v))
@@ -956,6 +961,46 @@ func LastAlertMsLT(v int64) predicate.Setting {
 // LastAlertMsLTE applies the LTE predicate on the "last_alert_ms" field.
 func LastAlertMsLTE(v int64) predicate.Setting {
 	return predicate.Setting(sql.FieldLTE(FieldLastAlertMs, v))
+}
+
+// MeetingResumeMsEQ applies the EQ predicate on the "meeting_resume_ms" field.
+func MeetingResumeMsEQ(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldEQ(FieldMeetingResumeMs, v))
+}
+
+// MeetingResumeMsNEQ applies the NEQ predicate on the "meeting_resume_ms" field.
+func MeetingResumeMsNEQ(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldNEQ(FieldMeetingResumeMs, v))
+}
+
+// MeetingResumeMsIn applies the In predicate on the "meeting_resume_ms" field.
+func MeetingResumeMsIn(vs ...int64) predicate.Setting {
+	return predicate.Setting(sql.FieldIn(FieldMeetingResumeMs, vs...))
+}
+
+// MeetingResumeMsNotIn applies the NotIn predicate on the "meeting_resume_ms" field.
+func MeetingResumeMsNotIn(vs ...int64) predicate.Setting {
+	return predicate.Setting(sql.FieldNotIn(FieldMeetingResumeMs, vs...))
+}
+
+// MeetingResumeMsGT applies the GT predicate on the "meeting_resume_ms" field.
+func MeetingResumeMsGT(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldGT(FieldMeetingResumeMs, v))
+}
+
+// MeetingResumeMsGTE applies the GTE predicate on the "meeting_resume_ms" field.
+func MeetingResumeMsGTE(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldGTE(FieldMeetingResumeMs, v))
+}
+
+// MeetingResumeMsLT applies the LT predicate on the "meeting_resume_ms" field.
+func MeetingResumeMsLT(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldLT(FieldMeetingResumeMs, v))
+}
+
+// MeetingResumeMsLTE applies the LTE predicate on the "meeting_resume_ms" field.
+func MeetingResumeMsLTE(v int64) predicate.Setting {
+	return predicate.Setting(sql.FieldLTE(FieldMeetingResumeMs, v))
 }
 
 // MeetingsIsNil applies the IsNil predicate on the "meetings" field.

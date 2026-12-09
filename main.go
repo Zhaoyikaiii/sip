@@ -62,21 +62,15 @@ func main() {
 				}
 			}
 		})
-		var delivering sync.Mutex
 		workers.Go(func() {
 			reminder.Run(ctx, func() {
-				alert, err := engine.Tick(ctx)
-				if err != nil && ctx.Err() == nil {
-					log.Print(err)
-				}
-				// System authorization can remain open. Continue ticking and
-				// refreshing the tooltip while a notification awaits delivery.
-				if alert != nil && delivering.TryLock() {
-					workers.Go(func() {
-						defer delivering.Unlock()
-						panel.Remind(ctx, *alert, true)
-					})
-				}
+				// Later ticks can still refresh the tray and cancel outstanding
+				// authorization at a meeting boundary while the sender is waiting.
+				workers.Go(func() {
+					if _, err := engine.Tick(ctx); err != nil && ctx.Err() == nil {
+						log.Print(err)
+					}
+				})
 			})
 		})
 	})

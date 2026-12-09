@@ -14,7 +14,6 @@ var (
 		{Name: "at_ms", Type: field.TypeInt64},
 		{Name: "cup_name", Type: field.TypeString},
 		{Name: "cup_revision", Type: field.TypeInt, Default: 0},
-		{Name: "deducted_ml", Type: field.TypeInt, Default: 0},
 		{Name: "custom_cups", Type: field.TypeFloat64, Default: 0},
 		{Name: "sips", Type: field.TypeInt, Default: 0},
 		{Name: "amount_ml", Type: field.TypeInt},
@@ -56,6 +55,7 @@ var (
 		{Name: "remaining_ml", Type: field.TypeInt, Default: -1},
 		{Name: "cup_revision", Type: field.TypeInt, Default: 0},
 		{Name: "last_alert_ms", Type: field.TypeInt64, Default: 0},
+		{Name: "meeting_resume_ms", Type: field.TypeInt64, Default: 0},
 		{Name: "meetings", Type: field.TypeJSON, Nullable: true},
 		{Name: "goal_history", Type: field.TypeJSON},
 	}

@@ -171,7 +171,7 @@ func (t *Tray) Remind(ctx context.Context, alert service.ReminderAlert, allowPop
 		})
 	}
 	title, body := copyFor(alert.Settings.Language).reminder(alert)
-	n := mygo.NewNotification(mygo.NotificationOptions{ID: "sip.drink", Title: title, Body: body})
+	n := mygo.NewNotification(mygo.NotificationOptions{ID: "sip.drink", Title: title, Body: body, Silent: alert.SmallOnly})
 	if err := n.ShowContext(ctx); err != nil && ctx.Err() == nil {
 		log.Printf("send hydration reminder: %v", err)
 	}

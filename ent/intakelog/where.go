@@ -78,11 +78,6 @@ func CupRevision(v int) predicate.IntakeLog {
 	return predicate.IntakeLog(sql.FieldEQ(FieldCupRevision, v))
 }
 
-// DeductedMl applies equality check predicate on the "deducted_ml" field. It's identical to DeductedMlEQ.
-func DeductedMl(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldDeductedMl, v))
-}
-
 // CustomCups applies equality check predicate on the "custom_cups" field. It's identical to CustomCupsEQ.
 func CustomCups(v float64) predicate.IntakeLog {
 	return predicate.IntakeLog(sql.FieldEQ(FieldCustomCups, v))
@@ -246,46 +241,6 @@ func CupRevisionLT(v int) predicate.IntakeLog {
 // CupRevisionLTE applies the LTE predicate on the "cup_revision" field.
 func CupRevisionLTE(v int) predicate.IntakeLog {
 	return predicate.IntakeLog(sql.FieldLTE(FieldCupRevision, v))
-}
-
-// DeductedMlEQ applies the EQ predicate on the "deducted_ml" field.
-func DeductedMlEQ(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldEQ(FieldDeductedMl, v))
-}
-
-// DeductedMlNEQ applies the NEQ predicate on the "deducted_ml" field.
-func DeductedMlNEQ(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNEQ(FieldDeductedMl, v))
-}
-
-// DeductedMlIn applies the In predicate on the "deducted_ml" field.
-func DeductedMlIn(vs ...int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldIn(FieldDeductedMl, vs...))
-}
-
-// DeductedMlNotIn applies the NotIn predicate on the "deducted_ml" field.
-func DeductedMlNotIn(vs ...int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldNotIn(FieldDeductedMl, vs...))
-}
-
-// DeductedMlGT applies the GT predicate on the "deducted_ml" field.
-func DeductedMlGT(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldGT(FieldDeductedMl, v))
-}
-
-// DeductedMlGTE applies the GTE predicate on the "deducted_ml" field.
-func DeductedMlGTE(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldGTE(FieldDeductedMl, v))
-}
-
-// DeductedMlLT applies the LT predicate on the "deducted_ml" field.
-func DeductedMlLT(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldLT(FieldDeductedMl, v))
-}
-
-// DeductedMlLTE applies the LTE predicate on the "deducted_ml" field.
-func DeductedMlLTE(v int) predicate.IntakeLog {
-	return predicate.IntakeLog(sql.FieldLTE(FieldDeductedMl, v))
 }
 
 // CustomCupsEQ applies the EQ predicate on the "custom_cups" field.

@@ -3,10 +3,11 @@ package db
 import (
 	"context"
 	"errors"
-	"sip/ent"
 	"slices"
 	"strings"
 	"time"
+
+	"sip/ent"
 )
 
 func (s *Store) ChangeMeeting(ctx context.Context, m Meeting, cancel bool, now time.Time) error {
@@ -24,11 +25,17 @@ func (s *Store) ChangeMeeting(ctx context.Context, m Meeting, cancel bool, now t
 		meetings := profile.Meetings
 		i := slices.IndexFunc(meetings, func(existing Meeting) bool { return existing.ID == m.ID })
 		update := profile.Update()
+		m.SipSent = profile.LastAlertMs >= m.LeadStart() && profile.LastAlertMs < m.Start
 		if i >= 0 {
 			previous := meetings[i]
+			m.SipSent = m.SipSent || previous.SipSent
 			// Ending an active suppression window through an edit must not release an overdue alert.
-			if now.UnixMilli() >= previous.Start-int64(previous.Lead)*60000 && now.UnixMilli() < previous.End {
-				update.SetBaselineMs(now.UnixMilli())
+			if previous == m && !cancel {
+				return nil
+			}
+			if now.UnixMilli() >= previous.LeadStart() && now.UnixMilli() < previous.End &&
+				(cancel || now.UnixMilli() < m.LeadStart() || now.UnixMilli() >= m.End) {
+				update.SetMeetingResumeMs(now.UnixMilli())
 			}
 			if cancel {
 				meetings = slices.Delete(meetings, i, i+1)

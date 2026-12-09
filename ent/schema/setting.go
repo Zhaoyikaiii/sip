@@ -32,6 +32,7 @@ func (Setting) Fields() []ent.Field {
 		field.Int("remaining_ml").Default(-1),
 		field.Int("cup_revision").Default(0),
 		field.Int64("last_alert_ms").Default(0),
+		field.Int64("meeting_resume_ms").Default(0),
 		field.JSON("meetings", []Meeting{}).Optional(),
 		field.JSON("goal_history", map[string]int{}),
 	}

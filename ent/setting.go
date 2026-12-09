@@ -58,6 +58,8 @@ type Setting struct {
 	CupRevision int `json:"cup_revision,omitempty"`
 	// LastAlertMs holds the value of the "last_alert_ms" field.
 	LastAlertMs int64 `json:"last_alert_ms,omitempty"`
+	// MeetingResumeMs holds the value of the "meeting_resume_ms" field.
+	MeetingResumeMs int64 `json:"meeting_resume_ms,omitempty"`
 	// Meetings holds the value of the "meetings" field.
 	Meetings []schema.Meeting `json:"meetings,omitempty"`
 	// GoalHistory holds the value of the "goal_history" field.
@@ -74,7 +76,7 @@ func (*Setting) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case setting.FieldLunchEnabled, setting.FieldReminderEnabled, setting.FieldPopupOnRemind, setting.FieldQuietWhenGoalMet:
 			values[i] = new(sql.NullBool)
-		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldCupRevision, setting.FieldLastAlertMs:
+		case setting.FieldID, setting.FieldCupSizeMl, setting.FieldDailyGoalMl, setting.FieldWorkdaysMask, setting.FieldIntervalMinutes, setting.FieldDndUntilMs, setting.FieldBaselineMs, setting.FieldRemainingMl, setting.FieldCupRevision, setting.FieldLastAlertMs, setting.FieldMeetingResumeMs:
 			values[i] = new(sql.NullInt64)
 		case setting.FieldLanguage, setting.FieldCupName, setting.FieldWorkStart, setting.FieldWorkEnd, setting.FieldLunchStart, setting.FieldLunchEnd, setting.FieldPausedOn:
 			values[i] = new(sql.NullString)
@@ -219,6 +221,12 @@ func (_m *Setting) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LastAlertMs = value.Int64
 			}
+		case setting.FieldMeetingResumeMs:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field meeting_resume_ms", values[i])
+			} else if value.Valid {
+				_m.MeetingResumeMs = value.Int64
+			}
 		case setting.FieldMeetings:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field meetings", values[i])
@@ -330,6 +338,9 @@ func (_m *Setting) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("last_alert_ms=")
 	builder.WriteString(fmt.Sprintf("%v", _m.LastAlertMs))
+	builder.WriteString(", ")
+	builder.WriteString("meeting_resume_ms=")
+	builder.WriteString(fmt.Sprintf("%v", _m.MeetingResumeMs))
 	builder.WriteString(", ")
 	builder.WriteString("meetings=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Meetings))

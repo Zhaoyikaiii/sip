@@ -8,16 +8,19 @@ import (
 )
 
 type trayCopy struct {
-	open, quick, dndHour, pause, resume, quit  string
-	today, next, soon, unscheduled             string
-	dnd, lunch, paused, goalMet, disabled, off string
-	reminderTitle, reminderBodyRemaining       string
-	reminderTitleMet, reminderBodyMet          string
-	cupSingular, cupPlural                     string
-	failureTitle, failureBody                  string
+	open, quick, dndHour, pause, resume, quit    string
+	today, next, soon, unscheduled               string
+	dnd, lunch, paused, goalMet, disabled, off   string
+	reminderTitle, reminderBodyRemaining         string
+	reminderTitleMet, reminderBodyMet            string
+	preMeeting, meeting, gentleTitle, gentleBody string
+	cupSingular, cupPlural                       string
+	failureTitle, failureBody                    string
 }
 
 var english = trayCopy{
+	preMeeting: "Reduced reminders before meeting", meeting: "Meeting quiet time",
+	gentleTitle: "A sip before your meeting", gentleBody: "Take one or two sips if you like. Click to log them.",
 	open:    "Open Sip",
 	quick:   "Log a cup (+%d ml)",
 	dndHour: "Do Not Disturb · 1 hour",
@@ -48,6 +51,8 @@ var english = trayCopy{
 }
 
 var chinese = trayCopy{
+	preMeeting: "会前已减少提醒", meeting: "会议中 · 提醒静音",
+	gentleTitle: "会前喝一两口", gentleBody: "想喝水的话，可以喝一两口。点开即可记录。",
 	open:    "打开 Sip",
 	quick:   "记一杯 (+%d ml)",
 	dndHour: "勿扰 1 小时",
@@ -96,11 +101,10 @@ func (c *trayCopy) status(s reminder.Status) string {
 		return fmt.Sprintf(c.next, s.Minutes)
 	case "dnd":
 		return fmt.Sprintf(c.dnd, max(1, s.DNDMinutes))
+	case "pre_meeting":
+		return c.preMeeting
 	case "meeting":
-		if c == &chinese {
-			return "会议静音"
-		}
-		return "Meeting quiet time"
+		return c.meeting
 	case "lunch":
 		return c.lunch
 	case "paused":
@@ -130,6 +134,9 @@ func (c *trayCopy) pauseLabel(paused bool) string {
 }
 
 func (c *trayCopy) reminder(a service.ReminderAlert) (title, body string) {
+	if a.SmallOnly {
+		return c.gentleTitle, c.gentleBody
+	}
 	if a.GoalMet || a.RemainingML <= 0 {
 		return c.reminderTitleMet, fmt.Sprintf(c.reminderBodyMet, a.TotalML)
 	}

@@ -29,6 +29,7 @@ type ReminderAlert struct {
 	RemainingML   int
 	RemainingCups int
 	GoalMet       bool
+	SmallOnly     bool // The one ordinary reminder retained before a meeting.
 }
 
 func buildAlert(data db.Snapshot) ReminderAlert {
@@ -58,6 +59,12 @@ type Engine struct {
 	mu        sync.Mutex // Serialize timer decisions with drinks, settings and DND.
 	changed   chan struct{}
 	onDeliver func(context.Context, ReminderAlert, bool)
+	pending   *delivery
+}
+
+type delivery struct {
+	until  time.Time
+	cancel context.CancelFunc
 }
 
 // Connect runs at app readiness, before creating the first WebView. The CLI
@@ -68,7 +75,7 @@ func Connect(api *Hydration, store *db.Store, now func() time.Time) *Engine {
 	return e
 }
 
-// SetDeliverer registers the native notification delivery handler used by test alerts.
+// SetDeliverer sets the native sender for both scheduled and manual test alerts.
 func (e *Engine) SetDeliverer(fn func(context.Context, ReminderAlert, bool)) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -200,6 +207,11 @@ func (s *Hydration) SendTestReminder(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	for _, m := range data.Timing.Meetings {
+		if at := now.UnixMilli(); at >= m.LeadStart() && at < m.End {
+			return errors.New("meeting_quiet")
+		}
+	}
 	if deliver != nil {
 		deliver(ctx, buildAlert(data), false)
 	}
@@ -212,29 +224,73 @@ func (e *Engine) update(write func() error) error {
 	if err := write(); err != nil {
 		return err
 	}
+	e.cancelPending()
 	e.signal()
 	return nil
 }
 
-// Tick claims a due notification before returning it to the platform. Persisting
-// this baseline also prevents a duplicate immediately after an app restart.
+// Called with mu held. A changed preference must also reach a sender still
+// waiting for system notification permission.
+func (e *Engine) cancelPending() {
+	if e.pending != nil {
+		e.pending.cancel()
+		e.pending = nil
+	}
+}
+
+// Tick claims the slot before sending. Keep the platform call outside the lock
+// so permission prompts cannot block manual logging or a meeting edit.
 func (e *Engine) Tick(ctx context.Context) (*ReminderAlert, error) {
+	alert, send, err := e.claim(ctx)
+	if send != nil {
+		send()
+	}
+	return alert, err
+}
+
+func (e *Engine) claim(ctx context.Context) (*ReminderAlert, func(), error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	// A drink that wins the lock must be visible to this tick's time range.
 	now := e.now()
+	if p := e.pending; p != nil && !p.until.IsZero() && !now.Before(p.until) {
+		e.cancelPending()
+	}
 	data, err := e.store.Snapshot(ctx, now)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer e.signal()
-	goalMet := data.Today.TotalML >= data.Settings.DailyGoalML
-	if !reminder.Evaluate(now, data.Settings, data.Timing, goalMet).Due(now) {
-		return nil, nil
+	status := reminder.Evaluate(now, data.Settings, data.Timing, data.Today.TotalML >= data.Settings.DailyGoalML)
+	if e.pending != nil || !status.Due(now) {
+		return nil, nil, nil
 	}
 	if err := e.store.MarkReminder(ctx, now); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	alert := buildAlert(data)
-	return &alert, nil
+	alert.SmallOnly = status.Mode == "pre_meeting"
+	deliver := e.onDeliver
+	if deliver == nil {
+		return &alert, nil, nil
+	}
+	p := &delivery{until: reminder.NextMeetingBoundary(now, data.Timing.Meetings)}
+	var deliveryCtx context.Context
+	if p.until.IsZero() {
+		deliveryCtx, p.cancel = context.WithCancel(ctx)
+	} else {
+		deliveryCtx, p.cancel = context.WithTimeout(ctx, p.until.Sub(now))
+	}
+	e.pending = p
+	return &alert, func() {
+		defer func() {
+			e.mu.Lock()
+			defer e.mu.Unlock()
+			if e.pending == p {
+				e.cancelPending()
+			}
+		}()
+		if deliveryCtx.Err() == nil {
+			deliver(deliveryCtx, alert, alert.Settings.PopupOnRemind && !alert.SmallOnly)
+		}
+	}, nil
 }

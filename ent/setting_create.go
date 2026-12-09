@@ -196,6 +196,20 @@ func (_c *SettingCreate) SetNillableLastAlertMs(v *int64) *SettingCreate {
 	return _c
 }
 
+// SetMeetingResumeMs sets the "meeting_resume_ms" field.
+func (_c *SettingCreate) SetMeetingResumeMs(v int64) *SettingCreate {
+	_c.mutation.SetMeetingResumeMs(v)
+	return _c
+}
+
+// SetNillableMeetingResumeMs sets the "meeting_resume_ms" field if the given value is not nil.
+func (_c *SettingCreate) SetNillableMeetingResumeMs(v *int64) *SettingCreate {
+	if v != nil {
+		_c.SetMeetingResumeMs(*v)
+	}
+	return _c
+}
+
 // SetMeetings sets the "meetings" field.
 func (_c *SettingCreate) SetMeetings(v []schema.Meeting) *SettingCreate {
 	_c.mutation.SetMeetings(v)
@@ -276,6 +290,10 @@ func (_c *SettingCreate) defaults() {
 	if _, ok := _c.mutation.LastAlertMs(); !ok {
 		v := setting.DefaultLastAlertMs
 		_c.mutation.SetLastAlertMs(v)
+	}
+	if _, ok := _c.mutation.MeetingResumeMs(); !ok {
+		v := setting.DefaultMeetingResumeMs
+		_c.mutation.SetMeetingResumeMs(v)
 	}
 }
 
@@ -370,6 +388,9 @@ func (_c *SettingCreate) check() error {
 	}
 	if _, ok := _c.mutation.LastAlertMs(); !ok {
 		return &ValidationError{Name: "last_alert_ms", err: errors.New(`ent: missing required field "Setting.last_alert_ms"`)}
+	}
+	if _, ok := _c.mutation.MeetingResumeMs(); !ok {
+		return &ValidationError{Name: "meeting_resume_ms", err: errors.New(`ent: missing required field "Setting.meeting_resume_ms"`)}
 	}
 	if _, ok := _c.mutation.GoalHistory(); !ok {
 		return &ValidationError{Name: "goal_history", err: errors.New(`ent: missing required field "Setting.goal_history"`)}
@@ -490,6 +511,10 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.LastAlertMs(); ok {
 		_spec.SetField(setting.FieldLastAlertMs, field.TypeInt64, value)
 		_node.LastAlertMs = value
+	}
+	if value, ok := _c.mutation.MeetingResumeMs(); ok {
+		_spec.SetField(setting.FieldMeetingResumeMs, field.TypeInt64, value)
+		_node.MeetingResumeMs = value
 	}
 	if value, ok := _c.mutation.Meetings(); ok {
 		_spec.SetField(setting.FieldMeetings, field.TypeJSON, value)

@@ -36,6 +36,7 @@ func (s *Store) LogAmount(ctx context.Context, id string, amount int, now time.T
 	}
 	return s.log(ctx, id, false, 0, amount, now)
 }
+
 func (s *Store) log(ctx context.Context, id string, half bool, sips, custom int, now time.Time) (IntakeLog, error) {
 	var record IntakeLog
 	if strings.TrimSpace(id) == "" || len(id) > 80 {
@@ -66,14 +67,14 @@ func (s *Store) log(ctx context.Context, id string, half bool, sips, custom int,
 			record.AmountML = custom
 			record.CustomCups = float64(custom) / float64(profile.CupSizeMl)
 		}
-		deducted := 0
-		if profile.RemainingMl >= 0 {
-			deducted = min(record.AmountML, profile.RemainingMl)
-			if err := profile.Update().SetRemainingMl(profile.RemainingMl - deducted).Exec(ctx); err != nil {
+		// Keep the signed balance internally. Clamping each write would add phantom
+		// water if an older entry is removed after several drinks emptied the cup.
+		if profile.CupRevision > 0 && record.AmountML > 0 {
+			if err := profile.Update().AddRemainingMl(-record.AmountML).Exec(ctx); err != nil {
 				return err
 			}
 		}
-		return insertLog(c, record).SetCupRevision(profile.CupRevision).SetDeductedMl(deducted).Exec(ctx)
+		return insertLog(c, record).SetCupRevision(profile.CupRevision).Exec(ctx)
 	})
 	return record, err
 }
@@ -91,8 +92,8 @@ func (s *Store) Delete(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		if row.DeductedMl > 0 && row.CupRevision == p.CupRevision {
-			if err := p.Update().SetRemainingMl(min(p.CupSizeMl, p.RemainingMl+row.DeductedMl)).Exec(ctx); err != nil {
+		if row.AmountMl > 0 && p.CupRevision > 0 && row.CupRevision == p.CupRevision {
+			if err := p.Update().SetRemainingMl(min(p.CupSizeMl, p.RemainingMl+row.AmountMl)).Exec(ctx); err != nil {
 				return err
 			}
 		}
@@ -107,7 +108,10 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 		if err != nil {
 			return err
 		}
-		data.Cup.RemainingML = profile.RemainingMl
+		data.Cup.RemainingML = -1
+		if profile.CupRevision > 0 {
+			data.Cup.RemainingML = max(0, profile.RemainingMl)
+		}
 		data.Cup.Unconfirmed, err = c.IntakeLog.Query().Where(intakelog.CupRevisionEQ(profile.CupRevision), intakelog.SipsGT(0)).Exist(ctx)
 		if err != nil {
 			return err
@@ -141,6 +145,7 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 				continue
 			}
 			day.TotalML += row.AmountMl
+			day.Sips += row.Sips
 			if row.CustomCups > 0 {
 				day.Cups += row.CustomCups
 			} else if row.Half {
@@ -153,7 +158,7 @@ func (s *Store) Snapshot(ctx context.Context, now time.Time) (Snapshot, error) {
 			}
 		}
 		today := data.Week[6]
-		data.Today = TodayStats{Date: today.Date, TotalML: today.TotalML, Cups: today.Cups, Percent: today.TotalML * 100 / today.GoalML}
+		data.Today = TodayStats{Date: today.Date, TotalML: today.TotalML, Cups: today.Cups, Sips: today.Sips, Percent: today.TotalML * 100 / today.GoalML}
 		return nil
 	})
 	return data, err

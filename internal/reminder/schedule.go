@@ -66,23 +66,6 @@ func workSpans(day time.Time, prefs db.Settings) (span, []span) {
 }
 
 func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) Status {
-	for _, meeting := range state.Meetings {
-		end := time.UnixMilli(meeting.End)
-		if !end.After(now) {
-			if end.After(state.LastActivity) {
-				state.LastActivity = end
-			}
-			continue
-		}
-		start := time.UnixMilli(meeting.Start)
-		window := start.Add(-time.Duration(meeting.Lead) * time.Minute)
-		if now.Before(window) {
-			continue
-		}
-		if !now.Before(start) || !meeting.KeepOne || state.LastAlert >= window.UnixMilli() {
-			return Status{Mode: "meeting"}
-		}
-	}
 	if !prefs.ReminderEnabled {
 		return Status{Mode: "disabled"}
 	}
@@ -96,7 +79,21 @@ func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) S
 	if prefs.QuietWhenGoalMet && goalMet {
 		return Status{Mode: "goal_met"}
 	}
-	interval := time.Duration(prefs.IntervalMinutes) * time.Minute
+	phase := phaseAt(now.UnixMilli(), state)
+	if phase.quietUntil > 0 {
+		return Status{Mode: phase.mode}
+	}
+	mode := "active"
+	if phase.mode != "" {
+		mode = phase.mode
+	}
+	lastMeetingEnd := state.ResumeAfter
+	for _, m := range state.Meetings {
+		if m.End <= now.UnixMilli() {
+			lastMeetingEnd = max(lastMeetingEnd, m.End)
+		}
+	}
+	interval := int64(prefs.IntervalMinutes) * 60_000
 	working := false
 	// Look ahead one schedule cycle so the countdown respects upcoming
 	// breaks, weekends and shifts shorter than the reminder interval.
@@ -133,10 +130,18 @@ func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) S
 			if !state.DNDUntil.IsZero() && state.DNDUntil.After(anchor) && !state.DNDUntil.After(now) {
 				anchor = state.DNDUntil
 			}
-			due := anchor.Add(interval)
-			if due.Before(segment.end) {
-				minutes := max(0, int(math.Ceil(due.Sub(now).Minutes())))
-				return Status{Mode: "active", Minutes: minutes, NextAt: due.UnixMilli()}
+			base, floor := anchor.UnixMilli(), phase.leadStart
+			if lastMeetingEnd > 0 && lastMeetingEnd >= base && lastMeetingEnd <= now.UnixMilli() {
+				floor = max(floor, lastMeetingEnd+1)
+			}
+			if floor > 0 {
+				// Allow normal timer jitter, but skip missed slots on wake.
+				floor = max(floor, now.Add(-pollInterval).UnixMilli()+1)
+			}
+			due := nextMeetingAwareSlot(base, segment.end.UnixMilli(), interval, floor, state)
+			if due != 0 {
+				minutes := max(0, int(math.Ceil(time.UnixMilli(due).Sub(now).Minutes())))
+				return Status{Mode: mode, Minutes: minutes, NextAt: due}
 			}
 		}
 	}
@@ -147,5 +152,5 @@ func Evaluate(now time.Time, prefs db.Settings, state db.Timing, goalMet bool) S
 }
 
 func (s Status) Due(now time.Time) bool {
-	return s.Mode == "active" && s.NextAt != 0 && s.NextAt <= now.UnixMilli()
+	return (s.Mode == "active" || s.Mode == "pre_meeting") && s.NextAt != 0 && s.NextAt <= now.UnixMilli()
 }

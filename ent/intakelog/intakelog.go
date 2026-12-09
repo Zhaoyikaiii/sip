@@ -17,8 +17,6 @@ const (
 	FieldCupName = "cup_name"
 	// FieldCupRevision holds the string denoting the cup_revision field in the database.
 	FieldCupRevision = "cup_revision"
-	// FieldDeductedMl holds the string denoting the deducted_ml field in the database.
-	FieldDeductedMl = "deducted_ml"
 	// FieldCustomCups holds the string denoting the custom_cups field in the database.
 	FieldCustomCups = "custom_cups"
 	// FieldSips holds the string denoting the sips field in the database.
@@ -37,7 +35,6 @@ var Columns = []string{
 	FieldAtMs,
 	FieldCupName,
 	FieldCupRevision,
-	FieldDeductedMl,
 	FieldCustomCups,
 	FieldSips,
 	FieldAmountMl,
@@ -59,8 +56,6 @@ var (
 	CupNameValidator func(string) error
 	// DefaultCupRevision holds the default value on creation for the "cup_revision" field.
 	DefaultCupRevision int
-	// DefaultDeductedMl holds the default value on creation for the "deducted_ml" field.
-	DefaultDeductedMl int
 	// DefaultCustomCups holds the default value on creation for the "custom_cups" field.
 	DefaultCustomCups float64
 	// DefaultSips holds the default value on creation for the "sips" field.
@@ -94,11 +89,6 @@ func ByCupName(opts ...sql.OrderTermOption) OrderOption {
 // ByCupRevision orders the results by the cup_revision field.
 func ByCupRevision(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCupRevision, opts...).ToFunc()
-}
-
-// ByDeductedMl orders the results by the deducted_ml field.
-func ByDeductedMl(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDeductedMl, opts...).ToFunc()
 }
 
 // ByCustomCups orders the results by the custom_cups field.
