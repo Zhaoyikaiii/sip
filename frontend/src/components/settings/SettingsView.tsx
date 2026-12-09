@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
-import { Bell, CalendarClock, ChevronRight, Clock, Droplet, Keyboard } from 'lucide-react'
+import { ArrowDownToLine, Bell, CalendarClock, ChevronRight, Clock, Droplet, Keyboard } from 'lucide-react'
 import { motion } from 'motion/react'
-import type { Meeting, Settings, WindowPos } from '../../api/generated'
+import type { Meeting, Settings, State, WindowPos } from '../../api/generated'
 import { useSaveSettings } from '../../hooks/useSaveSettings'
 import { useI18n } from '../../i18n/useI18n'
 import { cn } from '../../lib/cn'
@@ -15,6 +15,7 @@ import { MeetingSection } from './MeetingSection'
 import { ReminderSection } from './ReminderSection'
 import { SettingsSaveBar } from './SettingsSaveBar'
 import { ShortcutSection } from './ShortcutSection'
+import { UpdateSection } from './UpdateSection'
 import { WorkHoursSection } from './WorkHoursSection'
 
 function countBits(mask: number) {
@@ -98,10 +99,21 @@ export function SettingsView({
   saved,
   meetings,
   windowPos,
+  updater,
 }: {
   saved: Settings
   meetings: Meeting[]
   windowPos: WindowPos
+  updater: {
+    state?: State
+    hasUpdate: boolean
+    checking: boolean
+    installing: boolean
+    check: () => void
+    install: (tag?: string) => void
+    restart: () => void
+    openRelease: (tag?: string) => void
+  }
 }) {
   const { t, message, format, cupName } = useI18n()
   const form = useSaveSettings(saved)
@@ -181,6 +193,19 @@ export function SettingsView({
   const posLabel = saved.rememberPosition ? t('positionRemembered') : t('positionFollowTray')
   const shortcutsSummary = `${shortcutLabel} · ${posLabel}`
 
+  const upd = updater.state
+  const curTag = upd?.currentTag || ''
+  const updatesSummary = (() => {
+    if (!upd) return t('checkUpdates')
+    if (upd.phase === 'ready') return `${curTag} · ${t('updateReady')}`
+    if (upd.phase === 'available' && upd.latest) return `${curTag} → ${upd.latest.tag}`
+    if (upd.phase === 'downloading' || upd.phase === 'installing') {
+      return `${curTag} · ${upd.progress ?? 0}%`
+    }
+    if (upd.phase === 'up_to_date') return `${curTag} · ${t('updateUpToDate')}`
+    return curTag ? `${curTag} · ${t('checkUpdates')}` : t('checkUpdates')
+  })()
+
   return (
     <div className="flex flex-1 flex-col justify-between">
       <div className="flex flex-col gap-2 px-3 py-3">
@@ -252,6 +277,25 @@ export function SettingsView({
             shortcut={saved.globalShortcut}
             rememberPosition={saved.rememberPosition}
             windowPos={windowPos}
+          />
+        </SettingsGroup>
+
+        <SettingsGroup
+          icon={<ArrowDownToLine className="h-3.5 w-3.5" />}
+          title={t('updates')}
+          summary={updatesSummary}
+          open={openGroup === 'updates'}
+          dirty={updater.hasUpdate}
+          onToggle={() => toggle('updates')}
+        >
+          <UpdateSection
+            state={updater.state}
+            checking={updater.checking}
+            installing={updater.installing}
+            onCheck={updater.check}
+            onInstall={updater.install}
+            onRestart={updater.restart}
+            onOpenRelease={updater.openRelease}
           />
         </SettingsGroup>
       </div>

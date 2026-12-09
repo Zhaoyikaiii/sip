@@ -15,6 +15,7 @@ import (
 	"sip/assets"
 	"sip/internal/db"
 	"sip/internal/service"
+	"sip/internal/updater"
 )
 
 // The event invalidates the authoritative dashboard, including tray-only actions.
@@ -26,11 +27,18 @@ var showToday = mygo.NewEvent[bool]("sipShowToday")
 // Clicking a memo notification opens the Memo tab.
 var showMemos = mygo.NewEvent[bool]("sipShowMemos")
 
+// Opens the settings view's update group, e.g. from the tray "Check for Updates…" item.
+var showUpdates = mygo.NewEvent[bool]("sipShowUpdates")
+
+// Broadcasts live updater state & download progress to the frontend.
+var updateState = mygo.NewEvent[updater.State]("sipUpdateState")
+
 type Tray struct {
-	icon                                           *mygo.Tray
-	panel                                          *mygo.Window
-	open, quickSip, quickCup, dndHour, pause, quit *mygo.MenuItem
-	copy                                           *trayCopy
+	icon                                                   *mygo.Tray
+	panel                                                  *mygo.Window
+	open, quickSip, quickCup, dndHour, pause, update, quit *mygo.MenuItem
+	copy                                                   *trayCopy
+	updateInfo                                             updater.State
 	quitting                                       bool
 	positioning                                    bool
 	rememberPos                                    bool
@@ -130,10 +138,25 @@ func New(api *service.Hydration, data service.Dashboard) (*Tray, error) {
 	t.dndHour = &mygo.MenuItem{Click: action(func() error { return api.SetDoNotDisturb(context.Background(), 60) })}
 	t.pause = &mygo.MenuItem{Click: action(func() error { return api.TogglePause(context.Background()) })}
 	t.open = &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) { t.Show() }}
+	t.update = &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) {
+		if t.updateInfo.Phase == "ready" {
+			if err := api.RestartToUpdate(context.Background()); err != nil {
+				log.Print(err)
+			}
+			return
+		}
+		t.showUpdateSettings()
+		go func() {
+			if _, err := api.CheckForUpdates(context.Background()); err != nil {
+				log.Print(err)
+			}
+		}()
+	}}
 	t.quit = &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }}
+	t.updateInfo = api.GetUpdateState(context.Background())
 	t.apply(data)
 	menu := mygo.NewMenu([]*mygo.MenuItem{
-		t.open, mygo.Separator(), t.quickSip, t.quickCup, mygo.Separator(), t.dndHour, t.pause, mygo.Separator(), t.quit,
+		t.open, mygo.Separator(), t.quickSip, t.quickCup, mygo.Separator(), t.dndHour, t.pause, mygo.Separator(), t.update, t.quit,
 	})
 	icon.OnClick(func() {
 		t.Toggle()
@@ -330,7 +353,29 @@ func (t *Tray) apply(d service.Dashboard) {
 	t.quickCup.SetLabel(t.copy.quickCupLabel(d.Settings.CupSizeML))
 	t.dndHour.SetLabel(t.copy.dndHour)
 	t.pause.SetLabel(t.copy.pauseLabel(d.PausedToday))
+	t.update.SetLabel(t.copy.updateLabel(t.updateInfo))
 	t.quit.SetLabel(t.copy.quit)
+}
+
+func (t *Tray) RefreshUpdate(u updater.State) {
+	mygo.RunOnMain(func() {
+		if !t.quitting {
+			t.updateInfo = u
+			if t.copy != nil && t.update != nil {
+				t.update.SetLabel(t.copy.updateLabel(u))
+			}
+			if err := updateState.Broadcast(u); err != nil {
+				log.Print(err)
+			}
+		}
+	})
+}
+
+func (t *Tray) showUpdateSettings() {
+	t.Show()
+	if err := showUpdates.Broadcast(true); err != nil {
+		log.Print(err)
+	}
 }
 
 func (t *Tray) Refresh(d service.Dashboard) {

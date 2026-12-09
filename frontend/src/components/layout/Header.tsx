@@ -7,7 +7,13 @@ import { LanguageToggle } from './LanguageToggle'
 
 const pages: readonly Tab[] = ['today', 'history', 'memos', 'settings']
 
-export function Header({ savedLanguage }: { savedLanguage?: string }) {
+export function Header({
+  savedLanguage,
+  hasUpdate,
+}: {
+  savedLanguage?: string
+  hasUpdate?: boolean
+}) {
   const { t } = useI18n()
   const tab = useUI((s) => s.tab)
   const select = useUI((s) => s.select)
@@ -34,6 +40,12 @@ export function Header({ savedLanguage }: { savedLanguage?: string }) {
               title={`${t(id)} (${formatTabShortcut(i + 1)})`}
             >
               {t(id)}
+              {id === 'settings' && hasUpdate && (
+                <span
+                  aria-hidden="true"
+                  className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-primary"
+                />
+              )}
             </TabsTrigger>
           ))}
         </TabsList>

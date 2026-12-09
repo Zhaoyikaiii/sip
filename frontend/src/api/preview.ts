@@ -1,9 +1,50 @@
-import type { DailySummary, Dashboard, IntakeLog, Meeting, Memo, Settings } from './generated'
+import type { DailySummary, Dashboard, IntakeLog, Meeting, Memo, Release, Settings, State } from './generated'
 import { dayOffset, localDay } from '../lib/format'
 import { validate } from '../lib/validation'
 import { isLocale } from '../i18n/types'
 import { getStatus } from './previewSchedule'
 import { read, write } from './previewStorage'
+
+const previewReleases: Release[] = [
+  {
+    tag: 'v1.3.0',
+    version: '1.3.0',
+    assetName: 'Sip-1.3.0-macOS-arm64.zip',
+    downloadUrl: 'https://github.com/Zhaoyikaiii/sip/releases/download/v1.3.0/Sip-1.3.0-macOS-arm64.zip',
+    checksumsUrl: 'https://github.com/Zhaoyikaiii/sip/releases/download/v1.3.0/SHA256SUMS.txt',
+    releaseUrl: 'https://github.com/Zhaoyikaiii/sip/releases/tag/v1.3.0',
+    publishedAt: '2026-12-09T12:00:00Z',
+    notes: 'In-app auto updater with SHA-256 verification and one-click restart.',
+    changes: [
+      'Automatic release check with one-click download and restart',
+      'SHA-256 checksum verification before replacing the app bundle',
+      'Show release changelog directly in Settings',
+    ],
+    isNewer: true,
+    isCurrent: false,
+  },
+  {
+    tag: 'v1.2.0',
+    version: '1.2.0',
+    assetName: 'Sip-1.2.0-macOS-arm64.zip',
+    downloadUrl: 'https://github.com/Zhaoyikaiii/sip/releases/download/v1.2.0/Sip-1.2.0-macOS-arm64.zip',
+    checksumsUrl: 'https://github.com/Zhaoyikaiii/sip/releases/download/v1.2.0/SHA256SUMS.txt',
+    releaseUrl: 'https://github.com/Zhaoyikaiii/sip/releases/tag/v1.2.0',
+    publishedAt: '2026-12-09T10:00:00Z',
+    notes: 'Global shortcut, keyboard-first memos, grouped settings, and multi-monitor position memory.',
+    isNewer: false,
+    isCurrent: true,
+  },
+]
+
+let previewUpdateState: State = {
+  currentVersion: '1.2.0',
+  currentTag: 'v1.2.0',
+  platform: 'browser/preview',
+  phase: 'idle',
+  canInstall: false,
+  installDisabled: 'dev_build',
+}
 
 export const preview = {
   async getDashboard(): Promise<Dashboard> {
@@ -235,5 +276,45 @@ export const preview = {
     if (minutes === -1) write({ ...d, pausedOn: localDay(new Date(now)), dndUntil: 0 })
     else if (minutes === 0) write({ ...d, pausedOn: '', dndUntil: 0, baseline: now })
     else write({ ...d, pausedOn: '', dndUntil: now + minutes * 60000 })
+  },
+
+  async getUpdateState(): Promise<State> {
+    return previewUpdateState
+  },
+
+  async checkForUpdates(): Promise<State> {
+    previewUpdateState = {
+      ...previewUpdateState,
+      phase: 'available',
+      latest: previewReleases[0],
+      releases: previewReleases,
+      checkedAt: Date.now(),
+      error: undefined,
+    }
+    return previewUpdateState
+  },
+
+  async installUpdate(tag: string): Promise<State> {
+    const normalized = tag.trim()
+    const match = previewReleases.find((r) => r.tag === normalized || r.version === normalized) ?? previewReleases[0]
+    previewUpdateState = {
+      ...previewUpdateState,
+      phase: 'error',
+      selected: match,
+      error: 'dev_build',
+    }
+    throw new Error('dev_build')
+  },
+
+  async restartToUpdate(): Promise<void> {
+    throw new Error('dev_build')
+  },
+
+  async openReleasePage(tag: string): Promise<void> {
+    const clean = tag.trim()
+    const url = clean
+      ? `https://github.com/Zhaoyikaiii/sip/releases/tag/${clean.startsWith('v') ? clean : 'v' + clean}`
+      : 'https://github.com/Zhaoyikaiii/sip/releases'
+    window.open(url, '_blank', 'noopener,noreferrer')
   },
 }

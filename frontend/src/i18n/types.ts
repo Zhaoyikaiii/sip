@@ -196,6 +196,25 @@ export type TextKey =
   | 'discard'
   | 'saving'
   | 'saveSettings'
+  | 'updates'
+  | 'currentVersion'
+  | 'whatsNew'
+  | 'releaseNotes'
+  | 'checkUpdates'
+  | 'checkingUpdates'
+  | 'updateUpToDate'
+  | 'updateReady'
+  | 'updateDownloading'
+  | 'updateInstalling'
+  | 'restartToUpdate'
+  | 'openRelease'
+  | 'updateDevHint'
+  | 'updateReadOnlyHint'
+  | 'updateUnsupportedHint'
+  | 'updateNotFound'
+  | 'updateAssetMissing'
+  | 'updateChecksumFailed'
+  | 'updateFailed'
 
 export interface Dictionary {
   text: Record<TextKey, string>
@@ -217,5 +236,8 @@ export interface Dictionary {
     remainingCups(volume: string, cups: number): string
     deleteAt(time: string, volume: string): string
     logged(volume: string): string
+    updateAvailable(tag: string): string
+    updateTo(tag: string): string
+    updateReadyTag(tag: string): string
   }
 }

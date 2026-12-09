@@ -12,6 +12,7 @@ import { MemoView } from './components/memo/MemoView'
 import { SettingsView } from './components/settings/SettingsView'
 import { TodayView } from './components/today/TodayView'
 import { useHydration } from './hooks/useHydration'
+import { useUpdater } from './hooks/useUpdater'
 import { cn } from './lib/cn'
 import { useUI } from './store/uiStore'
 
@@ -19,6 +20,8 @@ export default function App() {
   const tab = useUI((s) => s.tab)
   const select = useUI((s) => s.select)
   const openMemoQuickAdd = useUI((s) => s.openMemoQuickAdd)
+  const openSettingsGroup = useUI((s) => s.openSettingsGroup)
+  const updater = useUpdater()
   const {
     data,
     query,
@@ -61,11 +64,18 @@ export default function App() {
       select('memos')
       scrollArea.current?.scrollTo(0, 0)
     })
+    const offUpdates = events.sipShowUpdates.on(() => {
+      openSettingsGroup('updates')
+      requestAnimationFrame(() => {
+        document.getElementById('settings-updates')?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+      })
+    })
     return () => {
       offToday()
       offMemos()
+      offUpdates()
     }
-  }, [select])
+  }, [select, openSettingsGroup])
 
   // Raycast-style keyboard shortcuts when not typing in form fields.
   useEffect(() => {
@@ -186,7 +196,7 @@ export default function App() {
             'sm:mx-auto sm:my-7 sm:h-[528px] sm:w-[388px] sm:overflow-hidden sm:rounded-xl sm:border sm:border-border sm:shadow-2xl',
         )}
       >
-        <Header savedLanguage={data?.settings.language} />
+        <Header savedLanguage={data?.settings.language} hasUpdate={updater.hasUpdate} />
         <PageHeading data={data} />
 
         <main ref={scrollArea} className="raycast-scroll flex-1 overflow-y-auto">
@@ -220,6 +230,7 @@ export default function App() {
                   saved={data.settings}
                   meetings={data.meetings}
                   windowPos={data.windowPos}
+                  updater={updater}
                 />
               )}
             </motion.div>

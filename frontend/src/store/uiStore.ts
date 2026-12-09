@@ -3,7 +3,7 @@ import type { Settings } from '../api/generated'
 import type { Locale } from '../i18n/types'
 
 export type Tab = 'today' | 'history' | 'memos' | 'settings'
-export type SettingsGroupId = 'cup' | 'hours' | 'reminders' | 'meetings' | 'shortcuts'
+export type SettingsGroupId = 'cup' | 'hours' | 'reminders' | 'meetings' | 'shortcuts' | 'updates'
 export type Theme = 'system' | 'light' | 'dark'
 export type SettingsDraft = Partial<Omit<Settings, 'language' | 'globalShortcut' | 'rememberPosition'>>
 

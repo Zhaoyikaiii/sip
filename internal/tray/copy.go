@@ -6,10 +6,12 @@ import (
 
 	"sip/internal/reminder"
 	"sip/internal/service"
+	"sip/internal/updater"
 )
 
 type trayCopy struct {
 	open, quickSip, quickCup, dndHour, pause, resume, quit string
+	checkUpdates, updateAvailable, updateReady             string
 	today, next, soon, unscheduled                         string
 	dnd, lunch, paused, goalMet, disabled, off             string
 	reminderTitle, reminderBodyRemaining                   string
@@ -33,8 +35,11 @@ var english = trayCopy{
 	quickCup:      "Log a cup (+%d ml)",
 	dndHour:       "Do Not Disturb · 1 hour",
 	pause:         "Do Not Disturb · Today",
-	resume:        "Turn off Do Not Disturb",
-	quit:          "Quit Sip",
+	resume:          "Turn off Do Not Disturb",
+	quit:            "Quit Sip",
+	checkUpdates:    "Check for Updates…",
+	updateAvailable: "Update Available (%s)…",
+	updateReady:     "Restart to Update (%s)",
 
 	today:       "Sip · Today %d / %d ml (%d%%) · %s",
 	next:        "Next reminder in %d min",
@@ -70,8 +75,11 @@ var chinese = trayCopy{
 	quickCup:      "记一整杯 (+%d ml)",
 	dndHour:       "勿扰 1 小时",
 	pause:         "今日勿扰",
-	resume:        "关闭勿扰",
-	quit:          "退出 Sip",
+	resume:          "关闭勿扰",
+	quit:            "退出 Sip",
+	checkUpdates:    "检查更新…",
+	updateAvailable: "发现新版本 (%s)…",
+	updateReady:     "重启以更新 (%s)",
 
 	today:       "Sip · 今日 %d / %d ml (%d%%) · %s",
 	next:        "%d 分钟后提醒",
@@ -152,6 +160,24 @@ func (c *trayCopy) pauseLabel(paused bool) string {
 		return c.resume
 	}
 	return c.pause
+}
+
+func (c *trayCopy) updateLabel(u updater.State) string {
+	if u.Phase == "ready" {
+		tag := ""
+		if u.Selected != nil {
+			tag = u.Selected.Tag
+		} else if u.Latest != nil {
+			tag = u.Latest.Tag
+		}
+		if tag != "" {
+			return fmt.Sprintf(c.updateReady, tag)
+		}
+	}
+	if u.Latest != nil && u.Latest.IsNewer {
+		return fmt.Sprintf(c.updateAvailable, u.Latest.Tag)
+	}
+	return c.checkUpdates
 }
 
 func (c *trayCopy) reminder(a service.ReminderAlert) (title, body string) {

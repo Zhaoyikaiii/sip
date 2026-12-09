@@ -1,9 +1,10 @@
 import { isMyGo } from 'mygo-runtime'
-import { Hydration, events } from './generated'
+import { Hydration, events, type State } from './generated'
 import { preview } from './preview'
 import { subscribePreview } from './previewStorage'
 
 export const dashboardKey = ['dashboard'] as const
+export const updateKey = ['updater'] as const
 export const settingsWriteScope = { id: 'settings-writes' }
 
 export const native = isMyGo()
@@ -15,6 +16,10 @@ export function getDashboard(signal?: AbortSignal) {
 
 export function onChange(listener: () => void) {
   return native ? events.sipChanged.on(listener) : subscribePreview(listener)
+}
+
+export function onUpdateState(listener: (state: State) => void) {
+  return native ? events.sipUpdateState.on(listener) : () => {}
 }
 
 export function intakeID() {

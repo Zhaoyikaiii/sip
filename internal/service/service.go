@@ -8,6 +8,7 @@ import (
 
 	"sip/internal/db"
 	"sip/internal/reminder"
+	"sip/internal/updater"
 )
 
 type Dashboard struct {
@@ -54,7 +55,13 @@ func buildAlert(data db.Snapshot) ReminderAlert {
 
 // Hydration is the entire IPC surface. The same instance serves the tray.
 type Hydration struct {
-	engine *Engine
+	engine  *Engine
+	updater *updater.Manager
+}
+
+// AttachUpdater attaches the release updater to the IPC service.
+func AttachUpdater(api *Hydration, u *updater.Manager) {
+	api.updater = u
 }
 
 type Engine struct {
@@ -267,6 +274,47 @@ func (s *Hydration) SetDoNotDisturb(ctx context.Context, minutes int) error {
 		}
 		return e.store.SetDND(ctx, now.Add(time.Duration(minutes)*time.Minute), now)
 	})
+}
+
+// GetUpdateState returns the current release update status.
+func (s *Hydration) GetUpdateState(context.Context) updater.State {
+	if s.updater == nil {
+		return updater.State{Phase: "idle"}
+	}
+	return s.updater.State()
+}
+
+// CheckForUpdates resolves the latest GitHub release tag and available tags.
+func (s *Hydration) CheckForUpdates(ctx context.Context) (updater.State, error) {
+	if s.updater == nil {
+		return updater.State{Phase: "error", Error: "updater_unavailable"}, errors.New("updater_unavailable")
+	}
+	return s.updater.Check(ctx)
+}
+
+// InstallUpdate downloads, verifies, and stages the release package for tag
+// (or the latest release when tag is empty).
+func (s *Hydration) InstallUpdate(ctx context.Context, tag string) (updater.State, error) {
+	if s.updater == nil {
+		return updater.State{Phase: "error", Error: "updater_unavailable"}, errors.New("updater_unavailable")
+	}
+	return s.updater.InstallTag(ctx, tag)
+}
+
+// RestartToUpdate applies a staged update and relaunches Sip.
+func (s *Hydration) RestartToUpdate(context.Context) error {
+	if s.updater == nil {
+		return errors.New("updater_unavailable")
+	}
+	return s.updater.Restart()
+}
+
+// OpenReleasePage opens the GitHub release page for tag (or the latest release).
+func (s *Hydration) OpenReleasePage(_ context.Context, tag string) error {
+	if s.updater == nil {
+		return errors.New("updater_unavailable")
+	}
+	return s.updater.OpenReleasePage(tag)
 }
 
 func (e *Engine) update(write func() error) error {

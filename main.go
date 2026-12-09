@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	_ "embed"
+	"encoding/json"
 	"log"
 	"sync"
 	"time"
@@ -12,13 +14,31 @@ import (
 	"sip/internal/reminder"
 	"sip/internal/service"
 	"sip/internal/tray"
+	"sip/internal/updater"
 )
+
+//go:embed mygo.json
+var mygoManifest []byte
+
+func resolveAppVersion() string {
+	if v := mygo.App.Version(); v != "" {
+		return v
+	}
+	var meta struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(mygoManifest, &meta); err == nil && meta.Version != "" {
+		return meta.Version
+	}
+	return "0.0.0"
+}
 
 func main() {
 	mygo.App.SetName("Sip")
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
 	}
+	updater.CleanLeftovers()
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
 	mygo.App.OnWindowAllClosed(func() {})
 	var api service.Hydration
@@ -38,6 +58,14 @@ func main() {
 			log.Fatal(err)
 		}
 		engine := service.Connect(&api, store, time.Now)
+		upd := updater.New(updater.Options{
+			CurrentVersion: resolveAppVersion(),
+			IsDev:          mygo.IsDev(),
+			OnQuit:         mygo.App.Quit,
+			OnRelaunch:     func() { mygo.App.Relaunch() },
+			OnOpenURL:      mygo.Shell.OpenExternal,
+		})
+		service.AttachUpdater(&api, upd)
 		initial, err := api.GetDashboard(ctx)
 		if err != nil {
 			log.Fatal(err)
@@ -46,9 +74,13 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
+		upd.SetOnChange(panel.RefreshUpdate)
 		engine.SetDeliverer(panel.Remind)
 		engine.SetMemoDeliverer(panel.RemindMemo)
 		engine.SetShortcutController(panel.BindShortcut, panel.SuspendShortcut)
+		workers.Go(func() {
+			upd.RunBackground(ctx)
+		})
 		workers.Go(func() {
 			for {
 				select {

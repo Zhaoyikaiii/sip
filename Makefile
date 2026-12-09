@@ -21,8 +21,8 @@ ifeq ($(GOBIN),)
 GOBIN := $(GOPATH)/bin
 endif
 NODE_BIN := $(patsubst %/,%,$(dir $(shell command -v npm)))
-MYGO := $(GOBIN)/mygo
-export PATH := $(GOBIN):$(NODE_BIN):$(PATH)
+MYGO := $(firstword $(wildcard $(GOBIN)/mygo $(GOPATH)/bin/mygo) $(shell command -v mygo 2>/dev/null) $(GOBIN)/mygo)
+export PATH := $(GOBIN):$(GOPATH)/bin:$(NODE_BIN):$(PATH)
 NO_CGO := CGO_ENABLED=0
 RUN_DEP := build-mac
 endif

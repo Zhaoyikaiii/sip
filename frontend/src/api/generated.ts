@@ -53,6 +53,20 @@ export interface Memo {
   createdAt: number;
 }
 
+export interface Release {
+  tag: string;
+  version: string;
+  assetName: string;
+  downloadUrl: string;
+  checksumsUrl: string;
+  releaseUrl: string;
+  publishedAt?: string;
+  notes?: string;
+  changes?: string[];
+  isNewer: boolean;
+  isCurrent: boolean;
+}
+
 export interface Settings {
   language: string;
   cupName: string;
@@ -72,6 +86,23 @@ export interface Settings {
   preMeetingMinutes: number;
   globalShortcut: string;
   rememberPosition: boolean;
+}
+
+export interface State {
+  currentVersion: string;
+  currentTag: string;
+  platform: string;
+  phase: string;
+  canInstall: boolean;
+  installDisabled?: string;
+  latest?: Release;
+  selected?: Release;
+  releases?: Release[];
+  downloadedBytes?: number;
+  totalBytes?: number;
+  progress?: number;
+  checkedAt?: number;
+  error?: string;
 }
 
 export interface Status {
@@ -103,13 +134,26 @@ export interface WindowPos {
 
 /** Hydration is the entire IPC surface. The same instance serves the tray. */
 export const Hydration = {
+  /** CheckForUpdates resolves the latest GitHub release tag and available tags. */
+  checkForUpdates: bind<[], State>("Hydration.CheckForUpdates", () => []),
   deleteIntake: bind<[string], void>("Hydration.DeleteIntake", (id: string) => [id]),
   deleteMeeting: bind<[string], void>("Hydration.DeleteMeeting", (id: string) => [id]),
   deleteMemo: bind<[string], void>("Hydration.DeleteMemo", (id: string) => [id]),
   getDashboard: bind<[], Dashboard>("Hydration.GetDashboard", () => []),
+  /** GetUpdateState returns the current release update status. */
+  getUpdateState: bind<[], State>("Hydration.GetUpdateState", () => []),
+  /**
+   * InstallUpdate downloads, verifies, and stages the release package for tag
+   * (or the latest release when tag is empty).
+   */
+  installUpdate: bind<[string], State>("Hydration.InstallUpdate", (tag: string) => [tag]),
   logDrink: bind<[string, string, number], IntakeLog>("Hydration.LogDrink", (id: string, kind: string, amountML: number) => [id, kind, amountML]),
+  /** OpenReleasePage opens the GitHub release page for tag (or the latest release). */
+  openReleasePage: bind<[string], void>("Hydration.OpenReleasePage", (tag: string) => [tag]),
   /** ResetWindowPosition clears the saved position so the panel re-anchors to the tray icon. */
   resetWindowPosition: bind<[], void>("Hydration.ResetWindowPosition", () => []),
+  /** RestartToUpdate applies a staged update and relaunches Sip. */
+  restartToUpdate: bind<[], void>("Hydration.RestartToUpdate", () => []),
   saveMeeting: bind<[Meeting], void>("Hydration.SaveMeeting", (meeting: Meeting) => [meeting]),
   saveMemo: bind<[Memo], Memo>("Hydration.SaveMemo", (memo: Memo) => [memo]),
   saveSettings: bind<[Settings], void>("Hydration.SaveSettings", (prefs: Settings) => [prefs]),
@@ -140,4 +184,8 @@ export const events = {
   sipShowToday: event<boolean>("sipShowToday"),
   /** Clicking a memo notification opens the Memo tab. */
   sipShowMemos: event<boolean>("sipShowMemos"),
+  /** Opens the settings view's update group, e.g. from the tray "Check for Updates…" item. */
+  sipShowUpdates: event<boolean>("sipShowUpdates"),
+  /** Broadcasts live updater state & download progress to the frontend. */
+  sipUpdateState: event<State>("sipUpdateState"),
 } as const;

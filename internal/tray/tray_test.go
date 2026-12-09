@@ -8,6 +8,7 @@ import (
 	"sip/internal/db"
 	"sip/internal/reminder"
 	"sip/internal/service"
+	"sip/internal/updater"
 )
 
 func TestPanelPositionAcrossDisplays(t *testing.T) {
@@ -145,5 +146,28 @@ func TestLocalizedTrayCopyAndRemainingWaterAlert(t *testing.T) {
 				t.Fatalf("tooltip=%q sip=%q cup=%q resume=%q title=%q body=%q dnd=%q", c.tooltip(d), c.quickSipLabel(50), c.quickCupLabel(350), c.pauseLabel(true), title, body, gotDND)
 			}
 		})
+	}
+}
+
+func TestLocalizedUpdateMenuLabel(t *testing.T) {
+	avail := updater.State{Phase: "available", Latest: &updater.Release{Tag: "v1.3.0", IsNewer: true}}
+	ready := updater.State{Phase: "ready", Selected: &updater.Release{Tag: "v1.3.0"}}
+	if got := copyFor("en").updateLabel(updater.State{}); got != "Check for Updates…" {
+		t.Fatalf("en idle = %q", got)
+	}
+	if got := copyFor("en").updateLabel(avail); got != "Update Available (v1.3.0)…" {
+		t.Fatalf("en avail = %q", got)
+	}
+	if got := copyFor("en").updateLabel(ready); got != "Restart to Update (v1.3.0)" {
+		t.Fatalf("en ready = %q", got)
+	}
+	if got := copyFor("zh-CN").updateLabel(updater.State{}); got != "检查更新…" {
+		t.Fatalf("zh idle = %q", got)
+	}
+	if got := copyFor("zh-CN").updateLabel(avail); got != "发现新版本 (v1.3.0)…" {
+		t.Fatalf("zh avail = %q", got)
+	}
+	if got := copyFor("zh-CN").updateLabel(ready); got != "重启以更新 (v1.3.0)" {
+		t.Fatalf("zh ready = %q", got)
 	}
 }

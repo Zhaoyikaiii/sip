@@ -3,20 +3,26 @@ $ErrorActionPreference = "Stop"
 $Repo = "Zhaoyikaiii/sip"
 $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\Sip"
 $ExePath = Join-Path $InstallDir "Sip.exe"
+$RequestedVersion = $env:SIP_VERSION
 
-$LatestResp = Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -UseBasicParsing
-$FinalUri = if ($LatestResp.BaseResponse.ResponseUri) {
-    $LatestResp.BaseResponse.ResponseUri.AbsoluteUri
-} elseif ($LatestResp.BaseResponse.RequestMessage) {
-    $LatestResp.BaseResponse.RequestMessage.RequestUri.AbsoluteUri
+if ([string]::IsNullOrWhiteSpace($RequestedVersion)) {
+    $LatestResp = Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -UseBasicParsing
+    $FinalUri = if ($LatestResp.BaseResponse.ResponseUri) {
+        $LatestResp.BaseResponse.ResponseUri.AbsoluteUri
+    } elseif ($LatestResp.BaseResponse.RequestMessage) {
+        $LatestResp.BaseResponse.RequestMessage.RequestUri.AbsoluteUri
+    } else {
+        throw "Failed to resolve latest release tag from GitHub."
+    }
+    $Tag = ($FinalUri.TrimEnd("/") -split "/")[-1]
+    if (-not $Tag.StartsWith("v")) {
+        throw "Failed to resolve latest release tag from GitHub (got: $FinalUri)."
+    }
+    $Version = $Tag.TrimStart("v")
 } else {
-    throw "Failed to resolve latest release tag from GitHub."
+    $Version = $RequestedVersion.Trim().TrimStart("v")
+    $Tag = "v$Version"
 }
-$Tag = ($FinalUri.TrimEnd("/") -split "/")[-1]
-if (-not $Tag.StartsWith("v")) {
-    throw "Failed to resolve latest release tag from GitHub (got: $FinalUri)."
-}
-$Version = $Tag.TrimStart("v")
 $Asset = "Sip-$Version-Windows-x64.zip"
 $BaseUrl = "https://github.com/$Repo/releases/download/$Tag"
 

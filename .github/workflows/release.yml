@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -42,7 +44,7 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           export PATH="$(go env GOPATH)/bin:$PATH"
-          mygo build -platform darwin/arm64,windows/amd64 -skip-dmg -skip-installer
+          mygo build -version "${GITHUB_REF_NAME}" -platform darwin/arm64,windows/amd64 -skip-dmg -skip-installer
 
       - name: Package release archives and checksums
         run: |
@@ -56,9 +58,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          PREV_TAG="$(git tag --sort=-v:refname | grep -v "^${GITHUB_REF_NAME}$" | head -n 1 || true)"
+          NOTES_FILE="build/RELEASE_NOTES.md"
+          {
+            echo "## What's New"
+            echo ""
+            if [ -n "$PREV_TAG" ]; then
+              git log --no-merges --pretty=format:'- %s' "${PREV_TAG}..${GITHUB_REF_NAME}"
+              echo ""
+              echo ""
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${GITHUB_REF_NAME}"
+            else
+              git log --no-merges -n 20 --pretty=format:'- %s' "${GITHUB_REF_NAME}"
+            fi
+          } > "$NOTES_FILE"
           gh release create "${GITHUB_REF_NAME}" \
             "build/Sip-${VERSION}-macOS-arm64.zip" \
             "build/Sip-${VERSION}-Windows-x64.zip" \
             "build/SHA256SUMS.txt" \
             --title "Sip ${GITHUB_REF_NAME}" \
-            --generate-notes
+            --notes-file "$NOTES_FILE"
