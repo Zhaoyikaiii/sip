@@ -113,34 +113,33 @@ Download from [GitHub Releases](https://github.com/Zhaoyikaiii/sip/releases/late
 
 ## Quick Start
 
-Requires Go 1.26+, Node.js 24+, npm, and [MyGo](https://mygo.run/) `v0.11.1`.
+Requires Go 1.26+, Node.js 24+, npm, [just](https://just.systems/), and [MyGo](https://mygo.run/) `v0.11.1`.
 
 ```sh
 # 1. Install MyGo CLI & dependencies
-make setup
+just setup
 
 # 2. Run the native desktop tray app in dev mode (with Vite HMR)
-make dev
+just dev
 
 # Or preview the UI directly in a browser (http://127.0.0.1:5173)
-make web
+just web
 ```
 
-### Makefile Targets
+### Justfile Recipes
 
 ```sh
-make help       # List all available targets
-make setup      # Install MyGo CLI and Go/frontend dependencies
-make dev        # Run desktop tray app in dev mode (CGO_ENABLED=0 mygo dev)
-make web        # Run standalone browser preview with sample data
-make run        # Build and launch Sip directly (macOS Sip.app / Windows Sip.exe)
-make test       # Run Go race tests and go vet
+just help       # List all available recipes (or simply `just`)
+just setup      # Install MyGo CLI and Go/frontend dependencies
+just dev        # Run desktop tray app in dev mode (CGO_ENABLED=0 mygo dev)
+just web        # Run standalone browser preview with sample data
+just run        # Build and launch Sip directly (macOS Sip.app / Windows Sip.exe)
+just test       # Run Go race tests and go vet
 npm --prefix frontend test  # Check preview cup accounting and meeting scheduling
-make generate   # Regenerate Ent client and MyGo TypeScript bindings
-make build      # Cross-build macOS (arm64) & Windows (amd64) with CGO_ENABLED=0
-make build-mac  # Build macOS (arm64) Sip.app
-make build-win  # Cross-build Windows (amd64) Sip.exe (0 CGO)
-make clean      # Remove build artifacts and frontend dist
+just generate   # Regenerate Ent client and MyGo TypeScript bindings
+just build-web  # Typecheck and build frontend production bundle
+just build      # Build desktop app for current OS (macOS arm64 / Windows amd64, 0 CGO)
+just clean      # Remove build artifacts and frontend dist
 ```
 
 ## Architecture
