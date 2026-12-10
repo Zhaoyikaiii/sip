@@ -5,36 +5,38 @@
 <h1 align="center">Sip</h1>
 
 <p align="center">
-  A minimal, Raycast-inspired workday hydration &amp; Pomodoro focus desktop tray app for macOS &amp; Windows.<br />
-  Built with <b>MyGo (0 CGO)</b>, <b>Ent + SQLite</b>, and <b>React + shadcn/ui + Zustand + TanStack Query</b>.
+  A Pomodoro timer that saves water reminders for your break. Start a focus session from your menu bar or system tray, then log a drink with one keystroke when the timer rings.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Zhaoyikaiii/sip/releases/latest"><img src="https://img.shields.io/github/v/release/Zhaoyikaiii/sip?style=flat-square&color=e11d48" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-18181b?style=flat-square" alt="Platform" />
-  <img src="https://img.shields.io/badge/Go-0%20CGO-18181b?style=flat-square" alt="Go 0 CGO" />
-  <img src="https://img.shields.io/badge/ORM-Ent%20%2B%20SQLite-18181b?style=flat-square" alt="Ent + SQLite" />
+  <b>Download Sip 1.3.0</b> ·
+  <a href="https://github.com/Zhaoyikaiii/sip/releases/download/v1.3.0/Sip-1.3.0-macOS-arm64.zip">macOS (Apple Silicon) ZIP</a> ·
+  <a href="https://github.com/Zhaoyikaiii/sip/releases/download/v1.3.0/Sip-1.3.0-Windows-x64.zip">Windows (x64) ZIP</a> ·
+  <a href="https://github.com/Zhaoyikaiii/sip/releases/latest">Latest release</a>
 </p>
 
----
+<p align="center"><a href="#install">Installation instructions and Homebrew</a></p>
 
-## Screenshots
+## One work session
+
+| Start a Pomodoro | Log a drink | See the day together |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/focus-dark.png" width="235" alt="Focus timer at 25 minutes with hydration alerts silenced"> | <img src="docs/screenshots/today-dark.png" width="235" alt="Today's water intake and quick drink actions"> | <img src="docs/screenshots/history-dark.png" width="235" alt="Activity log with drinks and completed focus sessions"> |
+
+Open **Focus** and press `Space` to start. Water reminders stay quiet while you work. When your break begins, open **Today** and press `A` to log a sip. **Log** shows your drinks alongside completed sessions.
+
+<details>
+<summary>Light theme, settings and Chinese interface</summary>
 
 <p align="center">
-  <img src="docs/screenshots/today-dark.png" width="235" alt="Today — Dark Mode" />
+  <img src="docs/screenshots/today-light.png" width="235" alt="Today in light mode" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/focus-dark.png" width="235" alt="Focus — Raycast Pomodoro Timer" />
+  <img src="docs/screenshots/settings-dark.png" width="235" alt="Reminder and focus timer settings" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/history-dark.png" width="235" alt="Log — 16-Week Heatmap & Unified Timeline" />
+  <img src="docs/screenshots/today-zh-dark.png" width="235" alt="Today in Simplified Chinese" />
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/today-light.png" width="235" alt="Today — Light Mode" />
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/settings-dark.png" width="235" alt="Settings — Grouped Configuration" />
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/today-zh-dark.png" width="235" alt="Chinese i18n — Dark Mode" />
-</p>
+</details>
 
 ## Features
 
